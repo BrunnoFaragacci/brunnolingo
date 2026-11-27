@@ -11,7 +11,8 @@ Site para aprender inglês com lições curtas, em português.
 - Três níveis de dificuldade: fácil, médio e difícil.
 - Exercícios de vocabulário, pares, tradução, escuta, ditado, lacuna, escrita e fala.
 - Minijogos entre as lições (memória, chuva de balões e soletração), com prêmios em moedas e produção da vila.
-- Vila da Capi: modo de progresso passivo, em que as construções produzem folhas mesmo com o site fechado e cada lição concluída acelera a produção. Inclui presente diário e prêmios por níveis construídos.
+- Fazenda da Capi: campo interativo em que se planta, rega, aduba e colhe (por toque ou arraste), cria animais, decora e amplia o terreno. Os vizinhos fazem pedidos em inglês, e cada lição concluída rende adubo.
+- Vila da Capi, dentro da fazenda: modo de progresso passivo, em que as construções produzem folhas mesmo com o site fechado e cada lição concluída acelera a produção. Inclui presente diário e prêmios por níveis construídos.
 - Login com usuário e senha, com o progresso sincronizado entre aparelhos.
 - Personagem personalizável e loja de itens comprados com as moedas do jogo.
 - Corações, XP, ofensiva diária, missões, conquistas e ranking semanal simulado.
@@ -33,6 +34,7 @@ O conteúdo fica em `js/curso.js` (geral) e nos arquivos `js/temas*.js` (temas).
 
 ```
 node testes/validar.js
+node testes/fazenda.js
 ```
 
 Um arquivo de tema novo deve ser incluído em `index.html`, em `sw.js` e em `testes/validar.js`.

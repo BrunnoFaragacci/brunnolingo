@@ -8,7 +8,7 @@
 
   const abas = [
     ['aprender', '🏠', 'Aprender'],
-    ['vila', '🌳', 'Vila'],
+    ['vila', '🚜', 'Fazenda'],
     ['praticar', '🏋️', 'Praticar'],
     ['ranking', '🏆', 'Ranking'],
     ['missoes', '🎯', 'Missões'],
@@ -469,7 +469,7 @@
   }
 
   /* ---------- Desenho e eventos ---------- */
-  const telas = { aprender: telaAprender, vila: () => BL.vila.tela(), praticar: telaPraticar, ranking: telaRanking, missoes: telaMissoes, loja: telaLoja, personagem: telaPersonagem, perfil: telaPerfil };
+  const telas = { aprender: telaAprender, vila: () => BL.fazenda.tela(), praticar: telaPraticar, ranking: telaRanking, missoes: telaMissoes, loja: telaLoja, personagem: telaPersonagem, perfil: telaPerfil };
   const rota = () => { const r = location.hash.replace('#/', ''); return Object.prototype.hasOwnProperty.call(telas, r) ? r : 'aprender'; };
   let rotaDesenhada = '';
 
@@ -479,13 +479,29 @@
     else delete document.documentElement.dataset.tema;
   }
 
+  const haNaFazenda = () => BL.fazenda.alerta() || BL.vila.alerta();
+  /* Atualizações pontuais, usadas pela fazenda sem redesenhar a página. */
+  BL.atualizarIndicadores = () => {
+    const el = document.getElementById('indicadores'), html = indicadores();
+    if (el.innerHTML !== html) el.innerHTML = html;
+  };
+  BL.atualizarAlerta = () => {
+    const link = document.querySelector('#menu a[href="#/vila"]');
+    if (!link) return;
+    const marca = link.querySelector('.alerta'), precisa = haNaFazenda();
+    if (precisa && !marca) link.appendChild(BL.el('<i class="alerta" title="Há algo a receber na fazenda"></i>'));
+    else if (!precisa && marca) marca.remove();
+  };
+
   /* Com "doInicio", a tela é posicionada como na primeira abertura. */
   BL.desenhar = function (doInicio) {
     const r = rota(), mudou = doInicio || r !== rotaDesenhada, rolagem = window.scrollY;
     aplicarAparencia();
     document.getElementById('menu').innerHTML = abas.map(([id, icone, nome]) =>
-      '<a href="#/' + id + '"' + (id === r ? ' class="ativa" aria-current="page"' : '') + '><span>' + icone + '</span><b>' + nome + '</b>' +
-      (id === 'vila' && BL.vila.alerta() ? '<i class="alerta" title="Há algo a receber na vila"></i>' : '') + '</a>').join('');
+      '<a href="#/' + id + '"' + (id === r ? ' class="ativa" aria-current="page"' : '') + '><span>' + icone + '</span><b>' + nome + '</b></a>').join('');
+    BL.atualizarAlerta();
+    /* A fazenda ocupa também a coluna lateral nas telas largas. */
+    document.body.classList.toggle('na-fazenda', r === 'vila');
     document.getElementById('indicadores').innerHTML = indicadores();
     document.getElementById('conteudo').innerHTML = telas[r]();
     BL.vila.atualizar();

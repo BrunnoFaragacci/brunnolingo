@@ -408,6 +408,104 @@ button, a, label { touch-action: manipulation; }
   .botao:hover:not(:disabled), .audio:hover, .no:not(.bloqueado):hover, .carta:not(.virada):hover .verso, .balao-jogo:hover { filter: brightness(1.07); }
 }
 
+/* Fazenda */
+.fazenda { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.coluna-campo, .coluna-painel { min-width: 0; }
+.status-fazenda { display: flex; align-items: center; gap: .7rem; }
+.nivel-fazenda { white-space: nowrap; font-weight: 900; color: var(--verde-texto); }
+.status-fazenda .barra { min-width: 60px; }
+.recurso { white-space: nowrap; font-weight: 900; }
+.campo { margin: .6rem -1rem 0; background: linear-gradient(#8fd3ff, #dff3ff 22%, #bfe58a 22.5%, #9ed45e); border-block: 2px solid var(--borda); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.terreno { display: block; width: 100%; height: auto; max-height: 66dvh; margin: 0 auto; }
+.terreno text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.lote { fill: #7cc443; stroke: #5da32c; stroke-width: 1.5; cursor: pointer; outline: none; }
+.lote.impar { fill: #86cc4c; }
+.lote:focus-visible { stroke: var(--azul); stroke-width: 4; }
+.lateral-terra { fill: #8a5a30; }
+.itens, .fazendeiro, .flutuantes, .cenario, .selecao { pointer-events: none; }
+.selecao { fill: rgba(28,176,246,.3); stroke: #1cb0f6; stroke-width: 4; }
+.terra { fill: #b07b45; stroke: #8a5a30; stroke-width: 1.5; }
+.terra.regada { fill: #7d5330; stroke: #5e3c20; }
+.sulco { fill: none; stroke: rgba(0,0,0,.18); stroke-width: 2.5; stroke-linecap: round; }
+.cercado { fill: #e8d29a; stroke: #8a5a30; stroke-width: 3; stroke-dasharray: 7 4; }
+.sombra { fill: rgba(0,0,0,.18); }
+.trilho { fill: rgba(0,0,0,.45); }
+.avanco { fill: #ffd21f; }
+.bolha circle { fill: #fff; stroke: #4b4b4b; stroke-width: 1.5; }
+.bolha.fome circle { stroke: #ff4b4b; stroke-width: 2.5; }
+.itens .maduro, .bolha.maduro { animation: saltitar 1s ease-in-out infinite; }
+.brilho { animation: piscar 1.2s ease-in-out infinite; }
+.animal.produzindo { animation: balancar 2.4s ease-in-out infinite; }
+.fazendeiro { transition: transform .35s ease; }
+.sobe-campo { font-size: 19px; font-weight: 900; fill: #fff; stroke: #2f4f12; stroke-width: 4; paint-order: stroke; animation: subir 1s ease-out forwards; }
+@keyframes saltitar { 50% { transform: translateY(-5px); } }
+@keyframes piscar { 50% { opacity: .25; } }
+@keyframes balancar { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.info-lote { margin: .6rem 0; min-height: 2.8em; text-align: center; }
+.info-lote b { color: var(--azul-texto); }
+.ferramentas, .abas-fazenda { display: flex; gap: .35rem; }
+.ferramentas button, .abas-fazenda button { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .1rem; border: 2px solid var(--borda); border-bottom-width: 4px; border-radius: 14px; background: var(--superficie); padding: .4rem .1rem; font-size: .74rem; }
+.ferramentas span, .abas-fazenda span { font-size: 1.35rem; line-height: 1.3; }
+.ferramentas button[aria-pressed="true"], .abas-fazenda button[aria-selected="true"] { background: var(--azul-claro); border-color: var(--azul); color: var(--azul-texto); }
+.abas-fazenda { margin-bottom: .9rem; }
+.abas-fazenda .alerta { top: 4px; right: calc(50% - 22px); }
+.paleta { margin-top: .7rem; }
+.paleta .sub { margin: .4rem 0; }
+.cartelas { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .5rem; scrollbar-width: thin; }
+.cartela { flex: none; width: 104px; display: flex; flex-direction: column; align-items: center; gap: .1rem; border: 2px solid var(--borda); border-bottom-width: 4px; border-radius: 14px; background: var(--superficie); padding: .45rem .3rem; line-height: 1.25; }
+.cartela > span { font-size: 1.7rem; }
+.cartela b { font-size: .82rem; }
+.cartela small { color: var(--texto-fraco); font-size: .68rem; }
+.cartela[aria-pressed="true"] { border-color: var(--azul); background: var(--azul-claro); }
+.cartela:disabled { opacity: .55; }
+.painel-fazenda h2:first-child { margin-top: 0; }
+.pedido { display: flex; flex-direction: column; gap: .5rem; }
+.pedido.vazio { display: block; color: var(--texto-fraco); text-align: center; }
+.vizinho { display: flex; align-items: center; gap: .6rem; }
+.vizinho span { font-size: 1.9rem; }
+.fala-pedido { display: flex; align-items: flex-start; gap: .7rem; }
+.fala-pedido p { margin: 0; font-size: 1.1rem; }
+.pedido .traducao { text-align: left; }
+.pedido .ligacao { align-self: flex-start; padding: 0; }
+.itens-pedido { display: flex; flex-wrap: wrap; gap: .5rem; }
+.itens-pedido span { border: 2px solid var(--borda); border-radius: 10px; padding: .25rem .6rem; font-weight: 900; }
+.itens-pedido span.tem { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-texto); }
+.recompensa { margin: 0; font-weight: 900; }
+.item.produto-celeiro { gap: .6rem; }
+.produto-celeiro div { min-width: 0; }
+body.na-fazenda .lateral { display: none; }
+body.na-fazenda .centro-pagina { max-width: 640px; }
+@media (min-width: 1100px) {
+  body.na-fazenda .centro-pagina { max-width: 1180px; }
+  body.na-fazenda .fazenda { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 1.6rem; align-items: start; }
+  body.na-fazenda .campo { margin-inline: 0; border: 2px solid var(--borda); border-radius: 18px; overflow: hidden; }
+  body.na-fazenda .coluna-painel { padding-top: 1rem; }
+  /* O campo deixa espaço para as ferramentas na mesma tela. */
+  body.na-fazenda .terreno { max-height: max(300px, calc(100dvh - 390px)); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .lote:hover { filter: brightness(1.14); }
+  .ferramentas button:not([aria-pressed="true"]):hover, .abas-fazenda button:not([aria-selected="true"]):hover,
+  .cartela:not([aria-pressed="true"]):hover:not(:disabled) { background: var(--suave); }
+}
+/* Celular deitado: campo à esquerda, ferramentas à direita. */
+@media (orientation: landscape) and (max-height: 560px) {
+  body.na-fazenda .centro-pagina { max-width: none; }
+  .fazenda h1 { display: none; }
+  .coluna-campo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: .7rem; align-content: start; }
+  .status-fazenda { grid-column: 1 / -1; }
+  .campo { grid-column: 1; grid-row: 2 / span 3; margin: .4rem 0 0; align-self: start; border: 2px solid var(--borda); border-radius: 14px; overflow: hidden; }
+  .info-lote, .ferramentas, .paleta { grid-column: 2; min-width: 0; }
+  .info-lote { font-size: .85rem; }
+  .ferramentas button { font-size: .6rem; }
+  .ferramentas span { font-size: 1.1rem; }
+  .paleta .sub { font-size: .82rem; }
+  .terreno { max-height: 64dvh; }
+}
+
+/* No menu largo, o aviso fica ao lado do nome. */
+@media (min-width: 1001px) and (min-height: 561px) { #menu .alerta { top: calc(50% - 5px); right: 14px; } }
+
 /* Telas menores */
 @media (max-width: 1180px) { .lateral { display: none; } }
 @media (max-width: 760px) {

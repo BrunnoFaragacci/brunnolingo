@@ -1,4 +1,4 @@
-/* Vila da Capi: modo idle. A vila produz folhas mesmo com o site fechado; estudar acelera a produção. */
+/* Vila da Capi: modo idle, exibido dentro da fazenda. Produz folhas mesmo com o site fechado; estudar acelera a produção. */
 (function () {
   'use strict';
 
@@ -72,8 +72,11 @@
   const marcosProntos = () => MARCOS.filter(([n]) => nivelTotal() >= n && !v().marcos[n]);
 
   const vila = BL.vila = { formatar };
-  /* Indica no menu que há algo a receber. */
-  vila.alerta = () => presenteDisponivel() || marcosProntos().length > 0 || ocupacao() >= 0.9;
+  /* Indicam que há algo a receber. */
+  vila.temPremio = () => presenteDisponivel() || marcosProntos().length > 0;
+  vila.armazemCheio = () => ocupacao() >= 0.9;
+  vila.alerta = () => vila.temPremio() || vila.armazemCheio();
+  vila.construidas = () => PREDIOS.filter((p) => nivel(p.id) > 0).map((p) => p.icone);
 
   /* Entrega folhas equivalentes a alguns minutos de produção. */
   vila.bonus = function (minutos) {
@@ -83,13 +86,15 @@
     return folhas;
   };
 
-  /* Chamado ao concluir uma lição: folhas na hora e produção em dobro por 30 minutos. */
+  /* Chamado ao concluir uma lição: folhas e adubo na hora, e produção em dobro por 30 minutos. */
   vila.aoEstudar = function () {
     acumular();
     const agora = Date.now();
     v().impulsoAte = Math.min(agora + MAX_IMPULSO, Math.max(agora, v().impulsoAte) + 30 * MINUTO);
     const folhas = vila.bonus(15);
-    return { folhas, impulso: duracao(v().impulsoAte - agora) };
+    window.Fazenda.criar(BL.estado, agora);
+    const adubo = window.Fazenda.darAdubo(BL.estado, window.Fazenda.ADUBO_POR_LICAO, agora);
+    return { folhas, adubo, impulso: duracao(v().impulsoAte - agora) };
   };
 
   function colher() {
@@ -106,11 +111,12 @@
   vila.boasVindas = async function () {
     const parado = Date.now() - v().coletadoEm + v().guardadoMs;
     if (parado < HORA || document.querySelector('.veu')) return;
-    const total = aColher();
+    const total = aColher(), prontos = BL.fazenda.prontos();
     if (total < 1) return;
     const ok = await BL.dialogo({
       titulo: 'Que bom ver você de volta!',
-      texto: 'Enquanto você esteve fora, a vila produziu ' + formatar(total) + ' folhas.' + (ocupacao() >= 1 ? ' O armazém ficou cheio.' : ''),
+      texto: 'Enquanto você esteve fora, a vila produziu ' + formatar(total) + ' folhas.' + (ocupacao() >= 1 ? ' O armazém ficou cheio.' : '') +
+        (prontos ? ' Há ' + prontos + (prontos === 1 ? ' item pronto' : ' itens prontos') + ' na fazenda.' : ''),
       conteudo: BL.mascote('feliz', 110),
       botoes: [{ rotulo: 'Colher 🍃 ' + formatar(total), valor: true }]
     });
@@ -118,8 +124,8 @@
   };
 
   /* ---------- Tela ---------- */
-  vila.tela = function () {
-    const agora = Date.now(), e = BL.estado, palavras = palavrasEstudadas();
+  vila.producao = function () {
+    const e = BL.estado, palavras = palavrasEstudadas();
     const botao = (acao, id, custo, rotulo) => '<button type="button" class="botao pequeno" data-vila="' + acao + '" data-id="' + id + '" data-custo="' + custo + '"' +
       (v().folhas < custo ? ' disabled' : '') + '>' + rotulo + '<br>🍃 ' + formatar(custo) + '</button>';
 
@@ -135,6 +141,21 @@
         (n && (n + 1) % 10 === 0 ? ' (produção em dobro!)' : '') + '</small></div>' + botao('construir', p.id, custoDe(p), n ? 'Melhorar' : 'Construir') + '</div>';
     }).join('');
 
+    return '<p class="sub">A vila produz folhas mesmo com o site fechado. Cada lição concluída entrega folhas na hora e dobra a produção por 30 minutos.</p>' +
+      '<div class="cartao painel-vila"><div class="saldo"><span>Suas folhas</span><strong data-vivo="folhas">🍃 ' + formatar(v().folhas) + '</strong>' +
+      '<small>' + formatar(porHora()) + ' por hora' + (e.ofensiva.dias ? ' · ofensiva +' + Math.round(100 * bonusOfensiva()) + '%' : '') + '</small></div>' +
+      '<button type="button" class="capi-colheita" data-vila="tocar" aria-label="Tocar na Capi para ganhar folhas">' + BL.mascote('feliz', 120) + '</button>' +
+      '<small class="sub" data-vivo="toques"></small>' +
+      '<p class="impulso" data-vivo="impulso"></p>' +
+      '<div class="barra"><div class="barra-cheia" data-vivo="armazem"></div></div><small class="sub" data-vivo="tempo"></small>' +
+      '<button type="button" class="botao largo" data-vila="colher" data-vivo="colher"></button></div>' +
+      '<h2>Construções</h2><div class="cartao">' + construcoes +
+      '<div class="item"><span class="icone">📦</span><div><strong>Armazém · ' + (capacidadeMs() / HORA) + ' horas</strong><small>Guarda a produção enquanto você está fora.</small></div>' +
+      (v().armazem < MAX_ARMAZEM ? botao('armazem', 'armazem', custoArmazem(), '+2 horas') : '<span class="premio">Máximo</span>') + '</div></div>';
+  };
+
+  vila.premios = function () {
+    const e = BL.estado;
     const total = nivelTotal(), prontos = marcosProntos();
     const proximo = prontos[0] || MARCOS.find(([n]) => !v().marcos[n]);
     const marco = !proximo ? '<p class="sub">Todos os marcos foram conquistados.</p>'
@@ -152,19 +173,8 @@
       ? '<button type="button" class="botao largo" data-vila="presente">Receber o presente de hoje</button>'
       : '<p class="sub centro">Presente recebido. Volte amanhã para manter a sequência.</p>');
 
-    return '<h1>Vila da Capi</h1><p class="sub">A vila produz folhas mesmo com o site fechado. Cada lição concluída entrega folhas na hora e dobra a produção por 30 minutos.</p>' +
-      '<div class="cartao painel-vila"><div class="saldo"><span>Suas folhas</span><strong data-vivo="folhas">🍃 ' + formatar(v().folhas) + '</strong>' +
-      '<small>' + formatar(porHora()) + ' por hora' + (e.ofensiva.dias ? ' · ofensiva +' + Math.round(100 * bonusOfensiva()) + '%' : '') + '</small></div>' +
-      '<button type="button" class="capi-colheita" data-vila="tocar" aria-label="Tocar na Capi para ganhar folhas">' + BL.mascote('feliz', 120) + '</button>' +
-      '<small class="sub" data-vivo="toques"></small>' +
-      '<p class="impulso" data-vivo="impulso"></p>' +
-      '<div class="barra"><div class="barra-cheia" data-vivo="armazem"></div></div><small class="sub" data-vivo="tempo"></small>' +
-      '<button type="button" class="botao largo" data-vila="colher" data-vivo="colher"></button></div>' +
-      '<h2>Presente diário</h2><div class="cartao">' + presente + '</div>' +
-      '<h2>Construções</h2><div class="cartao">' + construcoes +
-      '<div class="item"><span class="icone">📦</span><div><strong>Armazém · ' + (capacidadeMs() / HORA) + ' horas</strong><small>Guarda a produção enquanto você está fora.</small></div>' +
-      (v().armazem < MAX_ARMAZEM ? botao('armazem', 'armazem', custoArmazem(), '+2 horas') : '<span class="premio">Máximo</span>') + '</div></div>' +
-      '<h2>Marcos</h2><div class="cartao">' + marco + '</div>' +
+    return '<h2>Presente diário</h2><div class="cartao">' + presente + '</div>' +
+      '<h2>Marcos da vila</h2><div class="cartao">' + marco + '</div>' +
       '<h2>Fliperama</h2><p class="sub">As ' + BL.PARTIDAS_PREMIADAS + ' primeiras partidas do dia rendem prêmios (' +
       Math.max(0, BL.PARTIDAS_PREMIADAS - e.diario.partidas) + ' restantes).</p><div class="modos">' +
       Object.entries(BL.JOGOS).map(([id, j]) => '<button type="button" class="modo" data-vila="jogar" data-id="' + id + '"><span class="icone">' + j.icone +

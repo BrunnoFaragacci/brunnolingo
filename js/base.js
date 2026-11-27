@@ -113,6 +113,8 @@
         folhas: 40, predios: {}, armazem: 0, guardado: 0, guardadoMs: 0, coletadoEm: Date.now(),
         impulsoAte: 0, marcos: {}, presente: { data: '', dias: 0 }, mexido: 0
       },
+      /* Fazenda (ver js/fazenda-regras.js). Os lotes iniciais são criados no primeiro uso. */
+      fazenda: { criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {}, pedidos: [], entregas: { data: '', n: 0 } },
       config: { meta: 20, som: true, escuta: true, fala: true, tema: 'auto', coracoesInfinitos: false, curso: 'geral', dificuldade: 'medio', interesses: [] }
     };
   }
@@ -206,6 +208,9 @@
     const recente = va.mexido > vb.mexido ? va : vb;
     const antiga = recente === va ? vb : va;
     r.vila = JSON.parse(JSON.stringify(recente));
+    /* A fazenda acompanha o saldo de folhas, pois ambos mudam juntos. */
+    const comFazenda = recente === va ? [local, remoto] : [remoto, local];
+    r.fazenda = JSON.parse(JSON.stringify((comFazenda[0].fazenda.criada ? comFazenda[0] : comFazenda[1]).fazenda));
     maiores(r.vila.predios, antiga.predios);
     r.vila.armazem = Math.max(r.vila.armazem, antiga.armazem);
     Object.assign(r.vila.marcos, antiga.marcos);
