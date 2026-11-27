@@ -646,7 +646,7 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
 .bt-estrelas { color: var(--amarelo-escuro); font-size: 1.3rem; letter-spacing: .1em; white-space: nowrap; }
 .bt-estrelas.grande { font-size: 3rem; text-align: center; }
 .bt-campo { flex: 1; min-height: 260px; display: flex; align-items: center; justify-content: center; }
-.bt-campo svg { width: 100%; height: 100%; max-height: calc(100dvh - 260px); min-height: 240px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bt-campo > svg { width: 100%; height: 100%; max-height: calc(100dvh - 260px); min-height: 240px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .bt-campo text { text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
 .bt-campo .bt-zona { fill: #b9e58a; stroke: #ffffff; stroke-width: 1.5; stroke-dasharray: 5 4; cursor: crosshair; }
 .bt-itens, .bt-animais, .bt-tiros { pointer-events: none; }
@@ -665,6 +665,10 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
   50% { transform: translateY(0) rotate(5deg) scale(1.06, .93); }
   75% { transform: translateY(-7px) rotate(0) scale(.95, 1.06); }
 }
+/* Quem tem animação quadro a quadro dispensa o galope por código. */
+.bt-video.andando .bt-corpo { animation: none; }
+.bt-quadros { pointer-events: none; }
+.bt-tropas .cartela .bt-quadros { display: block; }
 @keyframes asas { 0%, 100% { transform: translateY(3px) scale(.96, 1.08) rotate(-3deg); } 50% { transform: translateY(-7px) scale(1.08, .86) rotate(3deg); } }
 .bt-entulho { fill: #8d7a66; opacity: .7; }
 .bt-vida .trilho { fill: rgba(0,0,0,.45); }

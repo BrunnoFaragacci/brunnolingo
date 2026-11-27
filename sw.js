@@ -1,10 +1,10 @@
 /* Funcionamento sem internet: busca na rede e, se falhar, usa a cópia salva. */
-const CACHE = 'brunnolingo-v8';
+const CACHE = 'brunnolingo-v9';
 const ARQUIVOS = [
   './', 'index.html', 'css/estilo.css', 'manifest.webmanifest',
   'js/curso.js', 'js/temas.js', 'js/temas-bem-estar.js', 'js/temas-diversos.js', 'js/base.js', 'js/audio.js', 'js/avatar.js', 'js/colecoes.js', 'js/correcao.js',
-  'js/licao.js', 'js/jogos.js', 'js/fazenda-regras.js', 'js/batalha-regras.js', 'js/fazenda.js', 'js/batalha.js', 'js/vila.js', 'js/interesses.js', 'js/telas.js', 'js/conta.js',
-  'imagens/galo.webp', 'imagens/cabra.webp', 'imagens/falcao.webp', 'imagens/touro.webp',
+  'js/licao.js', 'js/jogos.js', 'js/fazenda-regras.js', 'js/batalha-regras.js', 'js/fazenda.js', 'js/animacoes.js', 'js/batalha.js', 'js/vila.js', 'js/interesses.js', 'js/telas.js', 'js/conta.js',
+  'imagens/galo.webp', 'imagens/cabra.webp', 'imagens/falcao.webp', 'imagens/touro.webp', 'imagens/galo-anim.webp', 'imagens/cabra-anim.webp',
   'icones/icone.svg', 'icones/icone-192.png', 'icones/icone-512.png'
 ];
 

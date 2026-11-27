@@ -172,7 +172,41 @@
   const figura = (tipo) => 'imagens/' + tipo + '.webp';
   function sprite(tipo) {
     const lado = ALTURA[tipo], base = B.TROPAS[tipo].voa ? -14 : 11;
-    return '<g class="bt-figura"><g class="bt-golpe"><g class="bt-corpo"><image href="' + figura(tipo) + '" x="' + -lado / 2 + '" y="' + (base - lado) + '" width="' + lado + '" height="' + lado + '"/></g></g></g>';
+    const a = ANIMADOS[tipo];
+    let desenho;
+    if (a) {
+      /* Mesma altura e mesmo apoio dos pés da imagem parada. */
+      const k = lado * 248 / 256 / a.corpo;
+      desenho = quadros(tipo, 'x="' + (-a.x * k).toFixed(2) + '" y="' + (base - lado * 4 / 256 - a.y * k).toFixed(2) + '" width="' + (a.l * k).toFixed(2) + '" height="' + (a.a * k).toFixed(2) + '"');
+    } else desenho = '<image href="' + figura(tipo) + '" x="' + -lado / 2 + '" y="' + (base - lado) + '" width="' + lado + '" height="' + lado + '"/>';
+    return '<g class="bt-figura"><g class="bt-golpe"><g class="bt-corpo">' + desenho + '</g></g></g>';
+  }
+
+  /* Animais com animação quadro a quadro (js/animacoes.js): os de caminhada e, depois, os do golpe. */
+  const ANIMADOS = window.ANIMACOES || {};
+  const DURACAO_GOLPE = 460;
+  function quadros(tipo, posicao) {
+    const a = ANIMADOS[tipo];
+    return '<svg class="bt-quadros" data-anim="' + tipo + '" ' + posicao + ' viewBox="0 0 ' + a.l + ' ' + a.a + '" overflow="hidden" aria-hidden="true">' +
+      '<image href="imagens/' + tipo + '-anim.webp" width="' + a.l * (a.andar + a.golpe) + '" height="' + a.a + '"/></svg>';
+  }
+  /* Mostra, em cada desenho animado da tela, o quadro correspondente ao instante atual. */
+  function animar(agora) {
+    if (!luta) return;
+    const rapidez = luta.repeticao ? 2 : 1;
+    luta.tela.querySelectorAll('[data-anim]').forEach((el) => {
+      const a = ANIMADOS[el.dataset.anim], tropa = el.closest('[data-tropa]');
+      let n = 0;
+      if (calmo.matches) n = 0;
+      else if (tropa && tropa.dataset.golpe && agora - tropa.dataset.golpe < DURACAO_GOLPE / rapidez) {
+        n = a.andar + Math.max(0, Math.min(a.golpe - 1, Math.floor((agora - tropa.dataset.golpe) * rapidez / DURACAO_GOLPE * a.golpe)));
+      } else if (!tropa || tropa.classList.contains('andando')) {
+        const desvio = tropa ? tropa.dataset.tropa * 137 : 0;
+        n = Math.floor((agora * rapidez + desvio) % a.ciclo / a.ciclo * a.andar);
+      }
+      if (el.dataset.quadro !== String(n)) { el.dataset.quadro = n; el.firstChild.setAttribute('x', -n * a.l); }
+    });
+    requestAnimationFrame(animar);
   }
 
   /* Movimentos curtos (golpe, queda, impacto), dispensados quando o aparelho pede menos animação. */
@@ -252,7 +286,7 @@
         g.innerHTML = '<ellipse class="sombra" cx="0" cy="8" rx="16" ry="5"/>' + sprite(t.tipo) + vida(28, (B.TROPAS[t.tipo].voa ? -18 : 5) - ALTURA[t.tipo]);
         /* Cada animal começa em um ponto diferente do passo. */
         g.style.setProperty('--atraso', -(t.n % 7) * 0.13 + 's');
-        g.setAttribute('class', 'bt-' + t.tipo);
+        g.setAttribute('class', 'bt-' + t.tipo + (ANIMADOS[t.tipo] ? ' bt-video' : ''));
         camada.appendChild(g);
         mover(g.querySelector('.bt-golpe'), [{ transform: 'translate(0,-34px) scale(.5)', opacity: 0 }, { transform: 'translate(0,0) scale(1.15,.85)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 320 / rapidez);
       }
@@ -275,8 +309,10 @@
     const tiros = tela.querySelector('.bt-tiros');
     (avancou ? b.tiros : []).forEach((t) => {
       if (t.tipo === 'golpe') {
-        const alvo = camada.querySelector('[data-tropa="' + t.de.n + '"] .bt-golpe');
-        mover(alvo, GOLPES[t.de.tipo], 360 / rapidez);
+        const tropa = camada.querySelector('[data-tropa="' + t.de.n + '"]');
+        if (!tropa) return;
+        if (ANIMADOS[t.de.tipo]) tropa.dataset.golpe = performance.now();
+        else mover(tropa.querySelector('.bt-golpe'), GOLPES[t.de.tipo], 360 / rapidez);
         return;
       }
       const [x1, y1] = centro(t.de.x, t.de.y), [x2, y2] = centro(t.para.x, t.para.y);
@@ -303,7 +339,7 @@
     return B.tropasDoNivel(b.nivel).map((id, i) => {
       const t = B.TROPAS[id];
       return '<button type="button" class="cartela" data-guerra="tropa" data-id="' + id + '" aria-pressed="' + (id === escolhida) + '"' + (t.vagas > b.vagas ? ' disabled' : '') +
-        ' title="Tecla ' + (i + 1) + '"><span><img src="' + figura(id) + '" alt="" draggable="false"></span><b lang="en">' + t.palavra + '</b><small>' + t.vagas + (t.vagas > 1 ? ' vagas' : ' vaga') + (t.dica ? '<br>' + t.dica : '') + '</small></button>';
+        ' title="Tecla ' + (i + 1) + '"><span>' + (ANIMADOS[id] ? quadros(id, 'width="' + (56 * ANIMADOS[id].l / ANIMADOS[id].a).toFixed(2) + '" height="56"') : '<img src="' + figura(id) + '" alt="" draggable="false">') + '</span><b lang="en">' + t.palavra + '</b><small>' + t.vagas + (t.vagas > 1 ? ' vagas' : ' vaga') + (t.dica ? '<br>' + t.dica : '') + '</small></button>';
     }).join('');
   }
 
@@ -333,6 +369,7 @@
     if (luta.repeticao) tela.querySelector('.bt-dica').textContent = 'Repetição em velocidade dobrada.';
     else atualizarTropas();
     pintar();
+    requestAnimationFrame(animar);
     if (luta.repeticao) ligar(B.PASSO * 500);
   }
 
