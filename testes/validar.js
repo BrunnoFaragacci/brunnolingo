@@ -5,7 +5,7 @@ const assert = require('assert');
 
 global.window = {};
 require(path.join(__dirname, '..', 'js', 'curso.js'));
-require(path.join(__dirname, '..', 'js', 'temas.js'));
+['temas.js', 'temas-bem-estar.js', 'temas-diversos.js'].forEach((arquivo) => require(path.join(__dirname, '..', 'js', arquivo)));
 const temas = global.window.TEMAS;
 const curso = temas.flatMap((t) => t.unidades);
 delete global.window;

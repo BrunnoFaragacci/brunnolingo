@@ -1,8 +1,9 @@
 /* Funcionamento sem internet: busca na rede e, se falhar, usa a cópia salva. */
-const CACHE = 'brunnolingo-v2';
+const CACHE = 'brunnolingo-v3';
 const ARQUIVOS = [
   './', 'index.html', 'css/estilo.css', 'manifest.webmanifest',
-  'js/curso.js', 'js/temas.js', 'js/base.js', 'js/avatar.js', 'js/correcao.js', 'js/licao.js', 'js/telas.js', 'js/conta.js',
+  'js/curso.js', 'js/temas.js', 'js/temas-bem-estar.js', 'js/temas-diversos.js', 'js/base.js', 'js/avatar.js', 'js/correcao.js',
+  'js/licao.js', 'js/jogos.js', 'js/vila.js', 'js/interesses.js', 'js/telas.js', 'js/conta.js',
   'icones/icone.svg', 'icones/icone-192.png', 'icones/icone-512.png'
 ];
 

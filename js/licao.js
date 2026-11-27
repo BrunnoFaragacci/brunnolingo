@@ -639,6 +639,7 @@
       e.contadores.praticas++;
       if (!e.config.coracoesInfinitos && e.coracoes < BL.MAX_CORACOES) { BL.ganharCoracao(); coracao = true; }
     }
+    const vila = BL.vila.aoEstudar();
     BL.salvar();
 
     BL.som('vitoria');
@@ -651,7 +652,8 @@
       '<h1 class="dourado">' + (s.tipo === 'teste' ? 'Teste concluído!' : s.tipo === 'pratica' ? 'Prática concluída!' : 'Lição concluída!') + '</h1>' +
       '<div class="resumos">' + cartao('amarelo', 'XP ganho', '⚡ ' + xp) + cartao('verde', perfeita ? 'Sem erros' : 'Precisão', '🎯 ' + precisao + '%') +
       cartao('azul', 'Tempo', '⏱️ ' + tempo) + '</div>' +
-      '<p class="traducao">🪙 +' + moedas + (coracao ? ' &nbsp; ❤️ +1' : '') + ' &nbsp; ' + dif.icone + ' Nível ' + dif.nome.toLowerCase() + '</p>',
+      '<p class="traducao">🪙 +' + moedas + ' &nbsp; 🍃 +' + BL.vila.formatar(vila.folhas) + (coracao ? ' &nbsp; ❤️ +1' : '') + ' &nbsp; ' + dif.icone + ' Nível ' + dif.nome.toLowerCase() + '</p>' +
+      '<p class="sub">⚡ A vila produz em dobro pelos próximos ' + vila.impulso + '.</p>',
       aumentou ? telaOfensiva : encerrar);
   }
 

@@ -6,9 +6,12 @@ Site para aprender inglês com lições curtas, em português.
 
 ## Recursos
 
-- Temas de interesse: Inglês geral (12 unidades), Pokémon (4) e Investimentos (4).
+- Nove temas: Inglês geral (12 unidades), Pokémon e Investimentos (4 cada), Saúde e Etiqueta (4 cada), Viagens, Culinária, Filmes e séries e Esportes (2 cada).
+- Escolha dos interesses no primeiro acesso, com alteração a qualquer momento.
 - Três níveis de dificuldade: fácil, médio e difícil.
 - Exercícios de vocabulário, pares, tradução, escuta, ditado, lacuna, escrita e fala.
+- Minijogos entre as lições (memória, chuva de balões e soletração), com prêmios em moedas e produção da vila.
+- Vila da Capi: modo de progresso passivo, em que as construções produzem folhas mesmo com o site fechado e cada lição concluída acelera a produção. Inclui presente diário e prêmios por níveis construídos.
 - Login com usuário e senha, com o progresso sincronizado entre aparelhos.
 - Personagem personalizável e loja de itens comprados com as moedas do jogo.
 - Corações, XP, ofensiva diária, missões, conquistas e ranking semanal simulado.
@@ -24,11 +27,13 @@ Site para aprender inglês com lições curtas, em português.
 
 ## Manutenção
 
-O conteúdo fica em `js/curso.js` (geral) e `js/temas.js` (temas). Após alterar, execute:
+O conteúdo fica em `js/curso.js` (geral) e nos arquivos `js/temas*.js` (temas). Após alterar, execute:
 
 ```
 node testes/validar.js
 ```
+
+Um arquivo de tema novo deve ser incluído em `index.html`, em `sw.js` e em `testes/validar.js`.
 
 O banco e a função de cadastro estão em `supabase/`. A chave presente em `js/conta.js` é pública; o acesso aos dados é restringido pelas regras (RLS) do banco.
 

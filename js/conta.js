@@ -206,10 +206,13 @@
     gravar(CHAVE_VISITANTE, id ? null : '1');
   }
 
-  function mostrarSite() {
+  async function mostrarSite() {
     document.querySelector('.entrada')?.remove();
     document.body.classList.remove('na-entrada');
-    BL.desenhar(true);
+    /* No primeiro acesso, o usuário escolhe os interesses antes de ver a trilha. */
+    if (!BL.estado.config.interesses.length) await BL.escolherInteresses(true);
+    else BL.desenhar(true);
+    BL.vila.boasVindas();
   }
 
   async function abrirConta(contaNova) {

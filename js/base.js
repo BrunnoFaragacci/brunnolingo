@@ -62,6 +62,12 @@
     });
   }));
   BL.tema = () => window.TEMAS.find((t) => t.id === BL.estado.config.curso) || window.TEMAS[0];
+  /* Temas escolhidos pelo usuário (o tema em uso sempre aparece). */
+  BL.meusTemas = () => {
+    const escolhidos = BL.estado.config.interesses;
+    const lista = window.TEMAS.filter((t) => escolhidos.includes(t.id) || t === BL.tema());
+    return escolhidos.length ? lista : window.TEMAS;
+  };
   BL.licoesDoTema = () => BL.tema().unidades.flatMap((u) => u.licoes);
 
   /* ---------- Níveis de dificuldade ---------- */
@@ -98,9 +104,16 @@
       coracoes: BL.MAX_CORACOES, coracaoEm: Date.now(),
       ofensiva: { dias: 0, ultimo: '', recorde: 0, protecoes: 0, protegidos: {} },
       progresso: {}, baus: {}, palavras: {}, erros: [],
-      diario: { data: BL.dia(), xp: 0, licoes: 0, perfeitas: 0, resgatadas: {} },
+      diario: { data: BL.dia(), xp: 0, licoes: 0, perfeitas: 0, resgatadas: {}, partidas: 0, toques: 0 },
       contadores: { licoes: 0, perfeitas: 0, praticas: 0 },
-      config: { meta: 20, som: true, escuta: true, fala: true, tema: 'auto', coracoesInfinitos: false, curso: 'geral', dificuldade: 'medio' }
+      /* Estrelas obtidas nos minijogos da trilha. */
+      jogos: {},
+      /* Modo idle (ver js/vila.js). "predios" guarda somente os níveis comprados. */
+      vila: {
+        folhas: 40, predios: {}, armazem: 0, guardado: 0, guardadoMs: 0, coletadoEm: Date.now(),
+        impulsoAte: 0, marcos: {}, presente: { data: '', dias: 0 }, mexido: 0
+      },
+      config: { meta: 20, som: true, escuta: true, fala: true, tema: 'auto', coracoesInfinitos: false, curso: 'geral', dificuldade: 'medio', interesses: [] }
     };
   }
 
@@ -147,6 +160,8 @@
     const salvo = ler(chaveDe(perfil));
     BL.estado = normalizar(salvo);
     gravado = salvo ? JSON.stringify(BL.estado) : '';
+    /* Progresso anterior à vila: grava já, para o relógio da produção não reiniciar a cada abertura. */
+    if (salvo && !salvo.vila) gravar(chaveDe(perfil), gravado);
   };
   BL.salvar = function () {
     const texto = JSON.stringify(BL.estado);
@@ -182,9 +197,20 @@
       if (!r.palavras[k] || outro.palavras[k].visto > r.palavras[k].visto) r.palavras[k] = outro.palavras[k];
     });
     if (outro.diario.data === r.diario.data) {
-      ['xp', 'licoes', 'perfeitas'].forEach((k) => { r.diario[k] = Math.max(r.diario[k], outro.diario[k]); });
+      ['xp', 'licoes', 'perfeitas', 'partidas', 'toques'].forEach((k) => { r.diario[k] = Math.max(r.diario[k], outro.diario[k]); });
       Object.assign(r.diario.resgatadas, outro.diario.resgatadas);
     }
+    maiores(r.jogos, outro.jogos);
+    /* Na vila, o saldo vem do aparelho usado por último; níveis e prêmios são somados. */
+    const va = local.vila, vb = remoto.vila;
+    const recente = va.mexido > vb.mexido ? va : vb;
+    const antiga = recente === va ? vb : va;
+    r.vila = JSON.parse(JSON.stringify(recente));
+    maiores(r.vila.predios, antiga.predios);
+    r.vila.armazem = Math.max(r.vila.armazem, antiga.armazem);
+    Object.assign(r.vila.marcos, antiga.marcos);
+    if (antiga.presente.data > r.vila.presente.data) r.vila.presente = Object.assign({}, antiga.presente);
+    if (!r.config.interesses.length) r.config.interesses = outro.config.interesses.slice();
     return r;
   };
 
@@ -215,7 +241,7 @@
   /* Vira o dia: reinicia as missões e verifica a ofensiva. */
   BL.atualizarDia = function () {
     const e = BL.estado, hoje = BL.dia();
-    if (e.diario.data !== hoje) e.diario = { data: hoje, xp: 0, licoes: 0, perfeitas: 0, resgatadas: {} };
+    if (e.diario.data !== hoje) e.diario = { data: hoje, xp: 0, licoes: 0, perfeitas: 0, resgatadas: {}, partidas: 0, toques: 0 };
     const o = e.ofensiva;
     if (o.ultimo) {
       const perdidos = BL.diasEntre(o.ultimo, hoje) - 1;
