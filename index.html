@@ -6,6 +6,7 @@
   <title>Brunnolingo — Aprenda inglês</title>
   <meta name="description" content="Aprenda inglês com lições curtas, escuta, fala e escrita.">
   <meta name="theme-color" content="#58cc02">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://rhuqxedltgpjpmpnsipq.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
@@ -14,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/estilo.css">
 </head>
-<body>
+<body class="na-entrada">
   <aside class="barra-lateral">
     <a href="#/aprender" class="marca">brunnolingo</a>
     <nav id="menu" aria-label="Navegação principal"></nav>
@@ -28,9 +29,12 @@
   </div>
   <noscript><p style="padding:2rem">Ative o JavaScript para usar o Brunnolingo.</p></noscript>
   <script src="js/curso.js"></script>
+  <script src="js/temas.js"></script>
   <script src="js/base.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/correcao.js"></script>
   <script src="js/licao.js"></script>
   <script src="js/telas.js"></script>
+  <script src="js/conta.js"></script>
 </body>
 </html>

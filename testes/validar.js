@@ -5,7 +5,9 @@ const assert = require('assert');
 
 global.window = {};
 require(path.join(__dirname, '..', 'js', 'curso.js'));
-const curso = global.window.CURSO;
+require(path.join(__dirname, '..', 'js', 'temas.js'));
+const temas = global.window.TEMAS;
+const curso = temas.flatMap((t) => t.unidades);
 delete global.window;
 const C = require(path.join(__dirname, '..', 'js', 'correcao.js'));
 
@@ -51,4 +53,4 @@ assert(!certo('happy I am', 'I am happy.'));
 assert(C.semelhancaFala('i am from brazil', 'I am from Brazil.') === 1);
 assert(C.semelhancaFala('banana', 'I am from Brazil.') === 0);
 
-console.log('Tudo certo: ' + curso.length + ' unidades, ' + curso.length * 4 + ' lições, ' + palavras + ' palavras e ' + frases + ' frases.');
+console.log('Tudo certo: ' + temas.length + ' temas, ' + curso.length + ' unidades, ' + curso.length * 4 + ' lições, ' + palavras + ' palavras e ' + frases + ' frases.');

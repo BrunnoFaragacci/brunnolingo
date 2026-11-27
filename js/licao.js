@@ -12,13 +12,16 @@
     Correcao.normalizarEN(en).split(' ').forEach((p) => vocabulario.add(p))));
 
   /* ---------- Montagem dos exercícios ---------- */
+  /* A dificuldade fica fixa durante toda a sessão. */
+  let dif = BL.DIFICULDADES.medio;
+
   function exPalavra(palavra, conjunto) {
     const usadas = new Set([palavra.pt]);
     const outras = BL.embaralhar(conjunto).filter((p) => {
       if (p.en === palavra.en || usadas.has(p.pt)) return false;
       usadas.add(p.pt);
       return true;
-    }).slice(0, 3);
+    }).slice(0, dif.opcoes - 1);
     const opcoes = BL.embaralhar([palavra, ...outras]);
     const comImagem = opcoes.every((p) => p.emoji) && new Set(opcoes.map((p) => p.emoji)).size === opcoes.length;
     return { tipo: comImagem && Math.random() < 0.6 ? 'imagem' : 'significado', palavra, opcoes };
@@ -41,7 +44,8 @@
         const k = f.toLowerCase();
         if (!usadas.has(k)) { usadas.add(k); fonte.push(f); }
       })));
-    return BL.embaralhar([...certas, ...BL.amostra(fonte, Math.min(5, Math.max(3, 8 - certas.length)))]);
+    const [minimo, maximo] = dif.distratores;
+    return BL.embaralhar([...certas, ...BL.amostra(fonte, Math.min(maximo, Math.max(minimo, 8 - certas.length)))]);
   }
 
   function exBanco(frase, alvo) {
@@ -49,6 +53,7 @@
   }
   const exOuvir = (frase) => ({ tipo: 'ouvir', frase, alvo: 'en', banco: banco(frase, 'en') });
   const exEscrever = (frase) => ({ tipo: 'escrever', frase });
+  const exDitado = (frase) => ({ tipo: 'ditado', frase });
   const exFalar = (frase) => ({ tipo: 'falar', frase });
 
   /* Lacuna: omite da frase uma palavra de conteúdo e oferece três opções. */
@@ -75,7 +80,9 @@
   /* Um exercício para uma frase, de acordo com o nível de domínio (0, 1 ou 2). */
   function exFrase(frase, tipo) {
     if (tipo === 'ouvir' && !podeOuvir()) tipo = 'pt';
+    if (tipo === 'ditado' && !podeOuvir()) tipo = 'escrever';
     if (tipo === 'falar' && !podeFalar()) tipo = 'en';
+    if (tipo === 'ditado') return exDitado(frase);
     if (tipo === 'pt') return exBanco(frase, 'pt');
     if (tipo === 'en') return exBanco(frase, 'en');
     if (tipo === 'ouvir') return exOuvir(frase);
@@ -84,17 +91,36 @@
     return exFalar(frase);
   }
 
-  const roteiros = [
-    ['pt', 'pt', 'en', 'ouvir', 'lacuna', 'en'],
-    ['pt', 'en', 'ouvir', 'escrever', 'lacuna', 'falar'],
-    ['escrever', 'ouvir', 'escrever', 'falar', 'en', 'ouvir']
-  ];
+  /* Tipos de exercício de frase por dificuldade e nível de domínio da lição. */
+  const roteiros = {
+    facil: [
+      ['pt', 'pt', 'lacuna', 'pt', 'en', 'ouvir'],
+      ['pt', 'en', 'lacuna', 'ouvir', 'en', 'pt'],
+      ['en', 'ouvir', 'en', 'lacuna', 'en', 'falar']
+    ],
+    medio: [
+      ['pt', 'pt', 'en', 'ouvir', 'lacuna', 'en'],
+      ['pt', 'en', 'ouvir', 'escrever', 'lacuna', 'falar'],
+      ['escrever', 'ouvir', 'escrever', 'falar', 'en', 'ouvir']
+    ],
+    dificil: [
+      ['en', 'ouvir', 'lacuna', 'escrever', 'ditado', 'en'],
+      ['escrever', 'ditado', 'escrever', 'falar', 'en', 'ditado'],
+      ['escrever', 'ditado', 'escrever', 'falar', 'ditado', 'escrever']
+    ]
+  };
+  const mistos = {
+    facil: ['en', 'pt', 'lacuna', 'pt', 'ouvir', 'pt'],
+    medio: ['en', 'pt', 'ouvir', 'lacuna', 'escrever', 'en'],
+    dificil: ['escrever', 'ditado', 'en', 'lacuna', 'escrever', 'ouvir']
+  };
+  const nivelAtual = () => (BL.DIFICULDADES[BL.estado.config.dificuldade] ? BL.estado.config.dificuldade : 'medio');
 
   function montarLicao(licao) {
     const nivel = Math.min(2, BL.estado.progresso[licao.id] || 0);
     const frases = BL.embaralhar(licao.listaFrases);
     const palavras = BL.embaralhar(licao.listaPalavras);
-    const exFrases = roteiros[nivel].map((t, i) => exFrase(frases[i % frases.length], t));
+    const exFrases = roteiros[nivelAtual()][nivel].map((t, i) => exFrase(frases[i % frases.length], t));
     const inicio = [exPalavra(palavras[0], licao.listaPalavras), exPalavra(palavras[1], licao.listaPalavras)];
     const meio = exPares(licao.listaPalavras);
     return [...inicio, ...exFrases.slice(0, 2), meio, exPalavra(palavras[2], licao.listaPalavras), ...exFrases.slice(2)];
@@ -103,15 +129,17 @@
   function montarMista(licoes, quantidade) {
     const frases = BL.amostra(licoes.flatMap((l) => l.listaFrases), quantidade - 3);
     const palavras = licoes.flatMap((l) => l.listaPalavras);
-    const tipos = ['en', 'pt', 'ouvir', 'lacuna', 'escrever', 'en'];
+    const tipos = mistos[nivelAtual()];
     const lista = frases.map((f, i) => exFrase(f, tipos[i % tipos.length]));
     lista.push(exPares(palavras), ...BL.amostra(palavras, 2).map((p) => exPalavra(p, palavras)));
     return BL.embaralhar(lista);
   }
 
+  /* Lições já estudadas no tema atual. */
   BL.licoesConhecidas = () => {
-    const feitas = BL.licoes.filter((l) => BL.estado.progresso[l.id]);
-    return feitas.length ? feitas : [BL.licoes[0]];
+    const doTema = BL.licoesDoTema();
+    const feitas = doTema.filter((l) => BL.estado.progresso[l.id]);
+    return feitas.length ? feitas : [doTema[0]];
   };
 
   function montarPratica(modo) {
@@ -119,13 +147,13 @@
     const frases = conhecidas.flatMap((l) => l.listaFrases);
     const palavras = conhecidas.flatMap((l) => l.listaPalavras);
     if (modo === 'erros') {
-      return BL.amostra(BL.estado.erros.filter((id) => BL.frases.has(id)), 10).map((id, i) => {
+      return BL.amostra(BL.errosDoTema(), 10).map((id, i) => {
         const ex = exFrase(BL.frases.get(id), ['en', 'pt', 'en'][i % 3]);
         ex.erroOrigem = id;
         return ex;
       });
     }
-    if (modo === 'escuta') return BL.amostra(frases, 8).map((f) => exFrase(f, 'ouvir'));
+    if (modo === 'escuta') return BL.amostra(frases, 8).map((f) => exFrase(f, nivelAtual() === 'dificil' ? 'ditado' : 'ouvir'));
     if (modo === 'fala') return BL.amostra(frases, 6).map((f) => exFrase(f, 'falar'));
     if (modo === 'escrita') return BL.amostra(frases, 7).map(exEscrever);
     if (modo === 'palavras') {
@@ -143,7 +171,8 @@
   /* config: { tipo: 'licao' | 'revisao' | 'pratica' | 'teste', licao, unidade, modo, ate } */
   BL.iniciarSessao = function (config) {
     BL.atualizarDia();
-    const usaCoracoes = config.tipo === 'licao' || config.tipo === 'revisao';
+    dif = BL.dificuldade();
+    const usaCoracoes = dif.coracoes && (config.tipo === 'licao' || config.tipo === 'revisao');
     if (usaCoracoes && BL.semCoracoes()) { BL.avisarSemCoracoes(); return; }
     let fila;
     if (config.tipo === 'licao') fila = montarLicao(config.licao);
@@ -343,27 +372,21 @@
       caixa.innerHTML = titulo('Toque no que você ouvir') + botoesAudio() +
         '<button type="button" class="ligacao">Não posso ouvir agora</button>';
       ligarAudio(caixa, ex.frase.en);
-      caixa.querySelector('.ligacao').addEventListener('click', () => {
-        s.fila = s.fila.map((o) => (o.tipo === 'ouvir' ? exBanco(o.frase, 'pt') : o));
-        s.atual = exBanco(ex.frase, 'pt');
-        s.fila.unshift(s.atual);
-        proximo();
-      });
+      caixa.querySelector('.ligacao').addEventListener('click', () => semAudio(ex));
       montarBanco(caixa, ex);
     },
 
+    ditado(caixa, ex) {
+      caixa.innerHTML = titulo('Escreva o que você ouvir') + botoesAudio() + campoIngles('Digite a frase ouvida') +
+        '<button type="button" class="ligacao">Não posso ouvir agora</button>';
+      ligarAudio(caixa, ex.frase.en);
+      caixa.querySelector('.ligacao').addEventListener('click', () => semAudio(ex));
+      conferirEscrita(caixa, ex);
+    },
+
     escrever(caixa, ex) {
-      caixa.innerHTML = titulo('Escreva em inglês') + balao(esc(ex.frase.pt)) +
-        '<textarea lang="en" rows="3" placeholder="Digite em inglês" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Sua resposta em inglês"></textarea>';
-      const campo = caixa.querySelector('textarea');
-      campo.addEventListener('input', () => habilitar(campo.value.trim().length > 0));
-      setTimeout(() => campo.focus(), 50);
-      s.verificar = () => {
-        if (!campo.value.trim()) return;
-        const r = Correcao.corrigir(campo.value, ex.frase.ensAceitos, 'en', { digitacao: true, vocabulario });
-        campo.disabled = true;
-        responder(r.certo, { solucao: ex.frase.en, ouvir: ex.frase.en, digitacao: r.digitacao });
-      };
+      caixa.innerHTML = titulo('Escreva em inglês') + balao(esc(ex.frase.pt)) + campoIngles('Digite em inglês');
+      conferirEscrita(caixa, ex);
     },
 
     falar(caixa, ex) {
@@ -389,7 +412,7 @@
           const alternativas = Array.from(ev.results[0]).map((a) => a.transcript);
           const melhor = Math.max(...alternativas.map((a) => Correcao.semelhancaFala(a, ex.frase.en)));
           saida.textContent = 'Reconhecido: “' + alternativas[0] + '”';
-          if (melhor >= 0.7) responder(true, { solucao: ex.frase.en });
+          if (melhor >= dif.fala) responder(true, { solucao: ex.frase.en });
           else if (++tentativas >= 3) responder(false, { solucao: ex.frase.en, semCoracao: true });
           else saida.textContent += ' Tente novamente.';
         };
@@ -413,6 +436,41 @@
       });
     }
   };
+
+  const campoIngles = (dica) => '<textarea lang="en" rows="3" placeholder="' + dica + '" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Sua resposta em inglês"></textarea>';
+
+  function conferirEscrita(caixa, ex) {
+    const campo = caixa.querySelector('textarea');
+    campo.addEventListener('input', () => habilitar(campo.value.trim().length > 0));
+    setTimeout(() => campo.focus(), 50);
+    s.verificar = () => {
+      if (!campo.value.trim()) return;
+      const r = Correcao.corrigir(campo.value, ex.frase.ensAceitos, 'en', { digitacao: dif.digitacao, vocabulario });
+      campo.disabled = true;
+      responder(r.certo, { solucao: ex.frase.en, ouvir: ex.frase.en, digitacao: r.digitacao });
+    };
+  }
+
+  /* Troca os exercícios de escuta restantes por equivalentes escritos. */
+  function semAudio(ex) {
+    const trocar = (o) => (o.tipo === 'ouvir' ? exBanco(o.frase, 'pt') : o.tipo === 'ditado' ? exEscrever(o.frase) : o);
+    s.fila = [trocar(ex), ...s.fila.map(trocar)];
+    proximo();
+  }
+
+  /* Dica do nível fácil: destaca a próxima palavra correta do banco. */
+  function mostrarDica(area, reserva, ex) {
+    const certas = fichas(ex.alvo === 'en' ? ex.frase.en : ex.frase.pt).map((f) => f.toLowerCase());
+    const postas = Array.from(area.children);
+    let i = 0;
+    while (i < postas.length && postas[i].textContent.toLowerCase() === certas[i]) i++;
+    if (i < postas.length) { BL.aviso('Retire a palavra “' + postas[i].textContent + '” da resposta.'); return; }
+    const ficha = Array.from(reserva.children).find((f) => !f.classList.contains('usada') && f.textContent.toLowerCase() === certas[i]);
+    if (!ficha) return;
+    ficha.classList.remove('dica');
+    void ficha.offsetWidth;
+    ficha.classList.add('dica');
+  }
 
   function pararMicrofone() {
     if (s && s.microfone) {
@@ -449,6 +507,11 @@
       reserva.appendChild(origem);
     });
     caixa.append(area, reserva);
+    if (dif.dica) {
+      const botao = BL.el('<button type="button" class="ligacao">💡 Dica</button>');
+      botao.addEventListener('click', () => mostrarDica(area, reserva, ex));
+      caixa.appendChild(botao);
+    }
     s.verificar = () => {
       const texto = Array.from(area.children).map((c) => c.textContent).join(' ');
       if (!texto) return;
@@ -513,7 +576,7 @@
     let detalhe = '';
     if (!certo && info.solucao) detalhe = info.solucao;
     else if (info.digitacao) detalhe = 'Atenção à grafia: ' + info.solucao;
-    else if (certo && ex.tipo === 'ouvir') detalhe = 'Tradução: ' + ex.frase.pt;
+    else if (certo && (ex.tipo === 'ouvir' || ex.tipo === 'ditado')) detalhe = 'Tradução: ' + ex.frase.pt;
     rodape.firstElementChild.innerHTML =
       '<div class="retorno" role="status"><span class="selo">' + (certo ? '✓' : '✕') + '</span><div><strong></strong><span></span></div>' +
       (info.ouvir ? '<button type="button" class="audio mini" aria-label="Ouvir a frase">🔊</button>' : '') + '</div>' +
@@ -549,26 +612,25 @@
   function concluir() {
     s.terminada = true;
     const perfeita = s.erros === 0;
-    const base = s.tipo === 'teste' ? 20 : s.tipo === 'revisao' ? 15 : 10;
-    const xp = base + (perfeita ? 5 : 0);
+    const xp = dif.xp + (s.tipo === 'teste' ? 10 : s.tipo === 'revisao' ? 5 : 0) + (perfeita ? 5 : 0);
     const precisao = s.respostas ? Math.round(100 * (s.respostas - s.erros) / s.respostas) : 100;
     const segundos = Math.round((Date.now() - s.inicio) / 1000);
     const e = BL.estado;
-    let gemas = 5;
+    let moedas = dif.moedas;
 
     if (s.tipo === 'licao') e.progresso[s.licao.id] = (e.progresso[s.licao.id] || 0) + 1;
-    if (s.tipo === 'revisao') { e.progresso[s.unidade.id + '-r'] = (e.progresso[s.unidade.id + '-r'] || 0) + 1; gemas = 15; }
+    if (s.tipo === 'revisao') { e.progresso[s.unidade.id + '-r'] = (e.progresso[s.unidade.id + '-r'] || 0) + 1; moedas *= 2; }
     if (s.tipo === 'teste') {
       s.ate.forEach((l) => {
         e.progresso[l.id] = Math.max(1, e.progresso[l.id] || 0);
         e.progresso[l.unidade.id + '-r'] = Math.max(1, e.progresso[l.unidade.id + '-r'] || 0);
         l.listaPalavras.forEach((p) => { if (!e.palavras[p.en]) e.palavras[p.en] = { f: 2, visto: Date.now() }; });
       });
-      gemas = 20;
+      moedas += 20;
     }
 
     const aumentou = BL.registrarAtividade(xp);
-    e.gemas += gemas;
+    e.moedas += moedas;
     e.diario.licoes++;
     e.contadores.licoes++;
     if (perfeita) { e.diario.perfeitas++; e.contadores.perfeitas++; }
@@ -585,11 +647,11 @@
     const tempo = Math.floor(segundos / 60) + ':' + String(segundos % 60).padStart(2, '0');
     const cartao = (cor, rotulo, valor) => '<div class="resumo ' + cor + '"><span>' + rotulo + '</span><strong>' + valor + '</strong></div>';
     telaFinal(
-      BL.mascote('feliz', 170) +
+      BL.avatar(e.personagem, 150, { humor: 'feliz', rotulo: 'Seu personagem' }) +
       '<h1 class="dourado">' + (s.tipo === 'teste' ? 'Teste concluído!' : s.tipo === 'pratica' ? 'Prática concluída!' : 'Lição concluída!') + '</h1>' +
       '<div class="resumos">' + cartao('amarelo', 'XP ganho', '⚡ ' + xp) + cartao('verde', perfeita ? 'Sem erros' : 'Precisão', '🎯 ' + precisao + '%') +
       cartao('azul', 'Tempo', '⏱️ ' + tempo) + '</div>' +
-      '<p class="traducao">💎 +' + gemas + (coracao ? ' &nbsp; ❤️ +1' : '') + '</p>',
+      '<p class="traducao">🪙 +' + moedas + (coracao ? ' &nbsp; ❤️ +1' : '') + ' &nbsp; ' + dif.icone + ' Nível ' + dif.nome.toLowerCase() + '</p>',
       aumentou ? telaOfensiva : encerrar);
   }
 

@@ -40,8 +40,9 @@
   BL.licoes = [];
   BL.frases = new Map();
   BL.palavras = new Map();
-  window.CURSO.forEach((unidade, ui) => {
+  window.TEMAS.forEach((tema) => tema.unidades.forEach((unidade, ui) => {
     unidade.numero = ui + 1;
+    unidade.tema = tema.id;
     unidade.licoes.forEach((l, li) => {
       l.id = unidade.id + '-' + (li + 1);
       l.unidade = unidade;
@@ -59,7 +60,31 @@
       });
       BL.licoes.push(l);
     });
-  });
+  }));
+  BL.tema = () => window.TEMAS.find((t) => t.id === BL.estado.config.curso) || window.TEMAS[0];
+  BL.licoesDoTema = () => BL.tema().unidades.flatMap((u) => u.licoes);
+
+  /* ---------- Níveis de dificuldade ---------- */
+  BL.DIFICULDADES = {
+    facil: {
+      nome: 'Fácil', icone: '🌱', xp: 8, moedas: 8, opcoes: 3, distratores: [2, 3], coracoes: false, digitacao: true, fala: 0.6, dica: true,
+      desc: 'Menos opções, botão de dica e sem perda de corações.'
+    },
+    medio: {
+      nome: 'Médio', icone: '🔥', xp: 10, moedas: 12, opcoes: 4, distratores: [3, 5], coracoes: true, digitacao: true, fala: 0.7, dica: false,
+      desc: 'Montagem de frases, escuta e um pouco de escrita.'
+    },
+    dificil: {
+      nome: 'Difícil', icone: '💀', xp: 15, moedas: 20, opcoes: 4, distratores: [6, 8], coracoes: true, digitacao: false, fala: 0.85, dica: false,
+      desc: 'Muita escrita, ditado e grafia exata.'
+    }
+  };
+  BL.dificuldade = () => BL.DIFICULDADES[BL.estado.config.dificuldade] || BL.DIFICULDADES.medio;
+  /* Frases erradas pendentes no tema atual. */
+  BL.errosDoTema = () => {
+    const tema = BL.tema().id;
+    return BL.estado.erros.filter((id) => BL.frases.has(id) && BL.frases.get(id).licao.unidade.tema === tema);
+  };
 
   /* ---------- Estado ---------- */
   const CHAVE = 'brunnolingo.v1';
@@ -69,13 +94,13 @@
   function estadoInicial() {
     return {
       v: 1, nome: '', criado: BL.dia(),
-      xp: 0, xpPorDia: {}, gemas: 500,
+      xp: 0, xpPorDia: {}, moedas: 500, itens: {}, personagem: BL.personagemPadrao(),
       coracoes: BL.MAX_CORACOES, coracaoEm: Date.now(),
       ofensiva: { dias: 0, ultimo: '', recorde: 0, protecoes: 0, protegidos: {} },
       progresso: {}, baus: {}, palavras: {}, erros: [],
       diario: { data: BL.dia(), xp: 0, licoes: 0, perfeitas: 0, resgatadas: {} },
       contadores: { licoes: 0, perfeitas: 0, praticas: 0 },
-      config: { meta: 20, som: true, escuta: true, fala: true, tema: 'auto', coracoesInfinitos: false }
+      config: { meta: 20, som: true, escuta: true, fala: true, tema: 'auto', coracoesInfinitos: false, curso: 'geral', dificuldade: 'medio' }
     };
   }
 
@@ -99,23 +124,93 @@
     return base;
   }
 
-  BL.carregar = function () {
-    let salvo = null;
-    try { salvo = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) { /* sem armazenamento */ }
-    BL.estado = mesclar(estadoInicial(), salvo);
-    BL.atualizarDia();
+  /* Converte dados salvos (inclusive de versões anteriores) para o formato atual. */
+  function normalizar(dados) {
+    if (objeto(dados) && dados.moedas === undefined && typeof dados.gemas === 'number') dados = Object.assign({}, dados, { moedas: dados.gemas });
+    return mesclar(estadoInicial(), dados);
+  }
+
+  /* Cada conta tem a sua cópia no aparelho; sem conta, usa-se a chave original. */
+  let perfil = null, gravado = '';
+  const chaveDe = (id) => (id ? CHAVE + '.u.' + id : CHAVE);
+  const ler = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } };
+
+  BL.perfilAtual = () => perfil;
+  BL.existePerfil = (id) => !!ler(chaveDe(id));
+  BL.espiar = (id) => { const d = ler(chaveDe(id)); return d ? normalizar(d) : null; };
+  BL.meta = () => Object.assign({ versao: 0, pendente: false }, ler(chaveDe(perfil) + '.meta'));
+  BL.definirMeta = (m) => gravar(chaveDe(perfil) + '.meta', JSON.stringify(m));
+
+  BL.carregar = function (id) {
+    perfil = id || null;
+    const salvo = ler(chaveDe(perfil));
+    BL.estado = normalizar(salvo);
+    gravado = salvo ? JSON.stringify(BL.estado) : '';
   };
   BL.salvar = function () {
-    try { localStorage.setItem(CHAVE, JSON.stringify(BL.estado)); } catch (e) { /* sem armazenamento */ }
+    const texto = JSON.stringify(BL.estado);
+    if (texto === gravado) return;
+    /* Um estado recém-criado ainda não é uma alteração a enviar. */
+    const novo = gravado === '';
+    gravado = texto;
+    gravar(chaveDe(perfil), texto);
+    if (perfil && !novo) {
+      BL.definirMeta(Object.assign(BL.meta(), { pendente: true }));
+      if (BL.aoSalvar) BL.aoSalvar();
+    }
   };
+
+  /* Une dois históricos sem perder lições, itens nem recordes. Em caso de empate, vale o segundo. */
+  BL.unir = function (local, remoto) {
+    const principal = local.xp > remoto.xp ? local : remoto;
+    const outro = principal === local ? remoto : local;
+    const r = JSON.parse(JSON.stringify(principal));
+    const maiores = (a, b) => Object.keys(b).forEach((k) => { a[k] = Math.max(Number(a[k]) || 0, Number(b[k]) || 0); });
+    maiores(r.progresso, outro.progresso);
+    maiores(r.xpPorDia, outro.xpPorDia);
+    maiores(r.contadores, outro.contadores);
+    Object.assign(r.baus, outro.baus);
+    Object.assign(r.itens, outro.itens);
+    Object.assign(r.ofensiva.protegidos, outro.ofensiva.protegidos);
+    r.ofensiva.recorde = Math.max(r.ofensiva.recorde, outro.ofensiva.recorde);
+    if (outro.ofensiva.ultimo > r.ofensiva.ultimo) {
+      r.ofensiva.ultimo = outro.ofensiva.ultimo;
+      r.ofensiva.dias = outro.ofensiva.dias;
+    }
+    Object.keys(outro.palavras).forEach((k) => {
+      if (!r.palavras[k] || outro.palavras[k].visto > r.palavras[k].visto) r.palavras[k] = outro.palavras[k];
+    });
+    if (outro.diario.data === r.diario.data) {
+      ['xp', 'licoes', 'perfeitas'].forEach((k) => { r.diario[k] = Math.max(r.diario[k], outro.diario[k]); });
+      Object.assign(r.diario.resgatadas, outro.diario.resgatadas);
+    }
+    return r;
+  };
+
+  /* Aplica dados vindos do servidor. Com "unirAoAtual", combina-os com o que há no aparelho. */
+  BL.receber = function (dados, unirAoAtual, enviar) {
+    const recebido = normalizar(dados);
+    BL.estado = unirAoAtual ? BL.unir(BL.estado, recebido) : recebido;
+    const texto = JSON.stringify(BL.estado);
+    gravado = texto;
+    gravar(chaveDe(perfil), texto);
+    if (enviar) BL.definirMeta(Object.assign(BL.meta(), { pendente: true }));
+  };
+
   BL.importar = function (texto) {
     const dados = JSON.parse(texto);
     if (!objeto(dados) || dados.v !== 1 || typeof dados.xp !== 'number') throw new Error('Arquivo inválido');
-    BL.estado = mesclar(estadoInicial(), dados);
+    BL.estado = normalizar(dados);
     BL.atualizarDia();
     BL.salvar();
   };
-  BL.zerar = function () { BL.estado = estadoInicial(); BL.salvar(); };
+  BL.zerar = function () {
+    const nome = BL.estado.nome;
+    BL.estado = estadoInicial();
+    if (perfil) BL.estado.nome = nome;
+    BL.salvar();
+  };
 
   /* Vira o dia: reinicia as missões e verifica a ofensiva. */
   BL.atualizarDia = function () {
@@ -290,11 +385,12 @@
   };
 
   /* ---------- Janela de diálogo ---------- */
-  BL.dialogo = function ({ titulo, texto = '', conteudo = '', botoes }) {
+  /* "conteudo" aparece acima do título (ilustrações); "corpo", entre o texto e os botões. */
+  BL.dialogo = function ({ titulo, texto = '', conteudo = '', corpo = '', botoes }) {
     return new Promise((resolver) => {
       const antes = document.activeElement;
       const d = BL.el('<div class="veu" role="dialog" aria-modal="true"><div class="dialogo">' + conteudo +
-        '<h2></h2><p></p><div class="dialogo-botoes"></div></div></div>');
+        '<h2></h2><p></p>' + corpo + '<div class="dialogo-botoes"></div></div></div>');
       d.querySelector('h2').textContent = titulo;
       d.querySelector('p').textContent = texto;
       botoes.forEach((b) => {
@@ -305,8 +401,8 @@
         d.querySelector('.dialogo-botoes').appendChild(botao);
       });
       document.body.appendChild(d);
-      const primeiro = d.querySelector('button:not(:disabled)');
-      if (primeiro) primeiro.focus();
+      const primeiro = d.querySelector('.dialogo-botoes button:not(:disabled)');
+      if (primeiro) primeiro.focus({ preventScroll: true });
     });
   };
 

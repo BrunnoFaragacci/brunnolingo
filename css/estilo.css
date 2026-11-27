@@ -100,9 +100,10 @@ h3 { font-size: 1.05rem; font-weight: 900; margin: 0 0 .75rem; }
 .no.bau { border-radius: 18px; }
 .comecar { position: absolute; top: -48px; z-index: 2; background: var(--superficie); color: var(--u); border: 2px solid var(--borda); border-radius: 10px; padding: .4rem .8rem; text-transform: uppercase; font-weight: 900; font-size: .85rem; animation: pular 1.4s ease-in-out infinite; pointer-events: none; }
 .estrelas { color: var(--amarelo-escuro); font-size: .85rem; letter-spacing: 2px; }
-.capi { position: absolute; top: -12px; pointer-events: none; }
-.capi.lado-esquerdo { right: calc(100% + 45px); }
-.capi.lado-direito { left: calc(100% + 45px); }
+.figura { position: absolute; top: -12px; pointer-events: none; }
+.figura.lado-esquerdo { right: calc(100% + 45px); }
+.figura.lado-direito { left: calc(100% + 45px); }
+.figura svg { display: block; }
 @keyframes pular { 50% { transform: translateY(-7px); } }
 
 /* Barras */
@@ -260,20 +261,68 @@ h1.laranja { color: var(--laranja); }
 .resumo.amarelo { --cor: var(--amarelo-escuro); } .resumo.verde { --cor: var(--verde); } .resumo.azul { --cor: var(--azul); }
 .chama { font-size: 6rem; line-height: 1.2; animation: pular 1.4s ease-in-out infinite; }
 
+/* Temas, dificuldade, personagem e loja */
+.tema-atual { background: none; border: 0; padding: 0; }
+.icone-tema { font-size: 1.35rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: .9rem; }
+.chip { border: 2px solid var(--borda); border-bottom-width: 4px; border-radius: 14px; background: var(--superficie); padding: .45rem .85rem; font-size: .92rem; }
+.chip.ativa { background: var(--azul-claro); border-color: var(--azul); color: var(--azul-texto); }
+.descricao-tema { margin: -.3rem 0 0; }
+.dificuldades { border: 0; padding: 0; margin: 0 0 1.2rem; text-align: left; display: flex; flex-direction: column; gap: .5rem; }
+.dificuldades legend { font-weight: 900; margin-bottom: .5rem; }
+.dificuldades label { display: flex; align-items: center; gap: .7rem; border: 2px solid var(--borda); border-radius: 14px; padding: .55rem .75rem; cursor: pointer; }
+.dificuldades label:has(input:checked) { border-color: var(--azul); background: var(--azul-claro); }
+.dificuldades input { width: 18px; height: 18px; accent-color: var(--azul); flex: none; margin: 0; }
+.dificuldades span { flex: 1; display: flex; flex-direction: column; }
+.dificuldades small { color: var(--texto-fraco); font-size: .78rem; }
+.dificuldades em { font-style: normal; font-size: .75rem; text-align: right; white-space: nowrap; color: var(--texto-fraco); }
+.ficha.dica { animation: destacar .7s ease 2; border-color: var(--amarelo); background: color-mix(in srgb, var(--amarelo) 30%, var(--superficie)); }
+@keyframes destacar { 50% { transform: scale(1.12); } }
+.avatar-svg { display: block; margin: 0 auto; flex: none; }
+.retrato { flex: none; line-height: 0; }
+.palco { display: flex; justify-content: center; margin: .5rem 0 1.2rem; position: sticky; top: 62px; z-index: 5; background: var(--fundo); padding: .4rem 0; }
+.palco .avatar-svg { margin: 0; }
+.amostra { width: 44px; height: 44px; border-radius: 50%; background: var(--cor); border: 3px solid var(--fundo); outline: 2px solid var(--borda); }
+.amostra.ativa { outline: 4px solid var(--azul); }
+.vitrine { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: .8rem; margin-bottom: 1.1rem; }
+.produto { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .55rem; text-align: center; border: 2px solid var(--borda); border-radius: 16px; padding: .8rem .6rem; }
+.produto.em-uso { border-color: var(--azul); background: var(--azul-claro); }
+.produto strong { font-size: .9rem; line-height: 1.25; }
+.botao.largo { width: 100%; }
+.final .avatar-svg { width: 130px; }
+
+/* Entrada */
+body.na-entrada > .barra-lateral, body.na-entrada > .pagina { visibility: hidden; }
+.entrada { position: fixed; inset: 0; z-index: 40; background: var(--fundo); overflow-y: auto; display: flex; padding: 1.2rem; }
+.entrada-caixa { width: 100%; max-width: 380px; margin: auto; display: flex; flex-direction: column; align-items: stretch; gap: .8rem; text-align: center; }
+.entrada-caixa > .mascote { align-self: center; flex: none; }
+.entrada .marca { padding: 0; margin: 0; font-size: 2.3rem; }
+.alternar { display: flex; gap: .4rem; background: var(--suave); border-radius: 16px; padding: .35rem; }
+.alternar button { flex: 1; border: 0; border-radius: 12px; background: none; padding: .55rem; color: var(--texto-fraco); font-weight: 900; }
+.alternar button.ativa { background: var(--azul); color: #fff; }
+.entrada form { display: flex; flex-direction: column; gap: .8rem; text-align: left; }
+.entrada label { display: flex; flex-direction: column; gap: .3rem; }
+.entrada input { border: 2px solid var(--borda); border-radius: 12px; background: var(--suave); padding: .75rem .9rem; }
+.entrada .regra { margin: 0; color: var(--texto-fraco); font-size: .85rem; }
+.entrada .erro { margin: 0; color: var(--vermelho-texto); }
+.entrada .regra:empty, .entrada .erro:empty { display: none; }
+
 /* Telas menores */
 @media (max-width: 1180px) { .lateral { display: none; } }
 @media (max-width: 760px) {
   .barra-lateral { inset: auto 0 0 0; width: auto; border-right: 0; border-top: 2px solid var(--borda); padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom)); }
-  .marca { display: none; }
+  .barra-lateral .marca { display: none; }
   #menu { flex-direction: row; justify-content: space-between; gap: 0; }
   #menu a { justify-content: center; padding: .35rem 0; flex: 1; }
   #menu a b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #menu a span { font-size: 1.55rem; }
   .pagina { margin-left: 0; padding: 0 1rem; }
   .centro-pagina { padding-bottom: 6.5rem; }
-  .capi { transform: scale(.78); }
-  .capi.lado-esquerdo { right: calc(100% + 15px); }
-  .capi.lado-direito { left: calc(100% + 15px); }
+  .figura { transform: scale(.82); }
+  .figura.lado-esquerdo { right: calc(100% + 15px); }
+  .figura.lado-direito { left: calc(100% + 15px); }
+  #menu a span { font-size: 1.35rem; }
+  .ind { font-size: .98rem; }
   .rodape-interno:has(.retorno) { flex-direction: column; align-items: stretch; }
   .rodape-interno .continuar { margin-left: 0; }
   .rodape-interno:has(.pular) .verificar { flex: 1; min-width: 0; }
