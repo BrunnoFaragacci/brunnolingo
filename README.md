@@ -17,12 +17,14 @@ Site para aprender inglês com lições curtas, em português.
 - Corações, XP, ofensiva diária, missões, conquistas e ranking semanal simulado.
 - Revisão de erros e de palavras fracas.
 - Tema claro e escuro, instalação no celular e funcionamento sem internet.
+- Interface ajustada para celular (em pé e deitado), tablet e computador, com atalhos de teclado.
+- Teste de som no Perfil, com orientações para cada tipo de aparelho.
 
 ## Observações
 
 - Não há recuperação de senha: as contas não usam e-mail.
 - Sem conta, o progresso fica somente no navegador.
-- O áudio usa as vozes em inglês do próprio aparelho.
+- O áudio usa as vozes em inglês do próprio aparelho. Navegadores internos de aplicativos (como o do Instagram) podem não reproduzir voz.
 - O exercício de fala depende do reconhecimento de voz do navegador (Chrome, Edge ou Safari) e de conexão com a internet.
 
 ## Manutenção

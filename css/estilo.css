@@ -66,7 +66,6 @@ h3 { font-size: 1.05rem; font-weight: 900; margin: 0 0 .75rem; }
 #menu { display: flex; flex-direction: column; gap: .4rem; }
 #menu a { display: flex; align-items: center; gap: 1rem; padding: .65rem .9rem; border-radius: 14px; border: 2px solid transparent; text-transform: uppercase; font-size: .9rem; color: var(--texto-fraco); }
 #menu a span { font-size: 1.45rem; }
-#menu a:hover { background: var(--suave); }
 #menu a.ativa { background: var(--azul-claro); border-color: var(--azul); color: var(--azul-texto); }
 .pagina { margin-left: 250px; display: flex; justify-content: center; gap: 2.5rem; padding: 0 1.5rem; }
 .centro-pagina { width: 100%; max-width: 600px; min-width: 0; padding-bottom: 3rem; }
@@ -218,8 +217,7 @@ h3 { font-size: 1.05rem; font-weight: 900; margin: 0 0 .75rem; }
 .traducao { color: var(--texto-fraco); margin: 0; text-align: center; }
 
 .opcao { position: relative; border: 2px solid var(--borda); border-bottom-width: 4px; border-radius: 14px; background: var(--superficie); padding: .85rem 2.4rem; min-height: 56px; }
-.opcao:hover:not(:disabled) { background: var(--suave); }
-.opcao.escolhida, .opcao.escolhida:hover { background: var(--azul-claro); border-color: var(--azul); color: var(--azul-texto); }
+.opcao.escolhida { background: var(--azul-claro); border-color: var(--azul); color: var(--azul-texto); }
 .opcao.feita { background: var(--verde-claro); border-color: var(--verde); color: var(--verde-texto); opacity: .55; }
 .opcao.errada { background: var(--vermelho-claro); border-color: var(--vermelho); color: var(--vermelho-texto); animation: tremer .3s; }
 @keyframes tremer { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
@@ -382,6 +380,34 @@ body.na-entrada > .barra-lateral, body.na-entrada > .pagina { visibility: hidden
 .presente-semana .hoje { border-color: var(--amarelo); background: color-mix(in srgb, var(--amarelo) 18%, var(--superficie)); }
 .presente-semana .recebido { border-color: var(--verde); }
 
+/* Teste de som */
+.situacao-som { margin: .9rem 0 0; font-weight: 900; }
+.situacao-som:empty { display: none; }
+.dicas-som { margin: .8rem 0 0; padding-left: 1.2rem; color: var(--texto-fraco); }
+.dicas-som li { margin-bottom: .4rem; }
+
+/* Toque */
+button, a, label { touch-action: manipulation; }
+.botao, .no, .opcao, .ficha, .carta, .audio, .chip, #menu a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Recortes de tela dos celulares */
+.indicadores { padding-top: calc(1rem + env(safe-area-inset-top)); }
+.sessao-topo { padding-top: calc(1.2rem + env(safe-area-inset-top)); }
+.entrada { padding-top: calc(1.2rem + env(safe-area-inset-top)); }
+.palco { top: calc(62px + env(safe-area-inset-top)); }
+.dialogo { max-height: 92dvh; }
+
+/* Computador: mouse e teclado */
+.so-teclado { display: none; margin: 0; text-align: center; }
+@media (hover: hover) and (pointer: fine) {
+  .so-teclado { display: block; }
+  #menu a:not(.ativa):hover { background: var(--suave); }
+  .opcao:not(.escolhida, .feita, .errada):hover:not(:disabled), .modo:hover:not(:disabled), .termo:hover,
+  .chip:not(.ativa):hover, .frase-guia:hover, .cartao-tema[aria-pressed="false"]:hover,
+  .ficha:not(.usada, .errada):hover:not(:disabled) { background: var(--suave); }
+  .botao:hover:not(:disabled), .audio:hover, .no:not(.bloqueado):hover, .carta:not(.virada):hover .verso, .balao-jogo:hover { filter: brightness(1.07); }
+}
+
 /* Telas menores */
 @media (max-width: 1180px) { .lateral { display: none; } }
 @media (max-width: 760px) {
@@ -409,5 +435,53 @@ body.na-entrada > .barra-lateral, body.na-entrada > .pagina { visibility: hidden
   .cartoes .emoji { font-size: 2.2rem; }
   .fala-mascote .mascote { width: 72px; height: 72px; }
   .sessao-rodape { padding-top: .7rem; }
+}
+@media (min-width: 761px) { .vocabulario { display: grid; grid-template-columns: 1fr 1fr; } }
+/* Tablets e telas estreitas ou baixas: menu somente com ícones */
+@media (min-width: 761px) and (max-width: 1000px), (min-width: 761px) and (max-height: 560px) {
+  .barra-lateral { width: calc(84px + env(safe-area-inset-left)); padding: .8rem .6rem .8rem calc(.6rem + env(safe-area-inset-left)); overflow-y: auto; }
+  .barra-lateral .marca { display: none; }
+  #menu a { justify-content: center; padding: .5rem 0; }
+  #menu a b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pagina { margin-left: calc(84px + env(safe-area-inset-left)); }
+}
+/* Celular deitado */
+@media (orientation: landscape) and (max-height: 560px) {
+  .barra-lateral { padding-top: .3rem; padding-bottom: .3rem; }
+  #menu { gap: 0; }
+  #menu a { padding: .15rem 0; }
+  #menu a span { font-size: 1.25rem; }
+  .sessao-topo { padding-top: .4rem; padding-bottom: 0; }
+  .sessao-corpo { padding: .4rem 1rem; }
+  .exercicio { gap: .6rem; }
+  .exercicio h1 { font-size: 1.2rem; }
+  .cartoes { grid-template-columns: repeat(4, 1fr); }
+  .cartoes .opcao { padding-left: .3rem; padding-right: .3rem; }
+  .opcao { min-height: 46px; }
+  .linhas { display: grid; grid-template-columns: 1fr 1fr; }
+  .pares > div { gap: .35rem; }
+  .pares .opcao { min-height: 36px; padding-top: .25rem; padding-bottom: .25rem; }
+  .fala-mascote .mascote { width: 56px; height: 56px; }
+  .resposta { min-height: 52px; padding: .2rem 0; background-image: repeating-linear-gradient(to bottom, transparent 0 48px, var(--borda) 48px 50px); }
+  .ficha { height: 42px; padding-top: .25rem; padding-bottom: .25rem; }
+  textarea { font-size: 1rem; }
+  .sessao-rodape { padding-top: .5rem; padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
+  .memoria { grid-template-columns: repeat(4, 1fr); }
+  .carta { height: clamp(56px, 19dvh, 100px); }
+  .carta em { font-size: 1.2rem; }
+  .carta b { font-size: .85rem; }
+  .jogo .sub { margin: 0; }
+  .ceu { min-height: 150px; }
+  .balao-jogo { height: 76px; }
+  .alvo { font-size: 1.2rem; }
+  .baloes { gap: .4rem; }
+  .dica-palavra span { font-size: 2.2rem; }
+  .audio.grande { width: 58px; height: 58px; font-size: 1.5rem; border-radius: 16px; }
+  .audios .audio:not(.grande) { width: 46px; height: 46px; font-size: 1.2rem; }
+  .chama { font-size: 3.5rem; }
+  .palco { position: static; }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .palco .avatar-svg { width: 130px; height: auto; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

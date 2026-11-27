@@ -60,7 +60,10 @@
       BL.salvar();
       BL.desenhar();
     }
-    function teclado(ev) { if (ev.key === 'Escape') sair(); }
+    function teclado(ev) {
+      if (ev.key === 'Escape') { sair(); return; }
+      if (jogo.tecla && jogo.vivo() && !ev.repeat && !ev.ctrlKey && !ev.metaKey && !ev.altKey) jogo.tecla(ev.key.toLowerCase());
+    }
     document.addEventListener('keydown', teclado);
     raiz.querySelector('.fechar').addEventListener('click', sair);
 
@@ -153,7 +156,8 @@
       const palavras = sortear(preferidas, 12);
       const todas = sortear([...preferidas, ...palavras], 30);
       const ordem = BL.embaralhar(palavras);
-      jogo.corpo.innerHTML = '<div class="baloes"><p class="alvo" aria-live="polite"></p><div class="ceu"></div></div>';
+      jogo.corpo.innerHTML = '<div class="baloes"><p class="alvo" aria-live="polite"></p><div class="ceu"></div>' +
+        '<p class="sub centro so-teclado">No teclado, use as teclas 1, 2 e 3, da esquerda para a direita.</p></div>';
       const alvoEl = jogo.corpo.querySelector('.alvo');
       const ceu = jogo.corpo.querySelector('.ceu');
       let rodada = 0, acertos = 0, vidas = 3, altura = 0, antes = 0, alvo = null, baloes = [], pausado = true;
@@ -174,7 +178,7 @@
           el.textContent = p.en;
           /* Centraliza o balão em uma das três faixas (a largura segue o estilo). */
           el.style.left = 'calc(' + (faixas[i] * 33.33 + 16.67) + '% - min(15.5%, 62px))';
-          const b = { el, p, desvio: Math.random() * 0.18 };
+          const b = { el, p, faixa: faixas[i], desvio: Math.random() * 0.18 };
           el.addEventListener('pointerdown', (ev) => { ev.preventDefault(); estourar(b); });
           /* Teclado: o evento de clique sem ponteiro tem detalhe igual a zero. */
           el.addEventListener('click', (ev) => { if (ev.detail === 0) estourar(b); });
@@ -230,6 +234,10 @@
         }
         requestAnimationFrame(quadro);
       }
+      jogo.tecla = (tecla) => {
+        const b = baloes.find((x) => String(x.faixa + 1) === tecla);
+        if (b) estourar(b);
+      };
       placar();
       novaRodada();
       requestAnimationFrame(quadro);
@@ -253,7 +261,7 @@
         if (embaralhadas.join('') === certa) embaralhadas = embaralhadas.reverse();
         jogo.corpo.innerHTML = '<div class="exercicio soletrar"><div class="dica-palavra"><span>' + p.emoji + '</span><strong>' + esc(p.pt) + '</strong></div>' +
           '<div class="casas" lang="en">' + (p.en !== certa ? '<small>to</small>' : '') + certa.split('').map(() => '<i></i>').join('') + '</div>' +
-          '<div class="letras" lang="en"></div></div>';
+          '<div class="letras" lang="en"></div><p class="sub so-teclado">Você também pode digitar as letras no teclado.</p></div>';
         const casas = jogo.corpo.querySelectorAll('.casas i');
         const area = jogo.corpo.querySelector('.letras');
         let i = 0;
@@ -288,6 +296,10 @@
           area.appendChild(b);
         });
       }
+      jogo.tecla = (tecla) => {
+        const ficha = Array.from(jogo.corpo.querySelectorAll('.letra:not(.usada)')).find((b) => b.textContent.toLowerCase() === tecla);
+        if (ficha) ficha.click();
+      };
       rodada();
     }
   };

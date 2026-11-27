@@ -210,7 +210,7 @@
   function encerrar() {
     if (!s) return;
     pararMicrofone();
-    if (BL.temVoz) speechSynthesis.cancel();
+    BL.calar();
     s.raiz.remove();
     s = null;
     document.body.classList.remove('em-sessao');
@@ -405,7 +405,8 @@
       mic.addEventListener('click', () => {
         if (s.respondido) return;
         if (s.microfone) { s.microfone.stop(); return; }
-        if (BL.temVoz) speechSynthesis.cancel();
+        BL.calar();
+        BL.audioParaMicrofone(true);
         const rec = new BL.Reconhecimento();
         rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 5;
         rec.onresult = (ev) => {
@@ -420,7 +421,7 @@
           saida.textContent = ev.error === 'not-allowed' || ev.error === 'service-not-allowed'
             ? 'O acesso ao microfone não foi autorizado.' : 'Não foi possível reconhecer a fala. Tente novamente.';
         };
-        rec.onend = () => { if (s && s.microfone === rec) s.microfone = null; mic.classList.remove('gravando'); mic.textContent = '🎤 Toque para falar'; };
+        rec.onend = () => { BL.audioParaMicrofone(false); if (s && s.microfone === rec) s.microfone = null; mic.classList.remove('gravando'); mic.textContent = '🎤 Toque para falar'; };
         s.microfone = rec;
         mic.classList.add('gravando');
         mic.textContent = '⏺ Ouvindo...';
@@ -442,7 +443,7 @@
   function conferirEscrita(caixa, ex) {
     const campo = caixa.querySelector('textarea');
     campo.addEventListener('input', () => habilitar(campo.value.trim().length > 0));
-    setTimeout(() => campo.focus(), 50);
+    if (matchMedia('(pointer: fine)').matches) setTimeout(() => campo.focus(), 50);
     s.verificar = () => {
       if (!campo.value.trim()) return;
       const r = Correcao.corrigir(campo.value, ex.frase.ensAceitos, 'en', { digitacao: dif.digitacao, vocabulario });

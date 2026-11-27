@@ -314,55 +314,6 @@
     return Math.max(0, p.f - Math.floor((Date.now() - p.visto) / (4 * 86400000)));
   };
 
-  /* ---------- Sons ---------- */
-  let contexto = null;
-  function nota(freq, inicio, duracao, tipo, volume) {
-    const o = contexto.createOscillator(), g = contexto.createGain();
-    const t = contexto.currentTime + inicio;
-    o.type = tipo; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(volume, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + duracao);
-    o.connect(g).connect(contexto.destination);
-    o.start(t); o.stop(t + duracao + 0.02);
-  }
-  BL.som = function (nome) {
-    if (!BL.estado.config.som) return;
-    try {
-      contexto = contexto || new (window.AudioContext || window.webkitAudioContext)();
-      if (contexto.state === 'suspended') contexto.resume();
-      if (nome === 'certo') { nota(660, 0, 0.15, 'sine', 0.18); nota(990, 0.1, 0.25, 'sine', 0.18); }
-      else if (nome === 'errado') { nota(220, 0, 0.18, 'square', 0.07); nota(165, 0.14, 0.28, 'square', 0.07); }
-      else if (nome === 'toque') nota(520, 0, 0.06, 'triangle', 0.08);
-      else if (nome === 'vitoria') [523, 659, 784, 1047].forEach((f, i) => nota(f, i * 0.12, 0.35, 'triangle', 0.15));
-    } catch (e) { /* áudio indisponível */ }
-  };
-  BL.vibrar = (p) => {
-    const tocou = !navigator.userActivation || navigator.userActivation.hasBeenActive;
-    if (BL.estado.config.som && navigator.vibrate && tocou) navigator.vibrate(p);
-  };
-
-  /* ---------- Voz em inglês ---------- */
-  BL.temVoz = 'speechSynthesis' in window;
-  let vozes = [];
-  function lerVozes() { vozes = speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang)); }
-  if (BL.temVoz) { lerVozes(); speechSynthesis.addEventListener('voiceschanged', lerVozes); }
-  function melhorVoz() {
-    const nota = (v) => (/en[-_]US/i.test(v.lang) ? 4 : 0) + (/natural|online/i.test(v.name) ? 3 : 0) +
-      (/google/i.test(v.name) ? 2 : 0) + (/samantha|aria|jenny/i.test(v.name) ? 1 : 0);
-    return vozes.slice().sort((a, b) => nota(b) - nota(a))[0];
-  }
-  BL.falar = function (texto, lento) {
-    if (!BL.temVoz) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(texto);
-    const v = melhorVoz();
-    if (v) u.voice = v;
-    u.lang = v ? v.lang : 'en-US';
-    u.rate = lento ? 0.55 : 0.95;
-    speechSynthesis.speak(u);
-  };
-
   BL.Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
   /* ---------- Mascote: Capi, a capivara ---------- */

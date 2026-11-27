@@ -204,7 +204,9 @@
       html += '</div></section>';
     });
     if (!atual) html = '<div class="cartao centro">' + BL.mascote('feliz', 120) + '<h2>Tema concluído!</h2><p>Escolha outro tema ou continue praticando.</p></div>' + html;
-    return seletorTemas() + html;
+    const semAudio = BL.navegadorEmbutido || !BL.temVoz
+      ? '<div class="cartao centro">🔇 Este navegador pode não reproduzir áudio. Abra o site no Chrome ou no Safari.</div>' : '';
+    return semAudio + seletorTemas() + html;
   }
 
   function opcoesDificuldade() {
@@ -421,6 +423,15 @@
     return '<div class="cartao"><p class="sub">Você está sem conta: o progresso fica somente neste navegador.</p>' +
       '<button type="button" class="botao azul" data-acao="sair">Entrar ou criar conta</button></div>';
   }
+  function cartaoSom() {
+    const d = BL.diagnosticoDeSom();
+    return '<h2>Teste de som</h2><div class="cartao"><p class="sub">Confira o áudio neste aparelho.' +
+      (d.vozes ? ' Vozes em inglês encontradas: ' + d.vozes + '.' : '') + '</p><div class="acoes">' +
+      '<button type="button" class="botao azul" data-acao="testar-efeitos">🔔 Testar efeitos</button>' +
+      '<button type="button" class="botao azul" data-acao="testar-voz">🗣️ Testar voz</button></div>' +
+      '<p class="situacao-som" role="status"></p><ul class="dicas-som">' + d.dicas.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul></div>';
+  }
+  const situacaoSom = (texto) => { const p = document.querySelector('.situacao-som'); if (p) p.textContent = texto; };
   function telaPerfil() {
     const e = BL.estado, c = e.config;
     const stat = (icone, valor, rotulo) => '<div class="stat"><span>' + icone + '</span><div><strong>' + Number(valor) + '</strong><small>' + rotulo + '</small></div></div>';
@@ -432,6 +443,7 @@
       '<h2>Meus interesses</h2><div class="cartao"><p class="sub">' +
       (c.interesses.length ? esc(TEMAS.filter((t) => c.interesses.includes(t.id)).map((t) => t.nome).join(', ')) : 'Nenhum tema escolhido.') +
       '</p><button type="button" class="botao contorno" data-acao="interesses">Alterar interesses</button></div>' +
+      cartaoSom() +
       '<h2>Estatísticas</h2><div class="stats">' + stat('🔥', e.ofensiva.dias, 'Ofensiva atual') + stat('🏅', e.ofensiva.recorde, 'Maior ofensiva') +
       stat('⚡', e.xp, 'XP total') + stat('📘', e.contadores.licoes, 'Lições concluídas') + '</div>' +
       '<h2>Esta semana</h2><div class="cartao">' + BL.semanaOfensiva() + graficoSemana() + '</div>' +
@@ -539,6 +551,12 @@
       if (id === 'coracoes' && e.moedas >= PRECO_CORACOES && e.coracoes < BL.MAX_CORACOES) { e.moedas -= PRECO_CORACOES; BL.ganharCoracao(BL.MAX_CORACOES); BL.aviso('Corações recarregados.'); }
       if (id === 'protecao' && e.moedas >= PRECO_PROTECAO && e.ofensiva.protecoes < 2) { e.moedas -= PRECO_PROTECAO; e.ofensiva.protecoes++; BL.aviso('Proteção de ofensiva adquirida.'); }
       BL.salvar(); BL.desenhar();
+    } else if (acao === 'testar-efeitos') {
+      BL.som('vitoria');
+      situacaoSom(e.config.som ? 'O som foi enviado. Se não o ouviu, siga as orientações abaixo.' : 'Os efeitos sonoros estão desativados nas Configurações.');
+    } else if (acao === 'testar-voz') {
+      situacaoSom('Reproduzindo a voz...');
+      BL.falar('Hello! Nice to meet you.', false, (ok) => situacaoSom(ok ? 'A voz foi reproduzida. Se não a ouviu, siga as orientações abaixo.' : 'A voz não respondeu. Siga as orientações abaixo.'));
     } else if (acao === 'sair') BL.conta.sair();
     else if (acao === 'sincronizar') {
       await BL.conta.sincronizar();
