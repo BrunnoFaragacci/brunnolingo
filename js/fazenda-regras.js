@@ -54,6 +54,16 @@
     casa: { icone: '🏡', nome: 'Casa de campo', palavra: 'cottage', custo: 2000 }
   };
 
+  /* Protegem a fazenda nas batalhas. "limite": quantidade permitida em cada nível. */
+  const DEFESAS = {
+    cerca: { icone: '🚧', nome: 'Cerca', palavra: 'fence', nivel: 1, custo: 30, vida: 420, muro: true, limite: (n) => 4 + 2 * n, dica: 'barra os animais' },
+    cao: { icone: '🐕', nome: 'Cão de guarda', palavra: 'guard dog', nivel: 1, custo: 120, vida: 380, dano: 20, ritmo: 0.8, alcance: 1.8, limite: (n) => 1 + Math.floor(n / 3), dica: 'morde quem se aproxima' },
+    torre: { icone: '🗼', nome: 'Torre de vigia', palavra: 'watchtower', nivel: 3, custo: 700, vida: 500, dano: 26, ritmo: 0.9, alcance: 2.8, antiaerea: true, limite: (n) => Math.floor((n - 1) / 2), dica: 'alcança o falcão' },
+    canhao: { icone: '💣', nome: 'Canhão de abóboras', palavra: 'cannon', nivel: 5, custo: 2200, vida: 600, dano: 50, ritmo: 1.8, alcance: 3.2, area: 0.9, limite: (n) => Math.floor((n - 3) / 2), dica: 'atinge vários de uma vez' }
+  };
+  const limiteDeDefesa = (id, nivel) => (DEFESAS[id] && nivel >= DEFESAS[id].nivel ? Math.max(0, DEFESAS[id].limite(nivel)) : 0);
+  const quantasDefesas = (estado, id) => Object.values(estado.fazenda.lotes || {}).filter((i) => i.t === 'defesa' && i.e === id).length;
+
   const AREAS = [
     { colunas: 4, linhas: 4, custo: 0, nivel: 1 },
     { colunas: 5, linhas: 4, custo: 300, nivel: 2 },
@@ -71,6 +81,7 @@
     const lista = [];
     Object.entries(CULTURAS).forEach(([id, c]) => { if (c.nivel === nivel) lista.push(PRODUTOS[id].icone + ' ' + PRODUTOS[id].nome); });
     Object.values(ANIMAIS).forEach((a) => { if (a.nivel === nivel) lista.push(a.icone + ' ' + a.nome); });
+    Object.values(DEFESAS).forEach((d) => { if (d.nivel === nivel && nivel > 1) lista.push(d.icone + ' ' + d.nome); });
     if (AREAS.some((a) => a.nivel === nivel && a.custo)) lista.push('🗺️ Ampliação do terreno');
     return lista;
   }
@@ -96,10 +107,10 @@
     const [x, y] = String(chave).split(',').map(Number), a = area(estado);
     return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < a.colunas && y < a.linhas;
   }
-  /* Situação de um lote: grama, vazio, crescendo, maduro, faminto, produzindo, pronto ou enfeite. */
+  /* Situação de um lote: grama, vazio, crescendo, maduro, faminto, produzindo, pronto, enfeite ou defesa. */
   function situacao(item, agora) {
     if (!item) return { tipo: 'grama' };
-    if (item.t === 'enfeite') return { tipo: 'enfeite' };
+    if (item.t === 'enfeite' || item.t === 'defesa') return { tipo: item.t };
     if (item.t === 'solo') {
       if (!item.c || !CULTURAS[item.c]) return { tipo: 'vazio' };
       const resta = item.p + item.d - agora;
@@ -207,15 +218,16 @@
     return falha('');
   }
 
-  const catalogo = (tipo, id) => (tipo === 'animal' ? ANIMAIS[id] : tipo === 'enfeite' ? ENFEITES[id] : tipo === 'solo' ? { custo: CUSTO_LOTE } : null);
+  const catalogo = (tipo, id) => (tipo === 'animal' ? ANIMAIS[id] : tipo === 'enfeite' ? ENFEITES[id] : tipo === 'defesa' ? DEFESAS[id] : tipo === 'solo' ? { custo: CUSTO_LOTE } : null);
 
   function construir(estado, chave, tipo, id, agora) {
     const f = estado.fazenda, modelo = catalogo(tipo, id);
     if (!modelo || !dentro(estado, chave) || f.lotes[chave]) return falha('');
     if (modelo.nivel && nivel(estado) < modelo.nivel) return falha('Disponível no nível ' + modelo.nivel + ' da fazenda.');
+    if (tipo === 'defesa' && quantasDefesas(estado, id) >= limiteDeDefesa(id, nivel(estado))) return falha('Limite atingido neste nível: ' + limiteDeDefesa(id, nivel(estado)) + '.');
     if (estado.vila.folhas < modelo.custo) return falha('Folhas insuficientes.');
     estado.vila.folhas -= modelo.custo;
-    f.lotes[chave] = tipo === 'animal' ? { t: 'animal', a: id, f: 0 } : tipo === 'enfeite' ? { t: 'enfeite', e: id } : { t: 'solo', c: '', p: 0, d: 0, a: false };
+    f.lotes[chave] = tipo === 'animal' ? { t: 'animal', a: id, f: 0 } : tipo === 'solo' ? { t: 'solo', c: '', p: 0, d: 0, a: false } : { t: tipo, e: id };
     marcar(estado, agora);
     return { ok: true, acao: 'construir', custo: modelo.custo };
   }
@@ -229,8 +241,8 @@
     return { ok: true, acao: 'mover' };
   }
 
-  /* Animais e enfeites devolvem metade do preço; lotes não devolvem nada. */
-  const valorDeVenda = (item) => (!item || item.t === 'solo' ? 0 : Math.floor((item.t === 'animal' ? ANIMAIS[item.a] : ENFEITES[item.e]).custo / 2));
+  /* Animais, enfeites e defesas devolvem metade do preço; lotes não devolvem nada. */
+  const valorDeVenda = (item) => (!item || item.t === 'solo' ? 0 : Math.floor(catalogo(item.t, item.a && item.t === 'animal' ? item.a : item.e).custo / 2));
   function remover(estado, chave, agora) {
     const item = estado.fazenda.lotes[chave];
     if (!dentro(estado, chave) || !item) return falha('');
@@ -353,7 +365,7 @@
   }
 
   const Fazenda = {
-    PRODUTOS, CULTURAS, ANIMAIS, ENFEITES, AREAS, CUSTO_LOTE, MAX_ADUBO, ADUBO_POR_LICAO,
+    PRODUTOS, CULTURAS, ANIMAIS, ENFEITES, DEFESAS, AREAS, CUSTO_LOTE, MAX_ADUBO, ADUBO_POR_LICAO, limiteDeDefesa, quantasDefesas,
     xpDoNivel, nivelDe, nivel, area, dentro, situacao, acaoDe, prontos, valorDeVenda,
     criar, plantar, colher, regar, adubar, alimentar, cuidar, construir, mover, remover, vender, expandir, darAdubo,
     atualizarPedidos, textoDoPedido, premioDoPedido, podeEntregar, entregar, dispensar

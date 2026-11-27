@@ -114,7 +114,11 @@
         impulsoAte: 0, marcos: {}, presente: { data: '', dias: 0 }, mexido: 0
       },
       /* Fazenda (ver js/fazenda-regras.js). Os lotes iniciais são criados no primeiro uso. */
-      fazenda: { criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {}, pedidos: [], entregas: { data: '', n: 0 } },
+      fazenda: {
+        criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {}, pedidos: [], entregas: { data: '', n: 0 },
+        /* Batalhas (ver js/batalha-regras.js). "ultimo": último ataque recebido já descontado. */
+        guerra: { folego: 3, desde: 0, ultimo: 0, vitorias: 0, rivais: {} }
+      },
       config: { meta: 20, som: true, escuta: true, fala: true, tema: 'auto', coracoesInfinitos: false, curso: 'geral', dificuldade: 'medio', interesses: [] }
     };
   }

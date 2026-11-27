@@ -90,6 +90,10 @@
     item('cidade', 'fundo', 'Cidade', 200), item('bolsa', 'fundo', 'Bolsa de valores', 350), item('arena', 'fundo', 'Arena', 450), item('espaco', 'fundo', 'Espaço', 600)
   ];
   const DESENHOS = { chapeu: CHAPEUS, oculos: OCULOS, roupa: ROUPAS, fundo: FUNDOS };
+  /* Usados por colecoes.js para acrescentar peças. */
+  BL.DESENHOS = DESENHOS;
+  const texto = (x, y, t, tamanho, cor) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="' + tamanho + '" fill="' + cor + '">' + t + '</text>';
+  BL.formas = { caminho, ret, circ, elip, linha, texto, TRONCO, gola, quadro };
 
   BL.personagemPadrao = () => ({
     tipo: 'capivara', pelo: 'caramelo', pele: 'media', cabelo: 'curto', corCabelo: 'castanho',

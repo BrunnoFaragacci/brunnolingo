@@ -654,7 +654,7 @@
       '<div class="resumos">' + cartao('amarelo', 'XP ganho', '⚡ ' + xp) + cartao('verde', perfeita ? 'Sem erros' : 'Precisão', '🎯 ' + precisao + '%') +
       cartao('azul', 'Tempo', '⏱️ ' + tempo) + '</div>' +
       '<p class="traducao">🪙 +' + moedas + ' &nbsp; 🍃 +' + BL.vila.formatar(vila.folhas) + (coracao ? ' &nbsp; ❤️ +1' : '') + ' &nbsp; ' + dif.icone + ' Nível ' + dif.nome.toLowerCase() + '</p>' +
-      '<p class="sub">' + (vila.adubo ? '🧪 +' + vila.adubo + ' de adubo para a fazenda. ' : '') + '⚡ A vila produz em dobro pelos próximos ' + vila.impulso + '.</p>',
+      '<p class="sub">' + (vila.adubo ? '🧪 +' + vila.adubo + ' de adubo para a fazenda. ' : '') + (vila.folego ? '⚔️ +1 fôlego de batalha. ' : '') + '⚡ A vila produz em dobro pelos próximos ' + vila.impulso + '.</p>',
       aumentou ? telaOfensiva : encerrar);
   }
 

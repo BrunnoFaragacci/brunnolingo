@@ -75,6 +75,9 @@
     return s.token;
   }
 
+  /* Chamada ao banco com a sessão atual, usada pelas batalhas. */
+  conta.consultar = async (caminho, opcoes = {}) => pedir(caminho, Object.assign({}, opcoes, { token: await token() }));
+
   conta.entrar = async function (usuario, senha) {
     try {
       return guardarSessao(await pedir('/auth/v1/token?grant_type=password', {
@@ -213,6 +216,7 @@
     if (!BL.estado.config.interesses.length) await BL.escolherInteresses(true);
     else BL.desenhar(true);
     BL.vila.boasVindas();
+    BL.batalha.verificar();
   }
 
   async function abrirConta(contaNova) {

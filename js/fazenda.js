@@ -7,7 +7,7 @@
   const esc = BL.escapar;
 
   const FERRAMENTAS = [['cuidar', '🖐️', 'Cuidar'], ['plantar', '🌱', 'Plantar'], ['adubar', '🧪', 'Adubar'], ['construir', '🏗️', 'Construir'], ['mover', '↔️', 'Mover']];
-  const PAINEIS = [['pedidos', '📜', 'Pedidos'], ['celeiro', '📦', 'Celeiro'], ['vila', '🏘️', 'Vila'], ['premios', '🎁', 'Prêmios']];
+  const PAINEIS = [['pedidos', '📜', 'Pedidos'], ['batalha', '⚔️', 'Batalha'], ['celeiro', '📦', 'Celeiro'], ['vila', '🏘️', 'Vila'], ['premios', '🎁', 'Prêmios']];
 
   /* Escolhas da tela; não fazem parte do progresso salvo. */
   let ferramenta = 'cuidar', semente = 'cenoura', obra = { tipo: 'solo', id: '' };
@@ -60,6 +60,9 @@
     if (!item) return '';
     if (item.t === 'enfeite') {
       return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>' + emoji(F.ENFEITES[item.e].icone, 0, -13, 46);
+    }
+    if (item.t === 'defesa') {
+      return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>' + emoji(F.DEFESAS[item.e].icone, 0, -12, item.e === 'cerca' ? 34 : 44);
     }
     if (item.t === 'animal') {
       const a = F.ANIMAIS[item.a];
@@ -125,6 +128,7 @@
     if (s.tipo === 'grama') return 'Terreno livre';
     if (s.tipo === 'vazio') return 'Lote vazio: pronto para plantar';
     if (item.t === 'enfeite') { const e = F.ENFEITES[item.e]; return e.icone + ' ' + en(e.palavra) + ' (' + e.nome.toLowerCase() + ')'; }
+    if (item.t === 'defesa') { const d = F.DEFESAS[item.e]; return d.icone + ' ' + en(d.palavra) + ' (' + d.nome.toLowerCase() + ') · ' + d.dica; }
     if (item.t === 'solo') {
       const p = F.PRODUTOS[item.c];
       return p.icone + ' ' + en(p.palavra) + ' (' + p.nome.toLowerCase() + ') · ' +
@@ -174,6 +178,8 @@
       const proxima = F.AREAS[faz().area + 1];
       const falta = proxima && (n < proxima.nivel ? 'nível ' + proxima.nivel : folhas() < proxima.custo ? 'faltam folhas' : '');
       return '<div class="cartelas">' + cartela('obra', 'solo:', '🟫', 'Lote', F.CUSTO_LOTE + ' 🍃', marcado('solo', '')) +
+        Object.entries(F.DEFESAS).map(([id, d]) => cartela('obra', 'defesa:' + id, d.icone, '<span lang="en">' + d.palavra + '</span>',
+          num(d.custo) + ' 🍃<br>' + F.quantasDefesas(BL.estado, id) + ' de ' + F.limiteDeDefesa(id, n), marcado('defesa', id), bloqueio(d))).join('') +
         Object.entries(F.ANIMAIS).map(([id, a]) => cartela('obra', 'animal:' + id, a.icone, '<span lang="en">' + a.palavra + '</span>',
           num(a.custo) + ' 🍃<br>' + F.PRODUTOS[a.come].icone + ' → ' + F.PRODUTOS[a.produto].icone, marcado('animal', id), bloqueio(a))).join('') +
         Object.entries(F.ENFEITES).map(([id, e]) => cartela('obra', 'enfeite:' + id, e.icone, '<span lang="en">' + e.palavra + '</span>',
@@ -217,7 +223,7 @@
     }).join('') + '</div>';
   }
 
-  const conteudoDoPainel = () => (painel === 'pedidos' ? pedidos() : painel === 'celeiro' ? celeiro() : painel === 'vila' ? BL.vila.producao() : BL.vila.premios());
+  const conteudoDoPainel = () => ({ pedidos, celeiro, batalha: () => BL.batalha.painel(), vila: () => BL.vila.producao(), premios: () => BL.vila.premios() })[painel]();
 
   function abas() {
     const aviso = { pedidos: faz().pedidos.some((p) => F.podeEntregar(BL.estado, p)), vila: BL.vila.armazemCheio(), premios: BL.vila.temPremio() };
@@ -275,7 +281,7 @@
     trocar('.paleta', paleta());
     trocar('.abas-fazenda', abas());
     /* A vila atualiza os próprios números; redesenhar o painel a cada toque atrapalharia a Capi. */
-    if (painel === 'pedidos' || painel === 'celeiro') trocar('.painel-fazenda', conteudoDoPainel());
+    if (['pedidos', 'celeiro', 'batalha'].includes(painel)) trocar('.painel-fazenda', conteudoDoPainel());
     BL.atualizarIndicadores();
   }
 
@@ -334,8 +340,8 @@
     } else if (ferramenta === 'adubar') {
       if (s.tipo === 'crescendo') r = F.adubar(BL.estado, chave, agora);
     } else if (ferramenta === 'construir') {
-      /* Somente lotes podem ser criados em sequência, arrastando. */
-      if (!item && (primeiro || obra.tipo === 'solo')) r = F.construir(BL.estado, chave, obra.tipo, obra.id, agora);
+      /* Somente lotes e cercas podem ser criados em sequência, arrastando. */
+      if (!item && (primeiro || obra.tipo === 'solo' || obra.id === 'cerca')) r = F.construir(BL.estado, chave, obra.tipo, obra.id, agora);
     } else if (primeiro) {
       if (item) selecionado = selecionado === chave ? '' : chave;
       else if (selecionado) { r = F.mover(BL.estado, selecionado, chave, agora); selecionado = ''; }
@@ -409,7 +415,7 @@
       const [tipo, nome] = id.split(':');
       obra = { tipo, id: nome };
       BL.som('toque');
-      const modelo = tipo === 'animal' ? F.ANIMAIS[nome] : tipo === 'enfeite' ? F.ENFEITES[nome] : null;
+      const modelo = tipo === 'animal' ? F.ANIMAIS[nome] : tipo === 'enfeite' ? F.ENFEITES[nome] : tipo === 'defesa' ? F.DEFESAS[nome] : null;
       if (modelo) BL.falar(modelo.palavra);
       BL.aviso('Toque em um espaço de grama para colocar.');
     } else if (acao === 'cancelar') selecionado = '';
@@ -456,7 +462,7 @@
     if (b && !b.disabled) agir(b.dataset.faz, b.dataset.id);
   });
   document.addEventListener('keydown', (ev) => {
-    if (!$('.fazenda') || document.querySelector('.veu, .sessao') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (!$('.fazenda') || document.querySelector('.veu, .sessao, .batalha-tela') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const lote = loteEm(ev.target);
     if (lote && (ev.key === 'Enter' || ev.key === ' ')) {
       ev.preventDefault();
@@ -490,6 +496,15 @@
 
   BL.fazenda = {
     tela,
+    refazer,
+    atualizarPainel(qual) { if ($('.fazenda') && painel === qual) trocar('.painel-fazenda', conteudoDoPainel()); },
+    construirDefesas() {
+      ferramenta = 'construir';
+      obra = { tipo: 'defesa', id: 'cerca' };
+      refazer();
+      BL.aviso('Escolha uma defesa e toque em um espaço de grama.');
+      $('.coluna-campo').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    },
     alerta: () => { F.criar(BL.estado, Date.now()); return F.prontos(BL.estado, Date.now()) > 0; },
     prontos: () => { F.criar(BL.estado, Date.now()); return F.prontos(BL.estado, Date.now()); }
   };

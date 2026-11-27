@@ -14,7 +14,8 @@ Site para aprender inglês com lições curtas, em português.
 - Fazenda da Capi: campo interativo em que se planta, rega, aduba e colhe (por toque ou arraste), cria animais, decora e amplia o terreno. Os vizinhos fazem pedidos em inglês, e cada lição concluída rende adubo.
 - Vila da Capi, dentro da fazenda: modo de progresso passivo, em que as construções produzem folhas mesmo com o site fechado e cada lição concluída acelera a produção. Inclui presente diário e prêmios por níveis construídos.
 - Login com usuário e senha, com o progresso sincronizado entre aparelhos.
-- Personagem personalizável e loja de itens comprados com as moedas do jogo.
+- Personagem personalizável e loja de itens comprados com as moedas do jogo, com 19 conjuntos inspirados em personagens da cultura pop.
+- Batalhas entre fazendas: animais de ataque, defesas, quatro rivais controlados pelo jogo, ataques entre contas com saque de folhas, troféus, escudo de proteção e repetição dos ataques.
 - Corações, XP, ofensiva diária, missões, conquistas e ranking semanal simulado.
 - Revisão de erros e de palavras fracas.
 - Tema claro e escuro, instalação no celular e funcionamento sem internet.
@@ -35,10 +36,13 @@ O conteúdo fica em `js/curso.js` (geral) e nos arquivos `js/temas*.js` (temas).
 ```
 node testes/validar.js
 node testes/fazenda.js
+node testes/batalha.js
 ```
 
 Um arquivo de tema novo deve ser incluído em `index.html`, em `sw.js` e em `testes/validar.js`.
 
+O resultado de cada batalha é calculado no aparelho de quem ataca; o servidor confere o escudo e o limite por hora e calcula o saque.
+
 O banco e a função de cadastro estão em `supabase/`. A chave presente em `js/conta.js` é pública; o acesso aos dados é restringido pelas regras (RLS) do banco.
 
-Projeto de estudo pessoal, sem vínculo com o Duolingo, a Nintendo ou a The Pokémon Company.
+Projeto de estudo pessoal, sem vínculo com o Duolingo, a Nintendo, a The Pokémon Company ou os detentores das obras que inspiraram os conjuntos.

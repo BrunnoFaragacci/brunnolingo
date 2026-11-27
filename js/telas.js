@@ -339,7 +339,7 @@
   }
 
   /* ---------- Loja e personagem ---------- */
-  let categoriaLoja = 'chapeu';
+  let categoriaLoja = 'colecoes';
   const comItem = (it) => Object.assign({}, BL.estado.personagem, { [it.tipo]: it.chave });
   const emUso = (it) => BL.estado.personagem[it.tipo] === it.chave;
   const removivel = (tipo) => tipo === 'chapeu' || tipo === 'oculos';
@@ -358,7 +358,17 @@
     return '<div class="produto' + (emUso(it) ? ' em-uso' : '') + '">' + BL.avatar(comItem(it), 92, { rotulo: it.nome }) +
       '<strong>' + esc(it.nome) + '</strong>' + botao + '</div>';
   }
-  const chipsCategoria = () => '<div class="chips">' + Object.entries(BL.CATEGORIAS).map(([id, nome]) =>
+  function cartaoColecao(c) {
+    const faltam = BL.colecao.faltam(c), vestido = BL.colecao.itens(c).every(emUso);
+    const botao = faltam.length
+      ? '<button type="button" class="botao pequeno contorno" data-acao="comprar-colecao" data-id="' + c.id + '"' +
+        (BL.estado.moedas < BL.colecao.preco(c) ? ' disabled' : '') + '>' + BL.colecao.preco(c) + ' 🪙</button>'
+      : '<button type="button" class="botao pequeno" data-acao="vestir-colecao" data-id="' + c.id + '"' + (vestido ? ' disabled' : '') + '>' + (vestido ? 'Em uso' : 'Vestir') + '</button>';
+    return '<div class="produto' + (vestido ? ' em-uso' : '') + '">' + BL.avatar(BL.colecao.personagem(c, BL.estado.personagem), 104, { rotulo: c.nome }) +
+      '<strong>' + esc(c.nome) + '</strong><small>' + esc(c.referencia) + '</small>' + botao + '</div>';
+  }
+  const categorias = () => Object.assign({ colecoes: 'Conjuntos' }, BL.CATEGORIAS);
+  const chipsCategoria = () => '<div class="chips">' + Object.entries(categorias()).map(([id, nome]) =>
     '<button type="button" class="chip' + (id === categoriaLoja ? ' ativa' : '') + '" data-acao="categoria" data-id="' + id + '">' + nome + '</button>').join('') + '</div>';
 
   function telaLoja() {
@@ -367,8 +377,9 @@
     const comprar = (id, preco, bloqueio) => '<button type="button" class="botao pequeno contorno" data-acao="comprar" data-id="' + id + '"' +
       (bloqueio || e.moedas < preco ? ' disabled' : '') + '>' + (bloqueio || preco + ' 🪙') + '</button>';
     return '<h1>Loja</h1><p class="sub">Você tem <b>' + Number(e.moedas) + ' moedas</b>. Elas são obtidas ao concluir lições, missões e baús.</p>' +
-      '<h2>Para o seu personagem</h2>' + chipsCategoria() + '<div class="vitrine">' +
-      BL.ITENS.filter((i) => i.tipo === categoriaLoja && i.preco > 0).map(cartaoItem).join('') + '</div>' +
+      '<h2>Para o seu personagem</h2>' + chipsCategoria() +
+      (categoriaLoja === 'colecoes' ? '<p class="sub">Conjuntos inspirados na cultura pop, com 15% de desconto sobre as peças que faltam.</p>' : '') + '<div class="vitrine">' +
+      (categoriaLoja === 'colecoes' ? BL.COLECOES.map(cartaoColecao).join('') : BL.ITENS.filter((i) => i.tipo === categoriaLoja && i.preco > 0).map(cartaoItem).join('')) + '</div>' +
       '<h2>Ajuda nos estudos</h2><div class="cartao">' +
       poder('❤️', 'Recarregar corações', cheio ? 'Seus corações estão completos.' : 'Próximo coração gratuito em ' + tempoCoracao() + '.', comprar('coracoes', PRECO_CORACOES, cheio ? 'Cheio' : '')) +
       poder('🧊', 'Proteção de ofensiva', 'Preserva a ofensiva em um dia sem estudo. Você tem ' + Number(e.ofensiva.protecoes) + ' de 2.', comprar('protecao', PRECO_PROTECAO, e.ofensiva.protecoes >= 2 ? 'Máximo' : '')) +
@@ -381,11 +392,12 @@
       '<h3>' + g.rotulo + '</h3><div class="chips">' + Object.entries(g.itens).map(([chave, [nome, cor]]) =>
         cor ? '<button type="button" class="amostra' + (p[id] === chave ? ' ativa' : '') + '" style="--cor:' + cor + '" data-acao="opcao" data-id="' + id + ':' + chave + '" title="' + nome + '" aria-label="' + g.rotulo + ': ' + nome + '" aria-pressed="' + (p[id] === chave) + '"></button>'
           : '<button type="button" class="chip' + (p[id] === chave ? ' ativa' : '') + '" data-acao="opcao" data-id="' + id + ':' + chave + '" aria-pressed="' + (p[id] === chave) + '">' + nome + '</button>').join('') + '</div>').join('');
-    const meus = BL.ITENS.filter((i) => i.tipo === categoriaLoja && BL.temItem(i));
+    const meus = categoriaLoja === 'colecoes' ? BL.COLECOES.filter((c) => !BL.colecao.faltam(c).length).map(cartaoColecao)
+      : BL.ITENS.filter((i) => i.tipo === categoriaLoja && BL.temItem(i)).map(cartaoItem);
     return '<h1>Meu personagem</h1><div class="palco">' + BL.avatar(p, 190, { rotulo: 'Seu personagem' }) + '</div>' +
       '<div class="cartao">' + grupos + '</div>' +
       '<h2>Meus itens</h2>' + chipsCategoria() +
-      (meus.length ? '<div class="vitrine">' + meus.map(cartaoItem).join('') + '</div>' : '<div class="cartao centro">Você ainda não tem itens nesta categoria.</div>') +
+      (meus.length ? '<div class="vitrine">' + meus.join('') + '</div>' : '<div class="cartao centro">Você ainda não tem itens nesta categoria.</div>') +
       '<a class="botao azul largo" href="#/loja">🛒 Ir para a loja</a>';
   }
 
@@ -537,6 +549,29 @@
     BL.aviso('Item adquirido e já em uso.');
   }
 
+  function vestirColecao(c) {
+    BL.estado.personagem = BL.colecao.personagem(c, BL.estado.personagem);
+    BL.salvar();
+  }
+
+  async function comprarColecao(id) {
+    const c = BL.COLECOES.find((x) => x.id === id);
+    if (!c || !BL.colecao.faltam(c).length || BL.estado.moedas < BL.colecao.preco(c)) return;
+    const ok = await BL.dialogo({
+      titulo: c.nome, texto: 'Comprar por ' + BL.colecao.preco(c) + ' moedas? Peças: ' + BL.colecao.faltam(c).map((i) => i.nome.toLowerCase()).join(', ') + '.',
+      conteudo: BL.avatar(BL.colecao.personagem(c, BL.estado.personagem), 130, { rotulo: c.nome }),
+      botoes: [{ rotulo: 'Comprar', valor: true }, { rotulo: 'Cancelar', valor: false, classe: 'texto' }]
+    });
+    const faltam = BL.colecao.faltam(c), preco = BL.colecao.preco(c);
+    if (!ok || !faltam.length || BL.estado.moedas < preco) return;
+    BL.estado.moedas -= preco;
+    faltam.forEach((i) => { BL.estado.itens[i.id] = true; });
+    vestirColecao(c);
+    BL.som('vitoria');
+    BL.desenhar();
+    BL.aviso('Conjunto adquirido e já em uso.');
+  }
+
   async function agir(acao, id) {
     const e = BL.estado;
     if (acao === 'no') abrirNo(id);
@@ -548,6 +583,11 @@
     else if (acao === 'praticar') BL.iniciarSessao({ tipo: 'pratica', modo: id });
     else if (acao === 'categoria') { categoriaLoja = id; BL.desenhar(); }
     else if (acao === 'comprar-item') comprarItem(id);
+    else if (acao === 'comprar-colecao') comprarColecao(id);
+    else if (acao === 'vestir-colecao') {
+      const c = BL.COLECOES.find((x) => x.id === id);
+      if (c && !BL.colecao.faltam(c).length) { vestirColecao(c); BL.som('toque'); BL.desenhar(); }
+    }
     else if (acao === 'usar') {
       const it = BL.ITENS.find((i) => i.id === id);
       if (it && BL.temItem(it)) { e.personagem[it.tipo] = it.chave; BL.salvar(); BL.som('toque'); BL.desenhar(); }

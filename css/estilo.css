@@ -583,3 +583,36 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
   .palco .avatar-svg { width: 130px; height: auto; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Conjuntos de roupas */
+.produto small { color: var(--texto-fraco); font-size: .72rem; line-height: 1.25; }
+/* Batalhas */
+.guerra-status { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2rem; }
+.guerra-status small { flex-basis: 100%; color: var(--texto-fraco); }
+.item.linha-alvo { gap: .7rem; }
+.item.linha-alvo > div { min-width: 0; }
+.item.linha-alvo .icone { width: 44px; flex: none; display: grid; place-items: center; font-size: 2rem; }
+.item.linha-alvo .acoes { flex: none; flex-direction: column; gap: .4rem; margin: 0; }
+.batalha-tela { position: fixed; inset: 0; z-index: 45; background: var(--fundo); overflow: auto; padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
+.bt-caixa { display: flex; flex-direction: column; gap: .5rem; max-width: 900px; min-height: 100%; margin: 0 auto; padding: .6rem 0; }
+.bt-caixa header { display: flex; align-items: center; gap: .8rem; font-weight: 900; }
+.bt-caixa header div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.bt-caixa header small { color: var(--texto-fraco); font-weight: 700; }
+.bt-fechar { border: 0; background: none; font-size: 1.3rem; font-weight: 900; color: var(--texto-fraco); cursor: pointer; }
+.bt-estrelas { color: var(--amarelo-escuro); font-size: 1.3rem; letter-spacing: .1em; white-space: nowrap; }
+.bt-estrelas.grande { font-size: 3rem; text-align: center; }
+.bt-campo { flex: 1; min-height: 260px; display: flex; align-items: center; justify-content: center; }
+.bt-campo svg { width: 100%; height: 100%; max-height: calc(100dvh - 260px); min-height: 240px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bt-campo text { text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.bt-campo .bt-zona { fill: #b9e58a; stroke: #ffffff; stroke-width: 1.5; stroke-dasharray: 5 4; cursor: crosshair; }
+.bt-itens, .bt-animais, .bt-tiros { pointer-events: none; }
+.bt-animais > g { transition: transform .1s linear; }
+.bt-entulho { fill: #8d7a66; opacity: .7; }
+.bt-vida .trilho { fill: rgba(0,0,0,.45); }
+.bt-vida .avanco { fill: #ffd83d; }
+.bt-animais .bt-vida .avanco { fill: #58cc02; }
+.bt-tiro { stroke: #5d3a1a; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 8 7; }
+.bt-tiro.cao { stroke: #ff4b4b; }
+.bt-dica { margin: 0; text-align: center; color: var(--texto-fraco); }
+.bt-tropas { justify-content: center; }
+.bt-relato { list-style: none; padding: 0; margin: 0 0 .6rem; }

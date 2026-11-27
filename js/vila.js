@@ -94,7 +94,8 @@
     const folhas = vila.bonus(15);
     window.Fazenda.criar(BL.estado, agora);
     const adubo = window.Fazenda.darAdubo(BL.estado, window.Fazenda.ADUBO_POR_LICAO, agora);
-    return { folhas, adubo, impulso: duracao(v().impulsoAte - agora) };
+    const folego = window.Batalha.darFolego(BL.estado, agora);
+    return { folhas, adubo, folego, impulso: duracao(v().impulsoAte - agora) };
   };
 
   function colher() {
