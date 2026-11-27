@@ -615,4 +615,5 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
 .bt-tiro.cao { stroke: #ff4b4b; }
 .bt-dica { margin: 0; text-align: center; color: var(--texto-fraco); }
 .bt-tropas { justify-content: center; }
+.bt-tropas .cartela img { display: block; width: 56px; height: 56px; object-fit: contain; }
 .bt-relato { list-style: none; padding: 0; margin: 0 0 .6rem; }

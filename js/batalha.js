@@ -167,6 +167,13 @@
   const emoji = (e, x, y, tamanho) => '<text x="' + x + '" y="' + y + '" font-size="' + tamanho + '">' + e + '</text>';
   const vida = (largura, y) => '<g class="bt-vida" hidden><rect class="trilho" x="' + -largura / 2 + '" y="' + y + '" width="' + largura + '" height="5" rx="2.5"/><rect class="avanco" x="' + -largura / 2 + '" y="' + y + '" width="' + largura + '" height="5" rx="2.5"/></g>';
   const SVG = 'http://www.w3.org/2000/svg';
+  /* Sprites dos animais de ataque (imagens/), voltados para a direita. Valor: altura no campo. */
+  const ALTURA = { galo: 56, cabra: 62, falcao: 70, touro: 80 };
+  const figura = (tipo) => 'imagens/' + tipo + '.webp';
+  function sprite(tipo) {
+    const lado = ALTURA[tipo], base = B.TROPAS[tipo].voa ? -14 : 11;
+    return '<g class="bt-figura"><image href="' + figura(tipo) + '" x="' + -lado / 2 + '" y="' + (base - lado) + '" width="' + lado + '" height="' + lado + '"/></g>';
+  }
 
   function desenhoDoAlvo(a) {
     if (a.t === 'solo') {
@@ -220,11 +227,14 @@
       if (!g) {
         g = document.createElementNS(SVG, 'g');
         g.dataset.tropa = t.n;
-        g.innerHTML = '<ellipse class="sombra" cx="0" cy="8" rx="14" ry="5"/>' + emoji(B.TROPAS[t.tipo].icone, 0, B.TROPAS[t.tipo].voa ? -26 : -8, 32) + vida(28, B.TROPAS[t.tipo].voa ? -52 : -36);
+        g.innerHTML = '<ellipse class="sombra" cx="0" cy="8" rx="16" ry="5"/>' + sprite(t.tipo) + vida(28, (B.TROPAS[t.tipo].voa ? -18 : 5) - ALTURA[t.tipo]);
         camada.appendChild(g);
       }
       const [px, py] = centro(t.x, t.y);
       g.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
+      /* Vira o animal para o lado do alvo. */
+      const lado = g.querySelector('.bt-figura');
+      if (lado && t.alvo) lado.setAttribute('transform', centro(t.alvo.x, t.alvo.y)[0] < px - 1 ? 'scale(-1,1)' : '');
       if (t.vida > 0) barraDeVida(g, t.vida, t.total);
       else if (!g.classList.contains('caido')) { g.classList.add('caido'); g.innerHTML = emoji('💨', 0, -6, 22); setTimeout(() => g.setAttribute('hidden', ''), 600); }
     });
@@ -247,7 +257,7 @@
     return B.tropasDoNivel(b.nivel).map((id, i) => {
       const t = B.TROPAS[id];
       return '<button type="button" class="cartela" data-guerra="tropa" data-id="' + id + '" aria-pressed="' + (id === escolhida) + '"' + (t.vagas > b.vagas ? ' disabled' : '') +
-        ' title="Tecla ' + (i + 1) + '"><span>' + t.icone + '</span><b lang="en">' + t.palavra + '</b><small>' + t.vagas + (t.vagas > 1 ? ' vagas' : ' vaga') + (t.dica ? '<br>' + t.dica : '') + '</small></button>';
+        ' title="Tecla ' + (i + 1) + '"><span><img src="' + figura(id) + '" alt="" draggable="false"></span><b lang="en">' + t.palavra + '</b><small>' + t.vagas + (t.vagas > 1 ? ' vagas' : ' vaga') + (t.dica ? '<br>' + t.dica : '') + '</small></button>';
     }).join('');
   }
 
