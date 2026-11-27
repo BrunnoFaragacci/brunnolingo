@@ -1,0 +1,31 @@
+/* Funcionamento sem internet: busca na rede e, se falhar, usa a cópia salva. */
+const CACHE = 'brunnolingo-v1';
+const ARQUIVOS = [
+  './', 'index.html', 'css/estilo.css', 'manifest.webmanifest',
+  'js/curso.js', 'js/base.js', 'js/correcao.js', 'js/licao.js', 'js/telas.js',
+  'icones/icone.svg', 'icones/icone-192.png', 'icones/icone-512.png'
+];
+
+self.addEventListener('install', (ev) => {
+  ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (ev) => {
+  ev.waitUntil(caches.keys()
+    .then((nomes) => Promise.all(nomes.filter((n) => n.startsWith('brunnolingo-') && n !== CACHE).map((n) => caches.delete(n))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (ev) => {
+  const url = new URL(ev.request.url);
+  if (ev.request.method !== 'GET' || url.origin !== location.origin) return;
+  ev.respondWith(
+    fetch(ev.request, { cache: 'no-cache' }).then((resposta) => {
+      if (resposta.ok) {
+        const copia = resposta.clone();
+        ev.waitUntil(caches.open(CACHE).then((c) => c.put(ev.request, copia)));
+      }
+      return resposta;
+    }).catch(() => caches.match(ev.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html')))
+  );
+});
