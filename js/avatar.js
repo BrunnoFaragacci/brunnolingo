@@ -114,7 +114,7 @@
     const olhos = humor === 'feliz'
       ? linha('M43 62q6-8 12 0M65 62q6-8 12 0', TRACO, 3.2)
       : circ(49, 61, 4, TRACO) + circ(71, 61, 4, TRACO) + circ(50.5, 59.5, 1.3, '#fff') + circ(72.5, 59.5, 1.3, '#fff');
-    return circ(30, 63, 6, pele) + circ(90, 63, 6, pele) + elip(60, 62, 30, 33, pele) + olhos +
+    return circ(30, 63, 6, pele) + circ(90, 63, 6, pele) + elip(60, 62, 30, 33, pele) + '<g class="olhos">' + olhos + '</g>' +
       linha('M43 51q6-3 12-1M65 50q6-2 12 1', TRACO, 2.2) + linha('M59 66q-2 6 2 6', 'rgba(0,0,0,.28)', 2) +
       (humor === 'feliz' ? caminho('M49 78q11 15 22 0z', '#7a2e24') : linha('M51 79q9 8 18 0', TRACO, 2.8)) +
       circ(41, 72, 4.5, '#ff6f61', 'opacity=".35"') + circ(79, 72, 4.5, '#ff6f61', 'opacity=".35"');
@@ -141,7 +141,7 @@
       : circ(47, 55, 4.3, TRACO) + circ(73, 55, 4.3, TRACO) + circ(48.5, 53.5, 1.4, '#fff') + circ(74.5, 53.5, 1.4, '#fff');
     return elip(36, 35, 9, 11, pelo) + elip(84, 35, 9, 11, pelo) + elip(36, 37, 4, 6, 'rgba(0,0,0,.35)') + elip(84, 37, 4, 6, 'rgba(0,0,0,.35)') +
       ret(29, 29, 62, 70, 29, pelo) + ret(39, 63, 42, 33, 16, pelo) + ret(39, 63, 42, 33, 16, 'rgba(255,255,255,.32)') +
-      olhos + elip(52, 71, 3.2, 2.5, TRACO) + elip(68, 71, 3.2, 2.5, TRACO) +
+      '<g class="olhos">' + olhos + '</g>' + elip(52, 71, 3.2, 2.5, TRACO) + elip(68, 71, 3.2, 2.5, TRACO) +
       (humor === 'feliz' ? caminho('M51 81q9 12 18 0z', '#7a2e24') : linha('M52 82q8 7 16 0', TRACO, 2.6)) +
       circ(37, 68, 4.5, '#ff6f61', 'opacity=".4"') + circ(83, 68, 4.5, '#ff6f61', 'opacity=".4"');
   }
@@ -161,10 +161,10 @@
       cabeca = rostoCapivara(cor('pelo'), opcoes.humor);
     }
     return '<svg class="avatar-svg" viewBox="0 0 120 140" width="' + tamanho + '" height="' + Math.round(tamanho * 7 / 6) + '" role="img" aria-label="' + BL.escapar(opcoes.rotulo || 'Personagem') + '">' +
-      (opcoes.semFundo ? '' : peca('fundo', p.fundo) || FUNDOS.ceu()) + atras + (peca('roupa', p.roupa) || ROUPAS.verde()) + cabeca +
+      (opcoes.semFundo ? '' : peca('fundo', p.fundo) || FUNDOS.ceu()) + '<g class="av-cabeca">' + atras + '</g>' + (peca('roupa', p.roupa) || ROUPAS.verde()) + '<g class="av-cabeca">' + cabeca +
       (p.oculos ? '<g transform="translate(60 ' + (pessoa ? 61 : 55) + ')">' + peca('oculos', p.oculos) + '</g>' : '') +
       (p.chapeu ? '<g transform="translate(60 ' + (pessoa ? 31 : 32) + ')">' + peca('chapeu', p.chapeu) + '</g>' : '') +
-      '</svg>';
+      '</g></svg>';
   };
 
   /* Personagem estável a partir de um texto, usado nos competidores simulados. */

@@ -334,14 +334,14 @@
     }[humor] || '';
     const boca = humor === 'triste' ? 'M51 93q9-8 18 0' : humor === 'feliz' ? 'M49 87q11 15 22 0z' : 'M51 88q9 8 18 0';
     return '<svg class="mascote" viewBox="0 0 120 120" width="' + tamanho + '" height="' + tamanho + '" role="img" aria-label="Capi, a capivara">' +
-      '<ellipse cx="28" cy="27" rx="11" ry="13" fill="#8a5a34"/><ellipse cx="92" cy="27" rx="11" ry="13" fill="#8a5a34"/>' +
-      '<ellipse cx="28" cy="29" rx="5" ry="7" fill="#5e3a20"/><ellipse cx="92" cy="29" rx="5" ry="7" fill="#5e3a20"/>' +
+      '<g class="orelha"><ellipse cx="28" cy="27" rx="11" ry="13" fill="#8a5a34"/><ellipse cx="28" cy="29" rx="5" ry="7" fill="#5e3a20"/></g>' +
+      '<g class="orelha direita"><ellipse cx="92" cy="27" rx="11" ry="13" fill="#8a5a34"/><ellipse cx="92" cy="29" rx="5" ry="7" fill="#5e3a20"/></g>' +
       '<rect x="18" y="20" width="84" height="92" rx="40" fill="#b57a47"/>' +
       '<rect x="32" y="62" width="56" height="43" rx="21" fill="#d6a06b"/>' +
-      '<g fill="#2b1a10">' + olhos + '<ellipse cx="50" cy="73" rx="4" ry="3"/><ellipse cx="70" cy="73" rx="4" ry="3"/></g>' +
+      '<g fill="#2b1a10"><g class="olhos">' + olhos + '</g><ellipse cx="50" cy="73" rx="4" ry="3"/><ellipse cx="70" cy="73" rx="4" ry="3"/></g>' +
       '<path d="' + boca + '" fill="' + (humor === 'feliz' ? '#7a2e24' : 'none') + '" stroke="#2b1a10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<circle cx="31" cy="67" r="6" fill="#ff8a80" opacity=".55"/><circle cx="89" cy="67" r="6" fill="#ff8a80" opacity=".55"/>' +
-      '<path d="M44 21q16-17 32 0q-16 8-32 0z" fill="#58cc02"/></svg>';
+      '<path class="folha" d="M44 21q16-17 32 0q-16 8-32 0z" fill="#58cc02"/></svg>';
   };
 
   /* ---------- Confete ---------- */

@@ -15,6 +15,7 @@
   const traduzidos = new Set();
   let gesto = null;
   let ondeCapi = '';
+  let passoDaCapi = 0;
 
   const faz = () => BL.estado.fazenda;
   const folhas = () => BL.estado.vila.folhas;
@@ -59,10 +60,10 @@
   function desenhoDoItem(item, s) {
     if (!item) return '';
     if (item.t === 'enfeite') {
-      return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>' + emoji(F.ENFEITES[item.e].icone, 0, -13, 46);
+      return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/><g class="enfeite ' + item.e + '">' + emoji(F.ENFEITES[item.e].icone, 0, -13, 46) + '</g>';
     }
     if (item.t === 'defesa') {
-      return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>' + emoji(F.DEFESAS[item.e].icone, 0, -12, item.e === 'cerca' ? 34 : 44);
+      return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/><g class="defesa ' + item.e + '">' + emoji(F.DEFESAS[item.e].icone, 0, -12, item.e === 'cerca' ? 34 : 44) + '</g>';
     }
     if (item.t === 'animal') {
       const a = F.ANIMAIS[item.a];
@@ -118,7 +119,7 @@
         return '<g transform="translate(' + cx + ',' + cy + ')"><g data-item="' + k + '" data-assinatura="' + assinatura(item, s) + '">' + desenhoDoItem(item, s) + '</g></g>';
       }).join('') + '</g>' +
       '<g class="fazendeiro" style="transform:' + capi() + '" aria-hidden="true">' +
-      BL.mascote('feliz', 32).replace('<svg ', '<svg x="-16" y="-30" ') + emoji('👒', 0, -29, 18) + '</g>' +
+      '<g class="capi-corpo">' + BL.mascote('feliz', 32).replace('<svg ', '<svg x="-16" y="-30" ') + emoji('👒', 0, -29, 18) + '</g></g>' +
       '<g class="flutuantes" aria-hidden="true"></g></svg>';
   }
 
@@ -269,7 +270,15 @@
     const selecao = $('.campo .selecao');
     if (selecao) selecao.setAttribute('points', selecionado ? losango(...centro(selecionado)) : '');
     const fazendeiro = $('.campo .fazendeiro');
-    if (fazendeiro) fazendeiro.style.transform = capi();
+    if (!fazendeiro) return;
+    const antes = fazendeiro.style.transform;
+    fazendeiro.style.transform = capi();
+    /* A Capi saltita enquanto caminha até o lote. */
+    if (fazendeiro.style.transform !== antes) {
+      fazendeiro.classList.add('andando');
+      clearTimeout(passoDaCapi);
+      passoDaCapi = setTimeout(() => fazendeiro.classList.remove('andando'), 450);
+    }
   }
 
   function refazer() {

@@ -172,8 +172,21 @@
   const figura = (tipo) => 'imagens/' + tipo + '.webp';
   function sprite(tipo) {
     const lado = ALTURA[tipo], base = B.TROPAS[tipo].voa ? -14 : 11;
-    return '<g class="bt-figura"><image href="' + figura(tipo) + '" x="' + -lado / 2 + '" y="' + (base - lado) + '" width="' + lado + '" height="' + lado + '"/></g>';
+    return '<g class="bt-figura"><g class="bt-golpe"><g class="bt-corpo"><image href="' + figura(tipo) + '" x="' + -lado / 2 + '" y="' + (base - lado) + '" width="' + lado + '" height="' + lado + '"/></g></g></g>';
   }
+
+  /* Movimentos curtos (golpe, queda, impacto), dispensados quando o aparelho pede menos animação. */
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+  function mover(el, quadros, duracao, extra) {
+    if (el && el.animate && !calmo.matches) el.animate(quadros, Object.assign({ duration: duracao, easing: 'ease-out' }, extra));
+  }
+  const passos = (...lista) => lista.map((t) => ({ transform: t }));
+  const GOLPES = {
+    galo: passos('none', 'translate(-6px,0) rotate(-12deg)', 'translate(15px,-4px) rotate(14deg)', 'none'),
+    cabra: passos('none', 'translate(-10px,0) rotate(-6deg)', 'translate(18px,0) rotate(18deg)', 'none'),
+    falcao: passos('none', 'translate(-8px,-10px) rotate(-16deg)', 'translate(16px,14px) rotate(24deg)', 'none'),
+    touro: passos('none', 'translate(-12px,0) rotate(-5deg)', 'translate(20px,0) rotate(11deg)', 'none')
+  };
 
   function desenhoDoAlvo(a) {
     if (a.t === 'solo') {
@@ -212,40 +225,73 @@
 
   function pintar() {
     const { b, tela } = luta;
+    const rapidez = luta.repeticao ? 2 : 1;
+    /* A tela também é redesenhada a cada lançamento; os movimentos só mudam quando o tempo avança. */
+    const avancou = b.passos !== luta.pintado;
+    luta.pintado = b.passos;
     b.alvos.forEach((a, i) => {
       const g = tela.querySelector('[data-alvo="' + i + '"]');
-      if (a.vida > 0) barraDeVida(g, a.vida, a.total);
-      else if (!g.classList.contains('caido')) {
+      if (a.vida > 0) {
+        if (a.vida < Number(g.dataset.vida || a.total)) mover(g, passos('none', 'translate(-3px,1px) scale(1.05,.94)', 'translate(3px,0)', 'none'), 220 / rapidez);
+        g.dataset.vida = a.vida;
+        barraDeVida(g, a.vida, a.total);
+      } else if (!g.classList.contains('caido')) {
         g.classList.add('caido');
-        g.innerHTML = '<polygon class="bt-entulho" points="' + losango(0, 0, 30, 15) + '"/>' + emoji('💥', 0, -6, 26);
+        g.innerHTML = '<polygon class="bt-entulho" points="' + losango(0, 0, 30, 15) + '"/><g class="bt-estouro">' + emoji('💥', 0, -6, 26) + '</g>';
+        mover(g.querySelector('.bt-estouro'), [{ transform: 'scale(.2)' }, { transform: 'scale(1.8)', offset: 0.4 }, { transform: 'scale(1)' }], 420 / rapidez);
         if (!a.muro) BL.som('toque');
       }
     });
     const camada = tela.querySelector('.bt-animais');
     b.tropas.forEach((t) => {
       let g = camada.querySelector('[data-tropa="' + t.n + '"]');
-      if (!g) {
+      const novo = !g;
+      if (novo) {
         g = document.createElementNS(SVG, 'g');
         g.dataset.tropa = t.n;
         g.innerHTML = '<ellipse class="sombra" cx="0" cy="8" rx="16" ry="5"/>' + sprite(t.tipo) + vida(28, (B.TROPAS[t.tipo].voa ? -18 : 5) - ALTURA[t.tipo]);
+        /* Cada animal começa em um ponto diferente do passo. */
+        g.style.setProperty('--atraso', -(t.n % 7) * 0.13 + 's');
+        g.setAttribute('class', 'bt-' + t.tipo);
         camada.appendChild(g);
+        mover(g.querySelector('.bt-golpe'), [{ transform: 'translate(0,-34px) scale(.5)', opacity: 0 }, { transform: 'translate(0,0) scale(1.15,.85)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 320 / rapidez);
       }
       const [px, py] = centro(t.x, t.y);
+      const lugar = px.toFixed(1) + ',' + py.toFixed(1);
+      if (avancou) g.classList.toggle('andando', !novo && g.dataset.lugar !== lugar);
+      g.dataset.lugar = lugar;
       g.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
       /* Vira o animal para o lado do alvo. */
       const lado = g.querySelector('.bt-figura');
       if (lado && t.alvo) lado.setAttribute('transform', centro(t.alvo.x, t.alvo.y)[0] < px - 1 ? 'scale(-1,1)' : '');
       if (t.vida > 0) barraDeVida(g, t.vida, t.total);
-      else if (!g.classList.contains('caido')) { g.classList.add('caido'); g.innerHTML = emoji('💨', 0, -6, 22); setTimeout(() => g.setAttribute('hidden', ''), 600); }
+      else if (!g.classList.contains('caido')) {
+        g.classList.add('caido');
+        g.innerHTML = '<g class="bt-fumaca">' + emoji('💨', 0, -6, 22) + '</g>';
+        mover(g.querySelector('.bt-fumaca'), [{ transform: 'translate(0,0) scale(.6)', opacity: 1 }, { transform: 'translate(0,-28px) scale(1.5)', opacity: 0 }], 600, { fill: 'forwards' });
+        setTimeout(() => g.setAttribute('hidden', ''), 600);
+      }
     });
     const tiros = tela.querySelector('.bt-tiros');
-    b.tiros.filter((t) => t.tipo !== 'golpe').forEach((t) => {
+    (avancou ? b.tiros : []).forEach((t) => {
+      if (t.tipo === 'golpe') {
+        const alvo = camada.querySelector('[data-tropa="' + t.de.n + '"] .bt-golpe');
+        mover(alvo, GOLPES[t.de.tipo], 360 / rapidez);
+        return;
+      }
       const [x1, y1] = centro(t.de.x, t.de.y), [x2, y2] = centro(t.para.x, t.para.y);
+      /* A defesa que atirou recua. */
+      mover(tela.querySelector('[data-alvo="' + b.alvos.indexOf(t.de) + '"]'), passos('none', 'translate(0,-6px) scale(.92,1.12)', 'none'), 260 / rapidez);
       const el = document.createElementNS(SVG, 'g');
-      el.innerHTML = t.tipo === 'canhao' ? emoji('🎃', x2, y2 - 10, 34)
+      el.innerHTML = t.tipo === 'canhao' ? emoji('🎃', 0, 0, 30)
         : '<line class="bt-tiro ' + t.tipo + '" x1="' + x1 + '" y1="' + (y1 - 20) + '" x2="' + x2 + '" y2="' + (y2 - 12) + '"/>';
       tiros.appendChild(el);
-      setTimeout(() => el.remove(), 220);
+      if (t.tipo === 'canhao') {
+        /* A abóbora voa em arco até o ponto atingido. */
+        el.style.transform = 'translate(' + x2 + 'px,' + (y2 - 10) + 'px)';
+        mover(el, passos('translate(' + x1 + 'px,' + (y1 - 20) + 'px)', 'translate(' + (x1 + x2) / 2 + 'px,' + (Math.min(y1, y2) - 70) + 'px) scale(1.25)', el.style.transform), 300 / rapidez, { easing: 'linear' });
+      }
+      setTimeout(() => el.remove(), t.tipo === 'canhao' ? 360 / rapidez : 220);
     });
     tela.querySelector('.bt-relogio').textContent = Math.max(0, Math.ceil(B.DURACAO - b.passos * B.PASSO)) + ' s';
     tela.querySelector('.bt-destruicao').textContent = b.destruicao + '%';

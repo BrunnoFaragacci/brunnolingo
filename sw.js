@@ -1,5 +1,5 @@
 /* Funcionamento sem internet: busca na rede e, se falhar, usa a cópia salva. */
-const CACHE = 'brunnolingo-v7';
+const CACHE = 'brunnolingo-v8';
 const ARQUIVOS = [
   './', 'index.html', 'css/estilo.css', 'manifest.webmanifest',
   'js/curso.js', 'js/temas.js', 'js/temas-bem-estar.js', 'js/temas-diversos.js', 'js/base.js', 'js/audio.js', 'js/avatar.js', 'js/colecoes.js', 'js/correcao.js',
