@@ -63,7 +63,7 @@
       return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/><g class="enfeite ' + item.e + '">' + emoji(F.ENFEITES[item.e].icone, 0, -13, 46) + '</g>';
     }
     if (item.t === 'defesa') {
-      return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/><g class="defesa ' + item.e + '">' + emoji(F.DEFESAS[item.e].icone, 0, -12, item.e === 'cerca' ? 34 : 44) + '</g>';
+      return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/><g class="defesa ' + item.e + '">' + (BL.pose(item.e, 52, 11) || emoji(F.DEFESAS[item.e].icone, 0, -12, item.e === 'cerca' ? 34 : 44)) + '</g>';
     }
     if (item.t === 'animal') {
       const a = F.ANIMAIS[item.a];

@@ -344,6 +344,17 @@
       '<path class="folha" d="M44 21q16-17 32 0q-16 8-32 0z" fill="#58cc02"/></svg>';
   };
 
+  /* ---------- Personagens com folha de poses (js/poses.js) ---------- */
+  /* O personagem fica com "altura" unidades, centralizado em x = 0 e com os pés em y = chao. Sem folha, retorna vazio. */
+  BL.pose = function (id, altura, chao) {
+    const p = window.POSES && window.POSES[id];
+    if (!p) return '';
+    const k = altura / p.corpo, n = (v) => v.toFixed(2);
+    return '<svg class="pose pose-' + id + '" x="' + n(-p.x * k) + '" y="' + n(chao - p.y * k) + '" width="' + n(p.l * k) + '" height="' + n(p.a * k) +
+      '" viewBox="0 0 ' + p.l + ' ' + p.a + '" overflow="hidden" aria-hidden="true"><image href="imagens/' + id + '-poses.webp" width="' + p.l * p.n + '" height="' + p.a +
+      '" style="--l:' + p.l + 'px"/></svg>';
+  };
+
   /* ---------- Confete ---------- */
   BL.confete = function () {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

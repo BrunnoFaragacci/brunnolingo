@@ -228,7 +228,9 @@
         (a.id ? [[-15, -2], [2, -9], [14, 3]].map(([x, y]) => emoji(F.PRODUTOS[a.id].icone, x, y, 20)).join('') : '');
     }
     const modelo = a.t === 'animal' ? F.ANIMAIS[a.id] : a.t === 'enfeite' ? F.ENFEITES[a.id] : F.DEFESAS[a.id];
-    return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>' + emoji(modelo.icone, 0, -12, a.muro ? 34 : 42);
+    const pose = a.t === 'defesa' ? BL.pose(a.id, 50, 11) : '';
+    return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>' +
+      (pose ? '<g class="bt-flip"><g class="bt-golpe">' + pose + '</g></g>' : emoji(modelo.icone, 0, -12, a.muro ? 34 : 42));
   }
 
   function campoDeBatalha(b) {
@@ -255,6 +257,15 @@
     barra.toggleAttribute('hidden', atual >= total);
     const avanco = barra.querySelector('.avanco');
     avanco.setAttribute('width', (Number(barra.querySelector('.trilho').getAttribute('width')) * atual / total).toFixed(1));
+  }
+
+  /* Defesa com poses: vira-se para o alvo, agacha e salta para morder (poses 3 e 4). */
+  function morder(g, tipo, dx, dy, rapidez) {
+    const largura = window.POSES[tipo].l, quadro = (n, offset) => ({ transform: 'translateX(' + -n * largura + 'px)', easing: 'step-end', offset });
+    g.querySelector('.bt-flip').setAttribute('transform', dx < -1 ? 'scale(-1,1)' : '');
+    mover(g.querySelector('.pose image'), [quadro(2, 0), quadro(3, 0.25), quadro(0, 0.82), quadro(0, 1)], 620 / rapidez, { easing: 'linear' });
+    const salto = 'translate(' + (Math.abs(dx) * 0.55).toFixed(1) + 'px,' + (dy * 0.55 - 8).toFixed(1) + 'px)';
+    mover(g.querySelector('.bt-golpe'), [{ transform: 'none' }, { transform: 'translate(-4px,0)', offset: 0.22 }, { transform: salto, offset: 0.55 }, { transform: 'none' }], 620 / rapidez);
   }
 
   function pintar() {
@@ -316,8 +327,10 @@
         return;
       }
       const [x1, y1] = centro(t.de.x, t.de.y), [x2, y2] = centro(t.para.x, t.para.y);
+      const defesa = tela.querySelector('[data-alvo="' + b.alvos.indexOf(t.de) + '"]');
+      if (defesa.querySelector('.pose')) { morder(defesa, t.tipo, x2 - x1, y2 - y1, rapidez); return; }
       /* A defesa que atirou recua. */
-      mover(tela.querySelector('[data-alvo="' + b.alvos.indexOf(t.de) + '"]'), passos('none', 'translate(0,-6px) scale(.92,1.12)', 'none'), 260 / rapidez);
+      mover(defesa, passos('none', 'translate(0,-6px) scale(.92,1.12)', 'none'), 260 / rapidez);
       const el = document.createElementNS(SVG, 'g');
       el.innerHTML = t.tipo === 'canhao' ? emoji('🎃', 0, 0, 30)
         : '<line class="bt-tiro ' + t.tipo + '" x1="' + x1 + '" y1="' + (y1 - 20) + '" x2="' + x2 + '" y2="' + (y2 - 12) + '"/>';

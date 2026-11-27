@@ -70,39 +70,44 @@ def achar_ciclo(quadros):
     return melhor
 
 
-medidas = {}
-for nome, v in VIDEOS.items():
-    origem = raiz / 'imagens' / 'originais' / v['arquivo']
-    caminhada = ler(origem, *v['andar'])
-    custo, inicio, tamanho = achar_ciclo(caminhada)
-    andar = [recortar(caminhada[inicio + round(k * tamanho / QUADROS_ANDAR)]) for k in range(QUADROS_ANDAR)]
-    base = unir([caixa(q) for q in andar])
-    largura_base = base[2] - base[0]
+def montar():
+    medidas = {}
+    for nome, v in VIDEOS.items():
+        origem = raiz / 'imagens' / 'originais' / v['arquivo']
+        caminhada = ler(origem, *v['andar'])
+        custo, inicio, tamanho = achar_ciclo(caminhada)
+        andar = [recortar(caminhada[inicio + round(k * tamanho / QUADROS_ANDAR)]) for k in range(QUADROS_ANDAR)]
+        base = unir([caixa(q) for q in andar])
+        largura_base = base[2] - base[0]
 
-    ataque = [recortar(q) for q in ler(origem, *v['golpe'])]
-    # O risco de velocidade, muito além do corpo, é aparado.
-    limite = base[2] + largura_base // 4
-    for q in ataque:
-        q[:, limite:, 3] = 0
-    golpe = [ataque[round(k * (len(ataque) - 1) / (QUADROS_GOLPE - 1))] for k in range(QUADROS_GOLPE)]
+        ataque = [recortar(q) for q in ler(origem, *v['golpe'])]
+        # O risco de velocidade, muito além do corpo, é aparado.
+        limite = base[2] + largura_base // 4
+        for q in ataque:
+            q[:, limite:, 3] = 0
+        golpe = [ataque[round(k * (len(ataque) - 1) / (QUADROS_GOLPE - 1))] for k in range(QUADROS_GOLPE)]
 
-    x0, y0, x1, y1 = unir([base] + [caixa(q) for q in golpe])
-    x0, y0, x1, y1 = x0 - 4, max(0, y0 - 4), x1 + 4, y1 + 4
-    escala = CORPO / max(largura_base, base[3] - base[1])
-    w, h = round((x1 - x0) * escala), round((y1 - y0) * escala)
-    folha = Image.new('RGBA', (w * (QUADROS_ANDAR + QUADROS_GOLPE), h))
-    for n, q in enumerate(andar + golpe):
-        recorte = Image.fromarray(q).crop((x0, y0, x1, y1)).convert('RGBa')
-        folha.paste(recorte.resize((w, h), Image.LANCZOS).convert('RGBA'), (n * w, 0))
-    destino = raiz / 'imagens' / (nome + '-anim.webp')
-    folha.save(destino, 'WEBP', quality=86, method=6)
-    medidas[nome] = {
-        'l': w, 'a': h, 'andar': QUADROS_ANDAR, 'golpe': QUADROS_GOLPE, 'ciclo': round(tamanho * 1000 / FPS),
-        # Centro e pés do personagem dentro de cada quadro, e o tamanho do corpo.
-        'x': round(((base[0] + base[2]) / 2 - x0) * escala), 'y': round((base[3] - y0) * escala), 'corpo': CORPO,
-    }
-    print(nome, 'ciclo de', tamanho, 'quadros, diferença', round(float(custo), 2), '| quadros no golpe', len(ataque),
-          '| folha', folha.size, destino.stat().st_size, 'bytes')
+        x0, y0, x1, y1 = unir([base] + [caixa(q) for q in golpe])
+        x0, y0, x1, y1 = x0 - 4, max(0, y0 - 4), x1 + 4, y1 + 4
+        escala = CORPO / max(largura_base, base[3] - base[1])
+        w, h = round((x1 - x0) * escala), round((y1 - y0) * escala)
+        folha = Image.new('RGBA', (w * (QUADROS_ANDAR + QUADROS_GOLPE), h))
+        for n, q in enumerate(andar + golpe):
+            recorte = Image.fromarray(q).crop((x0, y0, x1, y1)).convert('RGBa')
+            folha.paste(recorte.resize((w, h), Image.LANCZOS).convert('RGBA'), (n * w, 0))
+        destino = raiz / 'imagens' / (nome + '-anim.webp')
+        folha.save(destino, 'WEBP', quality=86, method=6)
+        medidas[nome] = {
+            'l': w, 'a': h, 'andar': QUADROS_ANDAR, 'golpe': QUADROS_GOLPE, 'ciclo': round(tamanho * 1000 / FPS),
+            # Centro e pés do personagem dentro de cada quadro, e o tamanho do corpo.
+            'x': round(((base[0] + base[2]) / 2 - x0) * escala), 'y': round((base[3] - y0) * escala), 'corpo': CORPO,
+        }
+        print(nome, 'ciclo de', tamanho, 'quadros, diferença', round(float(custo), 2), '| quadros no golpe', len(ataque),
+              '| folha', folha.size, destino.stat().st_size, 'bytes')
 
-(raiz / 'js' / 'animacoes.js').write_text(
-    '/* Gerado por ferramentas/quadros.py: não editar à mão. */\nwindow.ANIMACOES = ' + json.dumps(medidas) + ';\n', encoding='utf-8')
+    (raiz / 'js' / 'animacoes.js').write_text(
+        '/* Gerado por ferramentas/quadros.py: não editar à mão. */\nwindow.ANIMACOES = ' + json.dumps(medidas) + ';\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    montar()

@@ -444,6 +444,13 @@ button, a, label { touch-action: manipulation; }
 .enfeite.arvore { animation: brisa 4s ease-in-out infinite; }
 .defesa.cao { animation: arfar 1.3s ease-in-out infinite; }
 .defesa.torre, .defesa.canhao { animation: arfar 3.2s ease-in-out infinite; }
+/* Cão de guarda: de tempos em tempos abana a cauda (alterna as duas primeiras poses). */
+.pose { pointer-events: none; }
+.pose-cao image { animation: abanar 2.6s step-end infinite; }
+@keyframes abanar {
+  0%, 55%, 71%, 87% { transform: translateX(0); }
+  63%, 79%, 95% { transform: translateX(calc(var(--l) * -1)); }
+}
 /* Atrasos diferentes, para que os vizinhos não se movam juntos. */
 .itens > g:nth-child(3n) :is(.animal, .enfeite, .defesa, .crescendo text) { animation-delay: -1.7s; }
 .itens > g:nth-child(3n+1) :is(.animal, .enfeite, .defesa, .crescendo text) { animation-delay: -3.9s; }

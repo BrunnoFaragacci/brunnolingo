@@ -13,7 +13,29 @@
       itens.push({ a, golpe, imagem: caixa.querySelector('image') });
     });
   });
+  /* Cão de guarda: folha de 4 poses. Cada quadro é [pose, duração em milissegundos]. */
+  const NOMES_POSES = { cao: 'Cão de guarda' };
+  const ROTEIROS = {
+    parado: [[0, 1400], [1, 220], [0, 220], [1, 220], [0, 220], [1, 220]],
+    mordida: [[0, 800], [2, 160], [3, 360]]
+  };
+  const poses = [];
+  Object.entries(window.POSES).forEach(([tipo, p]) => {
+    Object.entries(ROTEIROS).reverse().forEach(([rotulo, roteiro]) => {
+      const caixa = document.createElement('figure');
+      caixa.innerHTML = '<svg viewBox="0 0 ' + p.l + ' ' + p.a + '" role="img" aria-label="' + NOMES_POSES[tipo] + ': ' + rotulo + '">' +
+        '<image href="imagens/' + tipo + '-poses.webp" width="' + p.l * p.n + '" height="' + p.a + '"/></svg><figcaption>' + NOMES_POSES[tipo] + ': ' + rotulo + '</figcaption>';
+      palco.prepend(caixa);
+      poses.push({ p, roteiro, total: roteiro.reduce((s, q) => s + q[1], 0), imagem: caixa.querySelector('image') });
+    });
+  });
+
   (function quadro(agora = 0) {
+    poses.forEach(({ p, roteiro, total, imagem }) => {
+      let t = agora % total;
+      const atual = roteiro.find((q) => (t -= q[1]) < 0) || roteiro[0];
+      imagem.setAttribute('x', -atual[0] * p.l);
+    });
     itens.forEach(({ a, golpe, imagem }) => {
       /* O golpe dura 460 ms e se repete após uma pausa. */
       const t = agora % 1400;

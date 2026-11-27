@@ -43,6 +43,8 @@ Os sprites dos animais de ataque ficam em `imagens/` e foram gerados com o Gemin
 
 O galo e a cabra têm animação quadro a quadro, feita a partir de vídeos do Gemini com fundo magenta: coloque os vídeos em `imagens/originais/`, ajuste os trechos em `ferramentas/quadros.py` e execute-o. Ele grava `imagens/<nome>-anim.webp` e `js/animacoes.js`. A página `animacoes.html` mostra os movimentos ampliados.
 
+O cão de guarda usa uma folha de 4 poses (parado, abanando a cauda, preparando o bote e mordendo), gerada em uma única imagem em grade 2 x 2 com fundo magenta. Salve a imagem em `imagens/originais/` e execute `python ferramentas/poses.py`, que grava `imagens/<nome>-poses.webp` e `js/poses.js`.
+
 Um arquivo de tema novo deve ser incluído em `index.html`, em `sw.js` e em `testes/validar.js`.
 
 O resultado de cada batalha é calculado no aparelho de quem ataca; o servidor confere o escudo e o limite por hora e calcula o saque.
