@@ -36,8 +36,8 @@
   }
 
   /* ---------- Itens do campo (o centro do lote fica em 0,0) ---------- */
-  const ENFEITES = { flor: 54, arvore: 80, pinheiro: 80, lanterna: 70, barraca: 64, fonte: 70, estatua: 66, casa: 80 };
-  const DEFESAS = { cerca: 64, torre: 86, canhao: 66 };
+  const ENFEITES = { flor: 52, arvore: 70, pinheiro: 70, lanterna: 62, barraca: 62, fonte: 66, estatua: 60, casa: 76 };
+  const DEFESAS = { cerca: 64, torre: 76, canhao: 64 };
   const ANIMAIS = { galinha: 36, vaca: 52, ovelha: 46 };
   const BALANCAM = ['arvore', 'pinheiro', 'flor'];
 
@@ -58,7 +58,29 @@
     return antes + figura(id, escala, 0, chao, BALANCAM.includes(id) ? 'balanca' : '') + depois;
   }
 
-  function defesa(id, nivel = 1) {
+  /* Sentido da cerca conforme as vizinhas: ao longo das colunas ("x"), das linhas ("y") ou em canto ("canto:dx:dy").
+     Uma cerca isolada acompanha a borda do terreno em que está. */
+  function sentidoDaCerca(tem, x, y, colunas, linhas) {
+    if (tem(x - 1, y) && tem(x + 1, y)) return 'x';
+    if (tem(x, y - 1) && tem(x, y + 1)) return 'y';
+    const dx = tem(x + 1, y) ? 1 : tem(x - 1, y) ? -1 : 0, dy = tem(x, y + 1) ? 1 : tem(x, y - 1) ? -1 : 0;
+    if (dx && dy) return 'canto:' + dx + ':' + dy;
+    if (dx || dy) return dy ? 'y' : 'x';
+    return (x === 0 || x === colunas - 1) && y > 0 && y < linhas - 1 ? 'y' : 'x';
+  }
+  /* A figura da cerca segue as colunas; espelhada, segue as linhas. */
+  function cerca(sentido = 'x') {
+    const espelhar = (html, x = 0, y = 0) => '<g transform="translate(' + x + ',' + y + ') scale(-1,1)">' + html + '</g>';
+    if (sentido === 'x') return figura('cerca', DEFESAS.cerca, 0, 13);
+    if (sentido === 'y') return espelhar(figura('cerca', DEFESAS.cerca, 0, 13));
+    const [, dx, dy] = sentido.split(':').map(Number), meia = figura('cerca', 46, 0, 12);
+    const partes = [[dx * 6.5, '<g transform="translate(' + dx * 13 + ',' + dx * 6.5 + ')">' + meia + '</g>'], [dy * 6.5, espelhar(meia, -dy * 13, dy * 6.5)]];
+    /* A metade mais ao fundo é desenhada primeiro. */
+    return partes.sort((a, b) => a[0] - b[0]).map((p) => p[1]).join('');
+  }
+
+  function defesa(id, nivel = 1, sentido) {
+    if (id === 'cerca') return cerca(sentido);
     if (id !== 'cao') return figura(id, DEFESAS[id], 0, 13);
     const a = aparenciaDe(id, nivel);
     return '<g class="' + a.classe + '">' + BL.pose(a.id, 52, 11) + '</g>';
@@ -104,5 +126,5 @@
   /* Imagem parada de um animal, enfeite ou defesa para as listas. */
   const retrato = (id) => icone(id === 'abelha' ? 'colmeia' : id, 'retrato');
 
-  BL.sprites = { figura, medida, icone, folha, quadro, fumaca, enfeite, defesa, animal, colmeia, cultura, retrato, aparenciaDe, personagem };
+  BL.sprites = { figura, medida, icone, folha, quadro, fumaca, enfeite, defesa, animal, colmeia, cultura, retrato, aparenciaDe, personagem, sentidoDaCerca };
 })();

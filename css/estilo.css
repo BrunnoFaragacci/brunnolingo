@@ -380,11 +380,15 @@ button, a, label { touch-action: manipulation; }
 .campo { margin: .6rem -1rem 0; background: linear-gradient(#8fd3ff, #dff3ff 22%, #bfe58a 22.5%, #9ed45e); border-block: 2px solid var(--borda); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .terreno { display: block; width: 100%; height: auto; max-height: 66dvh; margin: 0 auto; }
 .terreno text { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.lote { fill: #7cc443; stroke: #5da32c; stroke-width: 1.5; cursor: pointer; outline: none; }
+.lote { fill: #7cc443; stroke: #4c8a24; stroke-width: 2.5; cursor: pointer; outline: none; }
 .lote.impar { fill: #86cc4c; }
 .lote:focus-visible { stroke: var(--azul); stroke-width: 4; }
 .lateral-terra { fill: #8a5a30; }
-.itens, .fazendeiro, .flutuantes, .cenario, .selecao { pointer-events: none; }
+.itens, .fazendeiro, .flutuantes, .alvos, .selecao { pointer-events: none; }
+/* Faixa de grama ao redor dos lotes e marcação de onde a ferramenta atual pode agir. */
+.gramado { fill: #65a838; stroke: #4c8a24; stroke-width: 2; }
+.alvo { fill: rgba(255,255,255,.12); stroke: #fff; stroke-width: 3; stroke-dasharray: 8 5; animation: chamar 1.2s ease-in-out infinite; }
+@keyframes chamar { 50% { fill: rgba(255,255,255,.34); } }
 .selecao { fill: rgba(28,176,246,.3); stroke: #1cb0f6; stroke-width: 4; }
 .terra { fill: #b07b45; stroke: #8a5a30; stroke-width: 1.5; }
 .terra.regada { fill: #7d5330; stroke: #5e3c20; }
@@ -493,11 +497,22 @@ button, a, label { touch-action: manipulation; }
 .ferramentas button, .abas-fazenda button { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .1rem; border: 2px solid var(--borda); border-bottom-width: 4px; border-radius: 14px; background: var(--superficie); padding: .4rem .1rem; font-size: .74rem; }
 .ferramentas span, .abas-fazenda span { font-size: 1.35rem; line-height: 1.3; }
 .ferramentas button[aria-pressed="true"], .abas-fazenda button[aria-selected="true"] { background: var(--azul-claro); border-color: var(--azul); color: var(--azul-texto); }
-.abas-fazenda { margin-bottom: .9rem; }
+/* Ferramentas e as opções da ferramenta escolhida, no mesmo quadro. */
+.caixa-ferramentas { border: 2px solid var(--borda); border-radius: 18px; padding: .6rem; }
+.ferramentas b { font-size: .8rem; }
+.ferramentas small { font-size: .64rem; line-height: 1.2; text-align: center; color: var(--texto-fraco); }
+.instrucao { margin: 0 0 .4rem; border-radius: 12px; background: var(--azul-claro); color: var(--azul-texto); padding: .55rem .75rem; font-weight: 900; font-size: .92rem; }
+.paleta h3 { margin: .6rem 0 .35rem; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-fraco); }
+.abas-fazenda { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-bottom: .9rem; }
+.grupo-abas { display: flex; flex-direction: column; gap: .2rem; }
+.grupo-abas > small { text-align: center; font-size: .68rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-fraco); }
+.grupo-abas > div { display: flex; gap: .3rem; }
+.titulo-painel { margin: 0 0 .4rem; font-size: 1.25rem; }
 .abas-fazenda .alerta { top: 4px; right: calc(50% - 22px); }
-.paleta { margin-top: .7rem; }
+.paleta { margin-top: .6rem; }
 .paleta .sub { margin: .4rem 0; }
 .cartelas { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .5rem; scrollbar-width: thin; }
+.paleta .cartelas { flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
 .cartela { flex: none; width: 104px; display: flex; flex-direction: column; align-items: center; gap: .1rem; border: 2px solid var(--borda); border-bottom-width: 4px; border-radius: 14px; background: var(--superficie); padding: .45rem .3rem; line-height: 1.25; }
 .cartela > span { font-size: 1.7rem; }
 .cartela b { font-size: .82rem; }
@@ -541,9 +556,10 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
   .coluna-campo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: .7rem; align-content: start; }
   .status-fazenda { grid-column: 1 / -1; }
   .campo { grid-column: 1; grid-row: 2 / span 3; margin: .4rem 0 0; align-self: start; border: 2px solid var(--borda); border-radius: 14px; overflow: hidden; }
-  .info-lote, .ferramentas, .paleta { grid-column: 2; min-width: 0; }
+  .info-lote, .caixa-ferramentas { grid-column: 2; min-width: 0; }
+  .ferramentas small { display: none; }
+  .ferramentas b { font-size: .6rem; }
   .info-lote { font-size: .85rem; }
-  .ferramentas button { font-size: .6rem; }
   .ferramentas span { font-size: 1.1rem; }
   .paleta .sub { font-size: .82rem; }
   .terreno { max-height: 64dvh; }

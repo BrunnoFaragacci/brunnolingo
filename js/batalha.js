@@ -225,7 +225,7 @@
     cao: passos('none', 'translate(-6px,0) rotate(-8deg)', 'translate(18px,-8px) rotate(10deg)', 'none')
   };
 
-  function desenhoDoAlvo(a) {
+  function desenhoDoAlvo(a, sentido) {
     if (a.t === 'solo') {
       return '<polygon class="terra" points="' + losango(0, 0, 40, 20) + '"/>' + (a.id ? '<g transform="scale(.9)">' + BL.sprites.cultura(a.id, 'maduro') + '</g>' : '');
     }
@@ -235,7 +235,7 @@
     if (a.t === 'animal') return sombra + BL.sprites.animal(a.id);
     if (a.t === 'enfeite') return sombra + BL.sprites.enfeite(a.id);
     /* As defesas se viram para o alvo e se movem ao atacar. */
-    return sombra + '<g class="bt-flip"><g class="bt-golpe">' + BL.sprites.defesa(a.id, a.n) + '</g></g>';
+    return sombra + '<g class="bt-flip"><g class="bt-golpe">' + BL.sprites.defesa(a.id, a.n, sentido) + '</g></g>';
   }
 
   function campoDeBatalha(b) {
@@ -250,8 +250,10 @@
           ' points="' + losango(...centro(x, y)) + '"/>';
       }
     }
+    const temCerca = (x, y) => b.alvos.some((o) => o.t === 'defesa' && o.id === 'cerca' && o.x === x && o.y === y);
+    const sentido = (a) => (a.id === 'cerca' ? BL.sprites.sentidoDaCerca(temCerca, a.x, a.y, c, l) : '');
     const alvos = b.alvos.map((a, i) => [a, i]).sort(([p], [q]) => p.x + p.y - q.x - q.y).map(([a, i]) =>
-      '<g class="bt-lugar" style="transform:translate(' + centro(a.x, a.y).map((v) => v + 'px').join(',') + ')"><g data-alvo="' + i + '">' + desenhoDoAlvo(a) +
+      '<g class="bt-lugar" style="transform:translate(' + centro(a.x, a.y).map((v) => v + 'px').join(',') + ')"><g data-alvo="' + i + '">' + desenhoDoAlvo(a, sentido(a)) +
         (a.t === 'selvagem' ? vida(76, voa(a.id) ? -160 : -118) : vida(40, 14)) + '</g></g>').join('');
     return '<svg viewBox="' + esquerda + ' ' + alto + ' ' + (direita - esquerda) + ' ' + (baixo - alto) + '" role="group" aria-label="Campo de batalha">' +
       chao + '<g class="bt-itens">' + alvos + '</g><g class="bt-animais"></g><g class="bt-tiros"></g></svg>';
