@@ -18,6 +18,8 @@ FAZENDA = {'chave': 'rosa', 'corpo': 150, 'quadros_golpe': 24, 'aparar': False}
 VIDEOS = {
     'galo': {'arquivo': 'galo.mkv', 'andar': (5.4, 9.7), 'golpe': (10.2, 11.15)},
     'cabra': {'arquivo': 'cabra.mkv', 'andar': (4.5, 8.9), 'golpe': (9.75, 10.65)},
+    'falcao': {'arquivo': 'falcao.mp4', 'andar': (0.4, 6.4), 'golpe': (7.1, 8.3), 'chave': 'rosa'},
+    'touro': {'arquivo': 'touro.mp4', 'andar': (0.4, 5.8), 'golpe': (7.0, 8.3), 'chave': 'rosa'},
     # Fazenda: o segundo trecho é a ação (ciscar, pastar, plantar), mostrada por inteiro.
     'galinha': {'arquivo': 'galinha.mp4', 'andar': (0.4, 6.5), 'golpe': (7.4, 9.0), **FAZENDA},
     'vaca': {'arquivo': 'vaca.mp4', 'andar': (0.4, 6.4), 'golpe': (7.0, 9.9), **FAZENDA},

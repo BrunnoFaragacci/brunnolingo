@@ -1,7 +1,7 @@
 /* Mostra ampliadas as animações dos personagens: caminhada e golpe, lado a lado. */
 (function () {
   'use strict';
-  const NOMES = { galo: 'Galo', cabra: 'Cabra', galinha: 'Galinha', vaca: 'Vaca', ovelha: 'Ovelha', capi: 'Capi fazendeira' };
+  const NOMES = { galo: 'Galo', cabra: 'Cabra', falcao: 'Falcão', touro: 'Touro', galinha: 'Galinha', vaca: 'Vaca', ovelha: 'Ovelha', capi: 'Capi fazendeira' };
   /* Nos animais da fazenda e na Capi, o segundo trecho é a ação: comer ou trabalhar. */
   const FAZENDA = ['galinha', 'vaca', 'ovelha', 'capi'];
   const palco = document.querySelector('main');

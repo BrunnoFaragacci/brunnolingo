@@ -200,7 +200,8 @@
       if (calmo.matches) n = 0;
       else if (tropa && tropa.dataset.golpe && agora - tropa.dataset.golpe < DURACAO_GOLPE / rapidez) {
         n = a.andar + Math.max(0, Math.min(a.golpe - 1, Math.floor((agora - tropa.dataset.golpe) * rapidez / DURACAO_GOLPE * a.golpe)));
-      } else if (!tropa || tropa.classList.contains('andando')) {
+      } else if (!tropa || tropa.classList.contains('andando') || B.TROPAS[el.dataset.anim].voa) {
+        /* Quem voa bate as asas mesmo parado. */
         const desvio = tropa ? tropa.dataset.tropa * 137 : 0;
         n = Math.floor((agora * rapidez + desvio) % a.ciclo / a.ciclo * a.andar);
       }

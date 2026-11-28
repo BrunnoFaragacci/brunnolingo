@@ -40,7 +40,7 @@ node testes/batalha.js
 
 Os sprites dos animais de ataque ficam em `imagens/` e foram gerados com o Gemini. Para criar outros, salve a imagem com fundo magenta em `imagens/originais/`, execute `python ferramentas/recortar.py` e inclua o arquivo em `sw.js`.
 
-O galo e a cabra, os animais da fazenda e a Capi fazendeira têm animação quadro a quadro, feita a partir de vídeos do Gemini com fundo magenta: coloque os vídeos em `imagens/originais/`, ajuste os trechos em `ferramentas/quadros.py` e execute-o. Ele grava `imagens/<nome>-anim.webp` e `js/animacoes.js`. A página `animacoes.html` mostra os movimentos ampliados.
+Os animais de ataque, os animais da fazenda e a Capi fazendeira têm animação quadro a quadro, feita a partir de vídeos do Gemini com fundo magenta: coloque os vídeos em `imagens/originais/`, ajuste os trechos em `ferramentas/quadros.py` e execute-o. Ele grava `imagens/<nome>-anim.webp` e `js/animacoes.js`. A página `animacoes.html` mostra os movimentos ampliados.
 
 As plantações, os enfeites, as defesas, as construções da vila e os ícones dos produtos vêm de folhas em grade sobre fundo magenta: salve as imagens em `imagens/originais/` e execute `python ferramentas/figuras.py`, que grava `imagens/fazenda/` e `js/figuras.js`. Inclua as figuras novas na lista de `sw.js`. Os desenhos são montados em `js/sprites.js`, e os movimentos dos animais e da Capi ficam em `js/fazenda-vida.js`.
 
