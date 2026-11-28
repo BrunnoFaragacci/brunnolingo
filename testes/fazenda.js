@@ -111,12 +111,12 @@ for (let i = 2; i < F.MAX_NIVEL; i++) {
 assert.strictEqual(n.fazenda.bichos.galo.n, 15);
 assert(!F.evoluir(n, 'bicho', 'galo', t).ok, 'Nível máximo');
 assert.strictEqual(F.fator(15), 2.4000000000000004);
-/* Lição concluída: a obra adianta 30 minutos */
+/* Vitória na Arena: a obra adianta 30 minutos */
 n.fazenda.lotes['0,0'].n = 9;
 delete n.fazenda.lotes['0,0'].o;
 assert(F.evoluir(n, 'item', '0,0', t).ok);
 const termino = n.fazenda.lotes['0,0'].o;
-assert.strictEqual(F.acelerar(n, F.ACELERA_POR_LICAO, t), 1);
+assert.strictEqual(F.acelerar(n, F.ACELERA_POR_VITORIA, t), 1);
 assert.strictEqual(n.fazenda.lotes['0,0'].o, termino - 30 * MIN);
 F.acelerar(n, 1000 * MIN, t);
 assert.strictEqual(F.concluirObras(n, t)[0].nivel, 10);

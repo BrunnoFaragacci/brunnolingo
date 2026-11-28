@@ -19,12 +19,11 @@ raiz = Path(__file__).resolve().parent.parent
 originais = raiz / 'imagens' / 'originais'
 
 CAPI = ['normal', 'piscando', 'feliz', 'triste', 'comemorando', 'acenando', 'falando', 'pensando', 'lendo']
-TEMAS = ['geral', 'pokemon', 'investimentos', 'saude', 'etiqueta', 'viagens', 'culinaria', 'filmes', 'esportes',
-         'trabalho', 'tecnologia', 'musica', 'natureza']
 ICONES = {
     'folha-menu.png': ['casa', 'celeiro', 'haltere', 'trofeu', 'alvo', 'carrinho', 'paleta', 'perfil',
                        'chama', 'moeda', 'coracao', 'raio', 'estrela', 'coroa', 'cadeado', 'bau'],
-    'folha-temas.png': ['tema-' + t for t in TEMAS] + ['bau-aberto', 'livro', 'medalha'],
+    # As 13 primeiras figuras desta folha não são usadas.
+    'folha-temas.png': [None] * 13 + ['bau-aberto', 'livro', 'medalha'],
 }
 LADO_ICONE, UTIL_ICONE = 128, 124
 LADO_CAPI = 320
@@ -46,6 +45,8 @@ def icones():
         folha = abrir(arquivo)
         celula = folha.shape[0] / 4
         for n, nome in enumerate(nomes):
+            if not nome:
+                continue
             x, y = round((n % 4) * celula), round((n // 4) * celula)
             desenho = recortar(folha[y:round(y + celula), x:round(x + celula)])
             x0, y0, x1, y1 = caixa(desenho)

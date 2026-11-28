@@ -5,22 +5,22 @@
   const MIN = 60000, HORA = 60 * MIN;
   const CUSTO_LOTE = 10;
   const MAX_ADUBO = 30;
-  const ADUBO_POR_LICAO = 3;
+  const ADUBO_POR_VITORIA = 3;
 
   /* "pt": singular e plural usados nos avisos. */
   const PRODUTOS = {
-    cenoura: { icone: '🥕', nome: 'Cenoura', palavra: 'carrot', pt: ['cenoura', 'cenouras'], venda: 10, xp: 2 },
-    trigo: { icone: '🌾', nome: 'Trigo', palavra: 'wheat', pt: ['feixe de trigo', 'feixes de trigo'], venda: 18, xp: 3 },
-    milho: { icone: '🌽', nome: 'Milho', palavra: 'corn', pt: ['espiga de milho', 'espigas de milho'], venda: 50, xp: 6 },
-    batata: { icone: '🥔', nome: 'Batata', palavra: 'potato', pt: ['batata', 'batatas'], venda: 100, xp: 10 },
-    tomate: { icone: '🍅', nome: 'Tomate', palavra: 'tomato', pt: ['tomate', 'tomates'], venda: 180, xp: 15 },
-    morango: { icone: '🍓', nome: 'Morango', palavra: 'strawberry', pt: ['morango', 'morangos'], venda: 380, xp: 22 },
-    girassol: { icone: '🌻', nome: 'Girassol', palavra: 'sunflower', pt: ['girassol', 'girassóis'], venda: 700, xp: 35 },
-    abobora: { icone: '🎃', nome: 'Abóbora', palavra: 'pumpkin', pt: ['abóbora', 'abóboras'], venda: 1500, xp: 55 },
-    ovo: { icone: '🥚', nome: 'Ovo', palavra: 'egg', pt: ['ovo', 'ovos'], venda: 45, xp: 5 },
-    leite: { icone: '🥛', nome: 'Leite', palavra: 'milk', pt: ['garrafa de leite', 'garrafas de leite'], venda: 140, xp: 10 },
-    la: { icone: '🧶', nome: 'Lã', palavra: 'wool', pt: ['novelo de lã', 'novelos de lã'], venda: 350, xp: 20 },
-    mel: { icone: '🍯', nome: 'Mel', palavra: 'honey', pt: ['pote de mel', 'potes de mel'], venda: 1600, xp: 40 }
+    cenoura: { icone: '🥕', nome: 'Cenoura', pt: ['cenoura', 'cenouras'], venda: 10, xp: 2 },
+    trigo: { icone: '🌾', nome: 'Trigo', pt: ['feixe de trigo', 'feixes de trigo'], venda: 18, xp: 3 },
+    milho: { icone: '🌽', nome: 'Milho', pt: ['espiga de milho', 'espigas de milho'], venda: 50, xp: 6 },
+    batata: { icone: '🥔', nome: 'Batata', pt: ['batata', 'batatas'], venda: 100, xp: 10 },
+    tomate: { icone: '🍅', nome: 'Tomate', pt: ['tomate', 'tomates'], venda: 180, xp: 15 },
+    morango: { icone: '🍓', nome: 'Morango', pt: ['morango', 'morangos'], venda: 380, xp: 22 },
+    girassol: { icone: '🌻', nome: 'Girassol', pt: ['girassol', 'girassóis'], venda: 700, xp: 35 },
+    abobora: { icone: '🎃', nome: 'Abóbora', pt: ['abóbora', 'abóboras'], venda: 1500, xp: 55 },
+    ovo: { icone: '🥚', nome: 'Ovo', pt: ['ovo', 'ovos'], venda: 45, xp: 5 },
+    leite: { icone: '🥛', nome: 'Leite', pt: ['garrafa de leite', 'garrafas de leite'], venda: 140, xp: 10 },
+    la: { icone: '🧶', nome: 'Lã', pt: ['novelo de lã', 'novelos de lã'], venda: 350, xp: 20 },
+    mel: { icone: '🍯', nome: 'Mel', pt: ['pote de mel', 'potes de mel'], venda: 1600, xp: 40 }
   };
 
   const CULTURAS = {
@@ -35,35 +35,35 @@
   };
 
   const ANIMAIS = {
-    galinha: { icone: '🐔', nome: 'Galinha', palavra: 'chicken', nivel: 2, custo: 150, come: 'trigo', quantidade: 1, produto: 'ovo', tempo: 5 * MIN },
-    vaca: { icone: '🐄', nome: 'Vaca', palavra: 'cow', nivel: 3, custo: 600, come: 'milho', quantidade: 1, produto: 'leite', tempo: 20 * MIN },
-    ovelha: { icone: '🐑', nome: 'Ovelha', palavra: 'sheep', nivel: 5, custo: 1500, come: 'cenoura', quantidade: 3, produto: 'la', tempo: HORA },
-    abelha: { icone: '🐝', nome: 'Colmeia', palavra: 'beehive', nivel: 7, custo: 3000, come: 'girassol', quantidade: 1, produto: 'mel', tempo: 2 * HORA }
+    galinha: { icone: '🐔', nome: 'Galinha', nivel: 2, custo: 150, come: 'trigo', quantidade: 1, produto: 'ovo', tempo: 5 * MIN },
+    vaca: { icone: '🐄', nome: 'Vaca', nivel: 3, custo: 600, come: 'milho', quantidade: 1, produto: 'leite', tempo: 20 * MIN },
+    ovelha: { icone: '🐑', nome: 'Ovelha', nivel: 5, custo: 1500, come: 'cenoura', quantidade: 3, produto: 'la', tempo: HORA },
+    abelha: { icone: '🐝', nome: 'Colmeia', nivel: 7, custo: 3000, come: 'girassol', quantidade: 1, produto: 'mel', tempo: 2 * HORA }
   };
 
   const ENFEITES = {
-    flor: { icone: '🌷', nome: 'Tulipa', palavra: 'tulip', custo: 40 },
-    arvore: { icone: '🌳', nome: 'Árvore', palavra: 'tree', custo: 100 },
-    pinheiro: { icone: '🌲', nome: 'Pinheiro', palavra: 'pine tree', custo: 120 },
-    lanterna: { icone: '🏮', nome: 'Lanterna', palavra: 'lantern', custo: 200 },
-    barraca: { icone: '⛺', nome: 'Barraca', palavra: 'tent', custo: 300 },
-    fonte: { icone: '⛲', nome: 'Fonte', palavra: 'fountain', custo: 800 },
-    estatua: { icone: '🗿', nome: 'Estátua', palavra: 'statue', custo: 1000 },
-    casa: { icone: '🏡', nome: 'Casa de campo', palavra: 'cottage', custo: 2000 }
+    flor: { icone: '🌷', nome: 'Tulipa', custo: 40 },
+    arvore: { icone: '🌳', nome: 'Árvore', custo: 100 },
+    pinheiro: { icone: '🌲', nome: 'Pinheiro', custo: 120 },
+    lanterna: { icone: '🏮', nome: 'Lanterna', custo: 200 },
+    barraca: { icone: '⛺', nome: 'Barraca', custo: 300 },
+    fonte: { icone: '⛲', nome: 'Fonte', custo: 800 },
+    estatua: { icone: '🗿', nome: 'Estátua', custo: 1000 },
+    casa: { icone: '🏡', nome: 'Casa de campo', custo: 2000 }
   };
 
   /* ---------- Níveis: tudo o que há na fazenda evolui até o 15 ---------- */
   const MAX_NIVEL = 15;
   /* Duração da obra que leva do nível n ao seguinte (posição n − 1). */
   const TEMPOS = [1, 2, 5, 10, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => m * MIN);
-  const ACELERA_POR_LICAO = 30 * MIN;
+  const ACELERA_POR_VITORIA = 30 * MIN;
   /* Animais de batalha: conseguidos somente por captura (ver js/batalha-regras.js). "base": custo da primeira evolução. */
   const PERSONAGENS = {
-    galo: { nome: 'Galo', palavra: 'rooster', base: 80 },
-    cabra: { nome: 'Cabra', fem: true, palavra: 'goat', base: 120 },
-    falcao: { nome: 'Falcão', palavra: 'hawk', base: 160 },
-    touro: { nome: 'Touro', palavra: 'bull', base: 240 },
-    cao: { nome: 'Cão de guarda', palavra: 'guard dog', base: 120 }
+    galo: { nome: 'Galo', base: 80 },
+    cabra: { nome: 'Cabra', fem: true, base: 120 },
+    falcao: { nome: 'Falcão', base: 160 },
+    touro: { nome: 'Touro', base: 240 },
+    cao: { nome: 'Cão de guarda', base: 120 }
   };
   const nivelDoItem = (x) => Math.max(1, Math.min(MAX_NIVEL, Math.floor(Number(x && x.n)) || 1));
   /* Cada nível acrescenta 10% de resistência e de força. */
@@ -75,10 +75,10 @@
 
   /* Protegem a fazenda nas batalhas. "limite": quantidade permitida em cada nível. */
   const DEFESAS = {
-    cerca: { icone: '🚧', nome: 'Cerca', palavra: 'fence', nivel: 1, custo: 30, vida: 420, muro: true, limite: (n) => 4 + 2 * n, dica: 'barra os animais' },
-    cao: { icone: '🐕', nome: 'Cão de guarda', palavra: 'guard dog', nivel: 1, custo: 0, bicho: true, vida: 380, dano: 20, ritmo: 0.8, alcance: 1.8, limite: (n) => 1 + Math.floor(n / 3), dica: 'morde quem se aproxima' },
-    torre: { icone: '🗼', nome: 'Torre de vigia', palavra: 'watchtower', nivel: 3, custo: 700, vida: 500, dano: 26, ritmo: 0.9, alcance: 2.8, antiaerea: true, limite: (n) => Math.floor((n - 1) / 2), dica: 'alcança o falcão' },
-    canhao: { icone: '💣', nome: 'Canhão de abóboras', palavra: 'cannon', nivel: 5, custo: 2200, vida: 600, dano: 50, ritmo: 1.8, alcance: 3.2, area: 0.9, limite: (n) => Math.floor((n - 3) / 2), dica: 'atinge vários de uma vez' }
+    cerca: { icone: '🚧', nome: 'Cerca', nivel: 1, custo: 30, vida: 420, muro: true, limite: (n) => 4 + 2 * n, dica: 'barra os animais' },
+    cao: { icone: '🐕', nome: 'Cão de guarda', nivel: 1, custo: 0, bicho: true, vida: 380, dano: 20, ritmo: 0.8, alcance: 1.8, limite: (n) => 1 + Math.floor(n / 3), dica: 'morde quem se aproxima' },
+    torre: { icone: '🗼', nome: 'Torre de vigia', nivel: 3, custo: 700, vida: 500, dano: 26, ritmo: 0.9, alcance: 2.8, antiaerea: true, limite: (n) => Math.floor((n - 1) / 2), dica: 'alcança o falcão' },
+    canhao: { icone: '💣', nome: 'Canhão de abóboras', nivel: 5, custo: 2200, vida: 600, dano: 50, ritmo: 1.8, alcance: 3.2, area: 0.9, limite: (n) => Math.floor((n - 3) / 2), dica: 'atinge vários de uma vez' }
   };
   const limiteDeDefesa = (id, nivel) => (DEFESAS[id] && nivel >= DEFESAS[id].nivel ? Math.max(0, DEFESAS[id].limite(nivel)) : 0);
   const quantasDefesas = (estado, id) => Object.values(estado.fazenda.lotes || {}).filter((i) => i.t === 'defesa' && i.e === id).length;
@@ -222,7 +222,7 @@
   function adubar(estado, chave, agora) {
     const f = estado.fazenda, item = f.lotes[chave];
     if (!dentro(estado, chave) || situacao(item, agora).tipo !== 'crescendo') return falha('');
-    if (f.adubo < 1) return falha('Você está sem adubo. Conclua uma lição para receber mais.');
+    if (f.adubo < 1) return falha('Você está sem adubo. Vença um bot na Arena ou suba o nível da fazenda para receber mais.');
     f.adubo--;
     item.d = Math.max(1, agora - item.p);
     marcar(estado, agora);
@@ -388,8 +388,8 @@
   }
 
   const Fazenda = {
-    PRODUTOS, CULTURAS, ANIMAIS, ENFEITES, DEFESAS, AREAS, CUSTO_LOTE, MAX_ADUBO, ADUBO_POR_LICAO, limiteDeDefesa, quantasDefesas,
-    MAX_NIVEL, TEMPOS, ACELERA_POR_LICAO, PERSONAGENS, nivelDoItem, fator, aparencia, custoDoNivel, temBicho,
+    PRODUTOS, CULTURAS, ANIMAIS, ENFEITES, DEFESAS, AREAS, CUSTO_LOTE, MAX_ADUBO, ADUBO_POR_VITORIA, limiteDeDefesa, quantasDefesas,
+    MAX_NIVEL, TEMPOS, ACELERA_POR_VITORIA, PERSONAGENS, nivelDoItem, fator, aparencia, custoDoNivel, temBicho,
     tempoDoAnimal, nivelDaCultura, tempoDaCultura, vendaDe, evolucao, evoluir, concluirObras, acelerar,
     xpDoNivel, nivelDe, nivel, area, dentro, situacao, acaoDe, prontos, valorDeVenda,
     criar, plantar, colher, regar, adubar, alimentar, cuidar, construir, mover, remover, vender, expandir, darAdubo

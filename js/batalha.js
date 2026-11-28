@@ -71,8 +71,7 @@
     const rever = await BL.dialogo({
       titulo: 'Sua fazenda foi atacada!', texto: 'Folhas levadas: ' + num(perdidas) + '. Suas construções continuam intactas.',
       conteudo: '<div class="chama">🛡️</div>',
-      corpo: '<ul class="bt-relato">' + novos.slice(-5).map((a) => '<li><b>' + esc(a.atacante_nome) + '</b> ' + estrelas(Number(a.estrelas)) + ' · ' + Number(a.destruicao) + '%</li>').join('') + '</ul>' +
-        '<p lang="en">Your farm was attacked!</p>',
+      corpo: '<ul class="bt-relato">' + novos.slice(-5).map((a) => '<li><b>' + esc(a.atacante_nome) + '</b> ' + estrelas(Number(a.estrelas)) + ' · ' + Number(a.destruicao) + '%</li>').join('') + '</ul>',
       botoes: [{ rotulo: 'Rever o ataque', valor: true, classe: 'azul' }, { rotulo: 'Fechar', valor: false, classe: 'texto' }]
     });
     if (rever) repetirAtaque(ultimo);
@@ -104,7 +103,7 @@
   /* ---------- Painel ---------- */
   function textoFolego() {
     const agora = Date.now(), n = B.folego(guerra(), agora);
-    return n >= B.MAX_FOLEGO ? 'Fôlego completo.' : 'Próximo fôlego em ' + tempo(B.proximoFolego(guerra(), agora)) + '. Cada lição concluída também rende 1.';
+    return n >= B.MAX_FOLEGO ? 'Fôlego completo.' : 'Próximo fôlego em ' + tempo(B.proximoFolego(guerra(), agora)) + '. Cada vitória inédita na Arena também rende 1.';
   }
 
   function linha(icone, nome, detalhe, botao) {
@@ -127,8 +126,8 @@
   function listaDeRivais(sem) {
     return '<div class="cartao">' + B.RIVAIS.map((r) => {
       const descanso = (Number(guerra().rivais[r.id]) || 0) + DESCANSO_RIVAL - Date.now();
-      return linha(r.icone, '<span lang="en">' + esc(r.nome) + '</span>',
-        r.traducao + ' · nível ' + r.nivel + ' · até ' + r.folhas + ' 🍃 e ' + r.moedas + ' 🪙' + (descanso > 0 ? ' · volta em ' + tempo(descanso) : ''),
+      return linha(r.icone, esc(r.nome),
+        'Nível ' + r.nivel + ' · até ' + r.folhas + ' 🍃 e ' + r.moedas + ' 🪙' + (descanso > 0 ? ' · volta em ' + tempo(descanso) : ''),
         botao('atacar-rival', r.id, 'Atacar', sem || descanso > 0));
     }).join('') + '</div>';
   }
@@ -360,7 +359,7 @@
     return doExercito(b).map((id, i) => {
       const t = B.TROPAS[id], apar = BL.sprites.aparenciaDe(id, b.exercito[id]), a = ANIMADOS[apar.id];
       return '<button type="button" class="cartela" data-guerra="tropa" data-id="' + id + '" aria-pressed="' + (id === escolhida) + '"' + (t.vagas > b.vagas ? ' disabled' : '') +
-        ' title="Tecla ' + (i + 1) + '"><span class="' + apar.classe + '">' + quadros(id, apar.id, 'width="' + (56 * a.l / a.a).toFixed(2) + '" height="56"') + '</span><b lang="en">' + t.palavra + '</b><small>nível ' + b.exercito[id] + ' · ' + t.vagas + (t.vagas > 1 ? ' vagas' : ' vaga') + (t.dica ? '<br>' + t.dica : '') + '</small></button>';
+        ' title="Tecla ' + (i + 1) + '"><span class="' + apar.classe + '">' + quadros(id, apar.id, 'width="' + (56 * a.l / a.a).toFixed(2) + '" height="56"') + '</span><b>' + t.nome + '</b><small>nível ' + b.exercito[id] + ' · ' + t.vagas + (t.vagas > 1 ? ' vagas' : ' vaga') + (t.dica ? '<br>' + t.dica : '') + '</small></button>';
     }).join('');
   }
 
@@ -386,7 +385,7 @@
     tela.querySelector('header small').textContent = opcoes.subtitulo || '';
     document.body.appendChild(tela);
     document.body.classList.add('em-sessao');
-    luta = { b, tela, repeticao: opcoes.repeticao || null, opcoes, escolhida: 'galo', faladas: new Set(), arrasto: null, relogio: null };
+    luta = { b, tela, repeticao: opcoes.repeticao || null, opcoes, escolhida: 'galo', arrasto: null, relogio: null };
     if (luta.repeticao) tela.querySelector('.bt-dica').textContent = 'Repetição em velocidade dobrada.';
     else atualizarTropas();
     pintar();
@@ -424,8 +423,7 @@
     if (primeiro && opcoes.aoLancar && !opcoes.aoLancar()) return;
     if (!B.lancar(b, luta.escolhida, x, y)) return;
     BL.vibrar(15);
-    if (!luta.faladas.has(luta.escolhida)) { luta.faladas.add(luta.escolhida); BL.falar(B.TROPAS[luta.escolhida].palavra); }
-    else BL.som('toque');
+    BL.som('toque');
     atualizarTropas();
     pintar();
     ligar(B.PASSO * 1000);
@@ -434,18 +432,15 @@
   function resultado(b, titulo, texto, ganhou) {
     BL.som(ganhou ? 'vitoria' : 'errado');
     if (ganhou) BL.confete();
-    const frase = ganhou ? ['You won!', 'Você venceu!'] : ['Try again!', 'Tente novamente!'];
-    BL.falar(frase[0]);
     return BL.dialogo({
-      titulo, texto, conteudo: '<div class="bt-estrelas grande">' + estrelas(b.estrelas) + '</div>',
-      corpo: '<p><b lang="en">' + frase[0] + '</b> (' + frase[1] + ')</p>', botoes: [{ rotulo: 'Continuar', valor: true }]
+      titulo, texto, conteudo: '<div class="bt-estrelas grande">' + estrelas(b.estrelas) + '</div>', botoes: [{ rotulo: 'Continuar', valor: true }]
     });
   }
 
   /* ---------- Ataques ---------- */
   function conferirFolego() {
     if (B.folego(guerra(), Date.now()) > 0) return true;
-    BL.aviso('Sem fôlego. Conclua uma lição para atacar agora.');
+    BL.aviso('Sem fôlego. Aguarde a recarga ou vença um bot na Arena.');
     return false;
   }
   function consumirFolego() {
@@ -465,7 +460,7 @@
     const r = B.RIVAIS.find((x) => x.id === id);
     if (!r || !conferirFolego() || (Number(guerra().rivais[id]) || 0) + DESCANSO_RIVAL > Date.now()) return;
     abrir({
-      mapa: r.mapa, nivel: F.nivel(BL.estado), exercito: B.exercitoDe(BL.estado), titulo: r.icone + ' ' + r.nome, subtitulo: r.traducao, aoLancar: consumirFolego,
+      mapa: r.mapa, nivel: F.nivel(BL.estado), exercito: B.exercitoDe(BL.estado), titulo: r.icone + ' ' + r.nome, subtitulo: 'Nível ' + r.nivel, aoLancar: consumirFolego,
       aoTerminar: async (b) => {
         if (!b.eventos.length) return;
         const folhas = Math.floor(r.folhas * b.destruicao / 100), moedas = b.estrelas ? Math.round(r.moedas * b.estrelas / 3) : 0;
@@ -548,7 +543,7 @@
     else if (acao === 'treinar') treinar();
     else if (acao === 'construir') BL.fazenda.construirDefesas();
     else if (acao === 'recarregar') { rede = Object.assign(rede, { de: '', quando: 0 }); atualizar(); }
-    else if (acao === 'tropa' && luta) { luta.escolhida = id; BL.falar(B.TROPAS[id].palavra); atualizarTropas(); }
+    else if (acao === 'tropa' && luta) { luta.escolhida = id; BL.som('toque'); atualizarTropas(); }
     else if (acao === 'encerrar') terminar();
   });
 

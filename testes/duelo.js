@@ -10,7 +10,9 @@ const semente = (s) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const TODOS = Object.keys(D.GOLPES_ESPECIAIS);
+const G = D.GOLPES_ESPECIAIS;
+const TODOS = D.APRENDIVEIS;
+const donoDe = (final) => Object.keys(D.TRANSFORMACOES).find((id) => D.TRANSFORMACOES[id].especial === final);
 
 function dentroDoCampo(d) {
   d.lutadores.forEach((f) => [f, ...f.clones].forEach((p) =>
@@ -29,10 +31,10 @@ function passar(d, segundos, aCadaPasso) {
 }
 const danoEm = (eventos, i) => eventos.filter((e) => e.tipo === 'dano' && e.em === i && e.especial).reduce((t, e) => t + e.valor, 0);
 /* Duelo parado: o selvagem não comanda nada e ninguém dá golpes comuns. */
-function bancada(golpes, s = 5) {
-  const d = D.criar('galo', 1, 'cabra', 1, semente(s), golpes);
+function bancada(meu = 'galo', s = 5) {
+  const d = D.criar(meu, 1, 'cabra', 1, semente(s));
   const [eu, ele] = d.lutadores;
-  ele.selvagem = false;
+  ele.ia = null;
   ele.golpes = TODOS;
   eu.golpes = TODOS;
   const preparar = () => {
@@ -44,11 +46,12 @@ function bancada(golpes, s = 5) {
   return { d, eu, ele, preparar };
 }
 
-/* Escolha dos golpes: três, conhecidos e sem repetição. */
-assert.deepStrictEqual(D.validarGolpes(), D.PADRAO);
+/* Escolha das habilidades: três, conhecidas e sem repetição. */
+assert.deepStrictEqual(D.validarGolpes(undefined, D.NATURAIS.galo), D.NATURAIS.galo);
 assert.deepStrictEqual(D.validarGolpes(['fogo', 'pedras', 'agua']), ['fogo', 'pedras', 'agua']);
 assert.strictEqual(new Set(D.validarGolpes(['fogo', 'fogo', 'raio'])).size, 3);
-assert.strictEqual(D.criar('galo', 1, 'cao', 1, semente(2), ['fogo', 'gelo', 'pedras']).lutadores[1].golpes.length, 3);
+assert(!D.validarGolpes(['sopro', 'transformacao']).includes('sopro'), 'Os especiais não são escolhidos');
+assert.deepStrictEqual(D.criar('galo', 1, 'cao', 1, semente(2), ['fogo', 'gelo', 'pedras']).lutadores[1].golpes, D.NATURAIS.cao);
 
 /* Cada golpe exige o seu custo em energia. */
 let { d, eu, ele } = bancada();
@@ -60,19 +63,28 @@ assert(D.especial(d, 0, 'agua') && eu.energia === 100 - D.GOLPES_ESPECIAIS.agua.
 assert(!D.especial(d, 0, 'gelo') && !D.desviar(d, 0), 'Quem carrega não repete nem desvia');
 
 /* Todos os ataques atingem um alvo parado e erram quem desvia depois da mira. */
-const ATAQUES = TODOS.filter((g) => D.GOLPES_ESPECIAIS[g].forma !== 'apoio');
-assert.strictEqual(TODOS.length, 21);
+const ATAQUES = TODOS.filter((g) => G[g].forma !== 'apoio');
+const FINAIS = Object.keys(D.TRANSFORMACOES).map((id) => D.TRANSFORMACOES[id].especial);
+assert.strictEqual(TODOS.length, 20);
+assert.strictEqual(new Set(FINAIS).size, 5);
+FINAIS.forEach((g) => assert(G[g].final && !TODOS.includes(g), g));
 /* Os golpes em volta exigem o rival por perto. */
-const aproximar = (b, g) => { if (D.GOLPES_ESPECIAIS[g].forma === 'volta') b.ele.x = b.eu.x + 150; };
-ATAQUES.forEach((g) => {
+const aproximar = (b, g) => { if (G[g].forma === 'volta') b.ele.x = b.eu.x + 150; };
+/* Prepara a bancada para o golpe: os especiais exigem o animal certo, transformado. */
+function para(g) {
+  const b = bancada(G[g].final ? donoDe(g) : 'galo');
+  if (G[g].final) b.eu.transformado = true;
+  aproximar(b, g);
+  return b;
+}
+ATAQUES.concat(FINAIS).forEach((g) => {
   [false, true].forEach((desvia) => {
-    const b = bancada();
-    aproximar(b, g);
+    const b = para(g);
     assert(D.especial(b.d, 0, g), g);
     const eventos = passar(b.d, 4.5, (agora) => { if (desvia && agora.some((e) => e.tipo === 'trava')) D.desviar(b.d, 1); });
     const dano = danoEm(eventos, 1);
     if (desvia) assert.strictEqual(dano, 0, 'Desviar escapa de ' + g);
-    else assert(dano >= b.eu.forca * D.GOLPES_ESPECIAIS[g].forca - 3, g + ' causou ' + dano);
+    else assert(dano >= b.eu.forca * G[g].forca * (G[g].final ? D.TRANSFORMADO : 1) - 4, g + ' causou ' + dano);
   });
 });
 
@@ -112,12 +124,13 @@ assert.strictEqual(b.eu.clones.length, 0, 'As cópias duram pouco');
 
 /* Combinações elementais. */
 function combinar(primeiro, segundo) {
-  const c = bancada();
+  const c = bancada(G[segundo].final ? donoDe(segundo) : 'galo');
   D.especial(c.d, 0, primeiro);
   /* Espera o primeiro golpe acertar e libera o atacante para o segundo. */
   let n = 0;
   while (n++ < 300 && !passar(c.d, 1 / 60).some((e) => e.tipo === 'contato')) { /* avança */ }
   while (n++ < 400 && c.eu.estado !== 'livre') passar(c.d, 1 / 60);
+  if (G[segundo].final) c.eu.transformado = true;
   const alvo = { x: c.ele.x, y: c.ele.y };
   c.preparar();
   Object.assign(c.ele, alvo);
@@ -153,28 +166,51 @@ D.especial(b.d, 0, 'drenar');
 eventos = passar(b.d, 3);
 assert(b.eu.vida > 100 + danoEm(eventos, 1) * 0.7 && b.ele.energia < 100);
 
-/* Transformado, o animal causa mais dano por algum tempo. */
+/* Transformação: exige a fúria cheia, vale até o fim e libera um especial, uma única vez. */
 b = bancada();
-D.especial(b.d, 0, 'evolucao');
-passar(b.d, 1.5);
-assert(b.eu.evoluido > 0);
-assert.strictEqual(D.impedimento(b.d, 0, 'evolucao'), 'ativo');
+b.eu.furia = 40;
+assert.strictEqual(D.impedimento(b.d, 0, 'transformacao'), 'furia');
+assert.strictEqual(D.impedimento(b.d, 0, 'sopro'), 'indisponivel');
+b.eu.furia = 100;
+assert(D.especial(b.d, 0, 'transformacao'));
+assert(passar(b.d, 1.5).some((e) => e.tipo === 'transformou'));
+assert(b.eu.transformado && b.eu.furia === 0);
+assert.strictEqual(D.impedimento(b.d, 0, 'transformacao'), 'ativo');
+assert.strictEqual(D.impedimento(b.d, 0, 'nevasca'), 'indisponivel', 'Especial de outro animal');
 b.preparar();
 D.especial(b.d, 0, 'raio');
-assert(Math.abs(danoEm(passar(b.d, 1.5), 1) - b.eu.forca * D.GOLPES_ESPECIAIS.raio.forca * 1.4) < 3);
-passar(b.d, D.GOLPES_ESPECIAIS.evolucao.efeito);
-assert.strictEqual(b.eu.evoluido, 0);
+assert(Math.abs(danoEm(passar(b.d, 1.5), 1) - b.eu.forca * G.raio.forca * D.TRANSFORMADO) < 3);
+b.preparar();
+assert(D.especial(b.d, 0, 'sopro'));
+passar(b.d, 3);
+b.preparar();
+assert.strictEqual(D.impedimento(b.d, 0, 'sopro'), 'usado');
+passar(b.d, 20);
+assert(b.eu.transformado);
+/* A fúria enche com o tempo e mais ainda com o dano recebido. */
+b = bancada();
+passar(b.d, 2);
+const sozinha = b.ele.furia;
+assert(sozinha > 0);
+D.especial(b.d, 0, 'raio');
+passar(b.d, 1.5);
+assert(b.ele.furia > sozinha + D.FURIA.porSegundo * 1.5 + 5);
 
-/* O selvagem traz três golpes, ao menos dois de ataque. */
-for (let s = 1; s <= 300; s++) {
-  const golpes = D.criar('galo', 1, 'cao', 1, semente(s)).lutadores[1].golpes;
-  assert.strictEqual(new Set(golpes).size, 3);
-  assert(golpes.filter((g) => ATAQUES.includes(g)).length >= 2);
-}
+/* O selvagem traz as três habilidades próprias, ao menos duas de ataque. */
+Object.keys(D.LUTADORES).forEach((id) => {
+  const golpes = D.criar('galo', 1, id, 1, semente(3)).lutadores[1].golpes;
+  assert.deepStrictEqual(golpes, D.NATURAIS[id]);
+  assert(golpes.filter((g) => ATAQUES.includes(g)).length >= 2, id);
+});
 
 /* Combate livre: todos os golpes, energia sempre cheia, sem derrota nem limite de tempo. */
 const livre = D.criar('galo', 1, 'cabra', 1, semente(4), [], 'boneco');
 assert.strictEqual(livre.lutadores[0].golpes.length, TODOS.length);
+/* No combate livre, o especial pode ser repetido. */
+const solto = D.criar('galo', 1, 'cabra', 1, semente(4), [], 'boneco');
+assert(D.especial(solto, 0, 'transformacao'));
+passar(solto, 1.5);
+for (let i = 0; i < 2; i++) { assert(D.especial(solto, 0, 'sopro'), 'Especial livre'); passar(solto, 4); }
 let reposto = false;
 for (let volta = 0; volta < 12; volta++) {
   assert(D.especial(livre, 0, ATAQUES[volta % ATAQUES.length]) || livre.lutadores[0].estado !== 'livre');
@@ -188,12 +224,13 @@ const contra = D.criar('galo', 1, 'touro', 1, semente(8), [], 'animal');
 passar(contra, 120, () => dentroDoCampo(contra));
 assert(!contra.fim && contra.lutadores.every((x) => x.vida > 0));
 
+const COM_ESPECIAIS = TODOS.concat('transformacao', 'trovoada');
 /* Cada golpe resiste a ser usado em sequência, em qualquer posição e com cópias. */
 for (let s = 1; s <= 60; s++) {
   const caos = D.criar('falcao', 3, 'touro', 3, semente(s), [], 'animal');
   const sorte = semente(s + 999);
   passar(caos, 40, () => {
-    if (sorte() < 0.06) D.especial(caos, 0, TODOS[Math.floor(sorte() * TODOS.length)]);
+    if (sorte() < 0.06) D.especial(caos, 0, COM_ESPECIAIS[Math.floor(sorte() * COM_ESPECIAIS.length)]);
     if (sorte() < 0.01) D.desviar(caos, 0);
     dentroDoCampo(caos);
   });
@@ -205,7 +242,7 @@ for (let s = 1; s <= 60; s++) {
 assert.strictEqual(D.criar('galo', 15, 'galo').lutadores[0].total, Math.round(380 * 2.4));
 assert(D.atributos('touro', 5).golpe > D.atributos('touro', 4).golpe);
 
-/* Estilos de jogo: parado (não comanda) ou atento (usa os golpes, combina e desvia). */
+/* Estilos de jogo: parado (não comanda) ou atento (usa os golpes, combina, transforma-se e desvia). */
 function lutar(luta, atento) {
   let desviarEm = null;
   while (!luta.fim) {
@@ -217,39 +254,84 @@ function lutar(luta, atento) {
     if (desviarEm !== null && luta.passos >= desviarEm && (D.desviar(luta, 0) || luta.passos > desviarEm + 20)) desviarEm = null;
     const [meu, rival] = luta.lutadores;
     if (rival.estado === 'carga') continue;
-    const combo = meu.golpes.find((g) => D.COMBOS[g] && (D.COMBOS[g].quando === 'molhado' ? rival.molhado > 1 : rival.estado === 'congelado'));
+    if (D.especial(luta, 0, 'transformacao')) continue;
+    const ultimo = D.TRANSFORMACOES[meu.id].especial;
+    if (G[ultimo].forma !== 'volta' || Math.hypot(meu.x - rival.x, meu.y - rival.y) < G[ultimo].raio * 0.8) {
+      if (D.especial(luta, 0, ultimo)) continue;
+    }
+    const combo = meu.golpes.find((g) => D.combina(luta, 0, g));
     if (combo && D.especial(luta, 0, combo)) continue;
     if (meu.energia >= 90 || meu.clones.length) meu.golpes.some((g) => D.especial(luta, 0, g));
   }
   return luta.vencedor === 0;
 }
 const ids = Object.keys(D.LUTADORES);
-const conjuntos = [D.PADRAO, ['agua', 'gelo', 'pedras'], ['clones', 'fogo', 'pedras'], ['fogo', 'gelo', 'agua']];
+/* Vazio: as habilidades próprias de cada animal. */
+const conjuntos = [null, ['agua', 'gelo', 'pedras'], ['clones', 'fogo', 'pedras'], ['fogo', 'gelo', 'agua']];
 function vitorias(meu, nivel, outro, media, golpes, atento, vezes) {
   let v = 0;
-  for (let s = 1; s <= vezes; s++) v += lutar(D.criar(meu, nivel, outro, media, semente(s * 97 + ids.indexOf(meu) * 7 + ids.indexOf(outro)), golpes), atento) ? 1 : 0;
+  for (let s = 1; s <= vezes; s++) v += lutar(D.criar(meu, nivel, outro, media, semente(s * 97 + ids.indexOf(meu) * 7 + ids.indexOf(outro)), golpes || D.NATURAIS[meu]), atento) ? 1 : 0;
   return v / vezes;
 }
 
 /* Equilíbrio no começo: quem não comanda quase sempre perde; quem comanda bem costuma vencer. */
 const resumo = [];
 conjuntos.forEach((golpes) => {
-  let parado = 0, atento = 0, n = 0, pior = 1;
+  let parado = 0, atento = 0, n = 0, pior = 1, onde = '';
   ids.forEach((meu) => ids.forEach((outro) => {
     parado += vitorias(meu, 1, outro, 1, golpes, false, 8);
     const a = vitorias(meu, 1, outro, 1, golpes, true, 12);
     atento += a;
-    pior = Math.min(pior, a);
+    if (a < pior) { pior = a; onde = meu + ' x ' + outro; }
     n++;
   }));
-  resumo.push([golpes.join('+'), Math.round(100 * parado / n), Math.round(100 * atento / n), Math.round(100 * pior)]);
+  resumo.push([golpes ? golpes.join('+') : 'próprias', Math.round(100 * parado / n), Math.round(100 * atento / n), Math.round(100 * pior), onde]);
 });
 if (process.argv.includes('--tabela')) console.log('golpes, parado %, atento %, pior confronto %\n' + resumo.map((l) => l.join('  ')).join('\n'));
-resumo.forEach(([golpes, parado, atento, pior]) => {
+resumo.forEach(([golpes, parado, atento, pior, onde]) => {
   assert(parado <= 15, 'Vence sem comandar: ' + golpes + ' ' + parado + '%');
   assert(atento >= 70, 'Difícil demais: ' + golpes + ' ' + atento + '%');
-  assert(pior >= 40, 'Confronto quase impossível: ' + golpes + ' ' + pior + '%');
+  assert(pior >= 40, 'Confronto quase impossível: ' + golpes + ' ' + onde + ' ' + pior + '%');
 });
-assert(vitorias('galo', 15, 'touro', 15, D.PADRAO, true, 40) >= 0.8, 'Evoluir ajuda');
+assert(vitorias('galo', 15, 'touro', 15, null, true, 40) >= 0.8, 'Evoluir ajuda');
+
+/* Duelo entre duas pessoas: a luta atravessa a rede e continua do outro lado. */
+const um = { id: 'galo', nivel: 3, golpes: D.NATURAIS.galo }, dois = { id: 'cao', nivel: 99, golpes: ['inventado'] };
+const amistoso = D.criarAmistoso(um, dois, semente(11));
+assert(amistoso.amistoso && amistoso.lutadores.every((f) => !f.ia && f.golpes.length === 3) && amistoso.lutadores[1].nivel === 15);
+for (let s = 0; s < 900 && !amistoso.fim; s++) {
+  amistoso.eventos = [];
+  amistoso.lutadores.forEach((f, i) => { f.energia = 100; if (s % 45 === i * 20) D.especial(amistoso, i, f.golpes[(s / 45 | 0) % 3]); });
+  D.avancar(amistoso);
+  if (s % 5) continue;
+  const copia = D.desempacotar(JSON.parse(JSON.stringify(D.empacotar(amistoso))));
+  assert(D.conferir(copia), 'Luta recebida no passo ' + s);
+  copia.ataques.forEach((a) => {
+    const dono = copia.lutadores[a.de];
+    assert(a.quem === dono || dono.clones.includes(a.quem) || a.quem.n !== undefined, 'As referências são mantidas');
+  });
+  assert.strictEqual(copia.lutadores.length, 2);
+  copia.sorteio = semente(s);
+  passar(copia, 0.2);
+}
+const adulterada = () => D.desempacotar(JSON.parse(JSON.stringify(D.empacotar(D.criarAmistoso(um, dois)))));
+let falsa = adulterada();
+falsa.lutadores[0].id = 'dragao';
+assert(!D.conferir(falsa));
+falsa = adulterada();
+falsa.lutadores[1].golpes = ['<img>', 'fogo', 'gelo'];
+assert(!D.conferir(falsa));
+falsa = adulterada();
+falsa.eventos = [{ tipo: 'dano', em: 7 }];
+assert(!D.conferir(falsa));
+assert(!D.conferir({}) && !D.conferir(D.desempacotar([{ __proto__: null }])));
+/* Esgotado o tempo, vence quem tiver a maior parte da vida; iguais, há empate. */
+[[1, 1, -1], [1, 0.5, 0], [0.4, 0.9, 1]].forEach(([a, b2, vencedor]) => {
+  const fim = D.criarAmistoso(um, um, semente(1));
+  fim.passos = Math.ceil(D.DURACAO / D.PASSO);
+  fim.lutadores.forEach((f, i) => { f.vida = f.total * (i ? b2 : a); });
+  D.avancar(fim);
+  assert(fim.fim && fim.porTempo && fim.vencedor === vencedor, 'Tempo esgotado: ' + vencedor);
+});
 
 console.log('Duelo: tudo certo.');

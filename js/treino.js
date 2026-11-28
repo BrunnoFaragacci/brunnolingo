@@ -151,37 +151,37 @@
     return Object.entries(T.SESSOES).map(([chave, s]) => {
       const motivo = T.impedimento(BL.estado, id, 'nivel', chave);
       return '<button type="button" class="cartela tr-sessao" data-treino="iniciar" data-id="nivel:' + chave + '"' + (motivo ? ' disabled' : '') + '><span>' + s.icone + '</span><b>' + s.nome + '</b>' +
-        '<em lang="en">' + s.ingles + '</em><small>' + tempo(s.tempo) + ' · +' + s.xp + ' XP</small></button>';
+        '<small>' + tempo(s.tempo) + ' · +' + s.xp + ' XP</small></button>';
     }).join('');
   }
 
   function golpes(id) {
-    const b = bicho(id), sabidos = T.conhecidos(b);
-    return Object.keys(G).sort((a, c) => (sabidos.includes(c) - sabidos.includes(a)) || (G[a].aula || 0) - (G[c].aula || 0)).map((g) => {
+    const b = bicho(id), sabidos = T.conhecidos(b, id);
+    return D.APRENDIVEIS.slice().sort((a, c) => (sabidos.includes(c) - sabidos.includes(a)) || (G[a].aula || 0) - (G[c].aula || 0)).map((g) => {
       const m = G[g], sabe = sabidos.includes(g), agora = b.tr && b.tr.t === 'golpe' && b.tr.q === g;
       const motivo = sabe ? '' : T.impedimento(BL.estado, id, 'golpe', g);
       const rodape = sabe ? '<u class="tr-sabido">✓ Aprendido</u>' : agora ? '<u data-resta="' + id + '">' + tempo(b.tr.fim - Date.now()) + '</u>'
         : '<button type="button" class="botao pequeno" data-treino="iniciar" data-id="golpe:' + g + '"' + (motivo ? ' disabled' : '') + '>Treinar · ' + tempo(T.duracao('golpe', g)) + '</button>';
-      return '<div class="du-carta tr-golpe' + (sabe ? ' sabido' : '') + (agora ? ' agora' : '') + '" data-golpe="' + g + '"><span>' + m.icone + '</span><b>' + m.nome + '</b>' +
-        '<button type="button" class="tr-ouvir" data-falar="' + m.ingles + '" aria-label="Ouvir ' + m.ingles + '">🔊 <em lang="en">' + m.ingles + '</em></button><small>' + m.resumo + '</small>' +
+      return '<div class="du-carta tr-golpe' + (sabe ? ' sabido' : '') + (agora ? ' agora' : '') + '" data-golpe="' + g + '"><span>' + m.icone + '</span><b>' + m.nome + '</b><small>' + m.resumo + '</small>' +
         '<small class="tr-energia">⚡ ' + m.custo + ' de energia</small>' + rodape + '</div>';
     }).join('');
   }
 
   function ficha() {
     const id = escolhido, b = bicho(id), n = nivelDe(id), a = D.atributos(id, n), maximo = n >= F.MAX_NIVEL;
-    const de = T.xpDe(b), ate = T.xpNecessario(n), total = Object.keys(G).length;
+    const de = T.xpDe(b), ate = T.xpNecessario(n), total = D.APRENDIVEIS.length, forma = D.TRANSFORMACOES[id], final = G[forma.especial];
     const ocupado = !b.tr && T.treinando(BL.estado).length >= T.VAGAS;
     return '<div class="cartao tr-ficha"><div class="tr-topo"><span class="ficha-imagem">' + S.personagem(id, n) + '</span><div><strong>' + nomeDe(id) + ' · nível ' + n + ' de ' + F.MAX_NIVEL + '</strong>' +
       '<span class="barra amarela"><span class="barra-cheia" style="width:' + (maximo ? 100 : Math.min(100, 100 * de / ate)) + '%"></span><em>' + (maximo ? 'Nível máximo' : num(de) + ' / ' + num(ate) + ' XP') + '</em></span>' +
-      '<small>❤️ ' + a.vida + ' de vida · ⚔️ ' + Math.round(a.golpe) + ' de força · <span lang="en">' + F.PERSONAGENS[id].palavra + '</span></small></div>' +
+      '<small>❤️ ' + a.vida + ' de vida · ⚔️ ' + Math.round(a.golpe) + ' de força</small>' +
+      '<small>✨ Transformação: <b>' + forma.nome + '</b> · ' + final.icone + ' ' + final.nome + '</small></div>' +
       '<button type="button" class="botao vermelho pequeno" data-treino="combate">⚔️ Combate livre</button></div>' +
-      (b.tr ? '<div class="tr-andamento"><div><strong>' + assunto(b.tr) + '</strong>' + andamento(id) + '<small>Cada lição concluída adianta 30 minutos.</small></div>' +
+      (b.tr ? '<div class="tr-andamento"><div><strong>' + assunto(b.tr) + '</strong>' + andamento(id) + '<small>Cada vitória inédita na Arena adianta 30 minutos.</small></div>' +
         '<button type="button" class="botao texto vermelho pequeno" data-treino="cancelar">Interromper</button></div>' : '') +
       (ocupado ? '<p class="falta-folhas">As três vagas de treino estão ocupadas.</p>' : '') +
       '<h3>Subir de nível</h3><div class="tr-sessoes">' + sessoes(id) + '</div>' +
       (maximo ? '<p class="sub">Este animal já chegou ao nível máximo.</p>' : '') +
-      '<h3>Golpes especiais · ' + T.conhecidos(b).length + ' de ' + total + '</h3><p class="sub">Aprenda um golpe de cada vez. No combate livre, todos podem ser experimentados.</p>' +
+      '<h3>Golpes especiais · ' + T.conhecidos(b, id).length + ' de ' + total + '</h3><p class="sub">O animal conhece três habilidades próprias e pode aprender as demais, uma de cada vez. No combate livre, todas podem ser experimentadas, assim como a transformação.</p>' +
       '<div class="du-golpes">' + golpes(id) + '</div></div>';
   }
 
@@ -245,7 +245,6 @@
     if (acao === 'sair') sair();
     else if (acao === 'ver') {
       escolhido = id;
-      BL.falar(F.PERSONAGENS[id].palavra);
       atualizar();
     } else if (acao === 'iniciar') {
       const [tipo, qual] = id.split(':');
@@ -253,7 +252,6 @@
       if (!r.ok) { BL.aviso(r.motivo); return; }
       BL.som('certo');
       BL.salvar();
-      BL.falar(tipo === 'golpe' ? G[qual].ingles : T.SESSOES[qual].ingles);
       BL.aviso(nomeDe(escolhido) + ' começou a treinar. Pronto em ' + tempo(r.tempo) + '.');
       atualizar();
       tela.scrollTo({ top: 0, behavior: 'smooth' });
@@ -281,7 +279,6 @@
     if (r.tipo === 'golpe') {
       const g = G[r.golpe];
       BL.aviso('🥋 ' + nome + ' aprendeu o golpe ' + (g ? g.nome : '') + '.');
-      if (g) BL.falar(g.ingles);
     } else {
       BL.aviso('🥋 ' + nome + (r.subiu ? ' subiu para o nível ' + r.nivel + '.' : ' ganhou ' + r.xp + ' de experiência.') + (r.folhas ? ' +' + num(r.folhas) + ' folhas da obra devolvidas.' : ''));
     }

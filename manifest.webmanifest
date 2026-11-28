@@ -1,7 +1,7 @@
 {
   "name": "Brunnolingo",
   "short_name": "Brunnolingo",
-  "description": "Aprenda inglês com lições curtas, escuta, fala e escrita.",
+  "description": "Jogo de fazenda, captura de animais e duelos, contra o computador ou contra um amigo.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

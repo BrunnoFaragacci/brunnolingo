@@ -107,24 +107,40 @@ assert.deepStrictEqual(B.validarMapa({ c: 4, l: 4, itens: [[0, 0, 'defesa', 'cao
 assert.deepStrictEqual(B.validarExercito({ galo: 99, dragao: 3 }), { galo: 15 });
 assert.deepStrictEqual(Object.keys(B.validarExercito(undefined)), Object.keys(B.TROPAS), 'Repetições antigas');
 
-/* Captura: sem limite diário; o animal sorteado é mantido até o confronto */
+/* Captura: sem limite diário, paga em folhas; o animal sorteado é mantido até o confronto */
 const c = novoEstado(0);
 F.criar(c, agora);
 assert.deepStrictEqual(c.fazenda.bichos, { galo: { n: 1 } });
 assert.strictEqual(B.selvagemDe(c), '', 'Não há animal antes da procura');
+assert(!B.pagarCaptura(c, agora).ok, 'Nada a pagar sem animal à vista');
 assert.strictEqual(B.procurar(c, agora, () => 0.99).selvagem, 'cao');
 assert.strictEqual(B.procurar(c, agora, () => 0).selvagem, 'cao', 'Não se troca o animal sorteado');
-assert.deepStrictEqual(B.concluirCaptura(c, 'cao', false, agora), { id: 'cao', capturado: false });
-assert(!c.fazenda.bichos.cao && B.selvagemDe(c) === '');
+const preco = B.custoDaCaptura(c, 'cao');
+assert.strictEqual(preco, F.PERSONAGENS.cao.base);
+c.vila.folhas = preco - 1;
+assert(!B.pagarCaptura(c, agora).ok && c.vila.folhas === preco - 1, 'Sem folhas, nada é cobrado');
+c.vila.folhas = preco + 5;
+assert.deepStrictEqual(B.pagarCaptura(c, agora), { ok: true, id: 'cao', custo: preco });
+assert.strictEqual(c.vila.folhas, 5);
+assert.deepStrictEqual(B.concluirCaptura(c, 'cao', false, agora, preco), { id: 'cao', capturado: false });
+assert(!c.fazenda.bichos.cao && B.selvagemDe(c) === '' && c.vila.folhas === 5, 'A derrota não devolve as folhas');
 for (let i = 0; i < 6; i++) {
   assert.strictEqual(B.procurar(c, agora, () => 0).selvagem, 'galo');
   B.concluirCaptura(c, 'galo', true, agora);
 }
 assert.strictEqual(c.fazenda.bichos.galo.n, 7, 'Cada repetido sobe um nível, sem limite no dia');
+assert(B.custoDaCaptura(c, 'galo') > F.PERSONAGENS.galo.base, 'O repetido custa mais conforme o nível');
 assert(B.concluirCaptura(c, 'touro', true, agora).novo);
 c.fazenda.bichos.galo = { n: 14, o: agora + HORA };
 const noMaximo = B.concluirCaptura(c, 'galo', true, agora);
 assert(noMaximo.nivel === 15 && noMaximo.folhas > 0 && !c.fazenda.bichos.galo.o, 'A obra no último nível é devolvida');
-assert.strictEqual(B.concluirCaptura(c, 'galo', true, agora).folhas, B.PREMIO_REPETIDO);
+/* No nível máximo, o que foi pago pela tentativa volta; o animal não é mais sorteado */
+c.vila.folhas = 0;
+assert.strictEqual(B.concluirCaptura(c, 'galo', true, agora, 250).folhas, 250);
+assert.strictEqual(c.vila.folhas, 250);
+assert.notStrictEqual(B.procurar(c, agora, () => 0).selvagem, 'galo');
+Object.keys(F.PERSONAGENS).forEach((id) => { c.fazenda.bichos[id] = { n: F.MAX_NIVEL }; });
+c.fazenda.captura = { selvagem: '' };
+assert(!B.procurar(c, agora).ok, 'Todos no nível máximo');
 
 console.log('Batalha: tudo certo.');

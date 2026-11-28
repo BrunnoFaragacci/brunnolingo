@@ -13,10 +13,10 @@
   const MS_FOLEGO = 2 * 60 * 60 * 1000;
 
   const TROPAS = {
-    galo: { icone: '🐓', nome: 'Galo', palavra: 'rooster', vagas: 1, vida: 70, dano: 10, ritmo: 0.5, passo: 1.3 },
-    cabra: { icone: '🐐', nome: 'Cabra', palavra: 'goat', vagas: 2, vida: 140, dano: 12, ritmo: 0.6, passo: 1.1, contraCerca: 5, dica: 'derruba cercas' },
-    falcao: { icone: '🦅', nome: 'Falcão', palavra: 'hawk', vagas: 2, vida: 60, dano: 15, ritmo: 0.6, passo: 1.7, voa: true, dica: 'voa sobre cercas' },
-    touro: { icone: '🐂', nome: 'Touro', palavra: 'bull', vagas: 4, vida: 380, dano: 24, ritmo: 0.8, passo: 0.8, preferir: 'defesa', dica: 'ataca as defesas' }
+    galo: { icone: '🐓', nome: 'Galo', vagas: 1, vida: 70, dano: 10, ritmo: 0.5, passo: 1.3 },
+    cabra: { icone: '🐐', nome: 'Cabra', vagas: 2, vida: 140, dano: 12, ritmo: 0.6, passo: 1.1, contraCerca: 5, dica: 'derruba cercas' },
+    falcao: { icone: '🦅', nome: 'Falcão', vagas: 2, vida: 60, dano: 15, ritmo: 0.6, passo: 1.7, voa: true, dica: 'voa sobre cercas' },
+    touro: { icone: '🐂', nome: 'Touro', vagas: 4, vida: 380, dano: 24, ritmo: 0.8, passo: 0.8, preferir: 'defesa', dica: 'ataca as defesas' }
   };
 
   /* Resistência das construções comuns. */
@@ -222,33 +222,33 @@
   }
 
   /* ---------- Fazendas rivais, controladas pelo jogo ---------- */
-  const rival = (id, nome, traducao, icone, nivel, folhas, moedas, desenho) => {
+  const rival = (id, nome, icone, nivel, folhas, moedas, desenho) => {
     const c = desenho[0].length, l = desenho.length, itens = [];
     const codigos = {
       s: ['solo', 'trigo'], m: ['solo', 'milho'], t: ['solo', 'tomate'], g: ['animal', 'galinha'], v: ['animal', 'vaca'],
       a: ['enfeite', 'arvore'], h: ['enfeite', 'casa'], '#': ['defesa', 'cerca'], d: ['defesa', 'cao'], T: ['defesa', 'torre'], C: ['defesa', 'canhao']
     };
     desenho.forEach((linha, y) => Array.from(linha).forEach((letra, x) => { if (codigos[letra]) itens.push([x, y, ...codigos[letra]]); }));
-    return { id, nome, traducao, icone, nivel, folhas, moedas, mapa: { c, l, itens } };
+    return { id, nome, icone, nivel, folhas, moedas, mapa: { c, l, itens } };
   };
   const RIVAIS = [
-    rival('raposa', "Mr. Fox's Garden", 'A horta do Sr. Raposa', '🦊', 1, 40, 5, [
+    rival('raposa', 'A horta do Sr. Raposa', '🦊', 1, 40, 5, [
       's.s.',
       '.ss.',
       '.d.s',
       'a..a']),
-    rival('corvo', "Old Crow's Field", 'O campo do Velho Corvo', '🐦', 3, 90, 8, [
+    rival('corvo', 'O campo do Velho Corvo', '🐦', 3, 90, 8, [
       'ss.mm',
       '.#d#.',
       '.gTg.',
       'a.h.a']),
-    rival('lobo', "The Wolf's Ranch", 'O rancho do Lobo', '🐺', 4, 220, 14, [
+    rival('lobo', 'O rancho do Lobo', '🐺', 4, 220, 14, [
       'mm.vv',
       '.#T#.',
       's#h#s',
       '.#d#.',
       'ag.ga']),
-    rival('dragao', 'Dragon Valley', 'O vale do Dragão', '🐉', 6, 500, 25, [
+    rival('dragao', 'O vale do Dragão', '🐉', 6, 500, 25, [
       'tt.mmt',
       '.###d.',
       'v#T#v.',
@@ -273,24 +273,44 @@
   }
 
   /* ---------- Captura ---------- */
-  /* Folhas entregues quando se captura um animal que já está no nível máximo. */
-  const PREMIO_REPETIDO = 500;
-
   const selvagemDe = (estado) => {
     const c = estado.fazenda.captura;
     return c && tem(F.PERSONAGENS, c.selvagem) ? c.selvagem : '';
   };
-  /* Sorteia o animal que aparece. Ele permanece até ser enfrentado, para que não se escolha. */
+  const noMaximo = (estado, id) => F.temBicho(estado, id) && F.nivelDoItem(estado.fazenda.bichos[id]) >= F.MAX_NIVEL;
+  /* Folhas cobradas por tentativa. Um animal novo custa o valor base; um repetido, que faz o seu subir um nível,
+     custa metade da evolução correspondente, nunca menos que o valor base. */
+  function custoDaCaptura(estado, id) {
+    const base = F.PERSONAGENS[id].base;
+    if (!F.temBicho(estado, id)) return base;
+    return Math.max(base, Math.round(F.custoDoNivel(base, F.nivelDoItem(estado.fazenda.bichos[id])) / 20) * 10);
+  }
+  /* Sorteia o animal que aparece, entre os que ainda podem evoluir. Ele permanece até ser enfrentado,
+     para que não se escolha. */
   function procurar(estado, agora, sorteio = Math.random) {
-    if (!selvagemDe(estado)) {
-      const ids = Object.keys(F.PERSONAGENS);
+    const atual = selvagemDe(estado);
+    if (!atual || noMaximo(estado, atual)) {
+      const ids = Object.keys(F.PERSONAGENS).filter((id) => !noMaximo(estado, id));
+      if (!ids.length) return { ok: false, motivo: 'Todos os seus animais já estão no nível máximo.' };
       estado.fazenda.captura = { selvagem: ids[Math.floor(sorteio() * ids.length)] };
       estado.vila.mexido = agora;
     }
     return { ok: true, selvagem: estado.fazenda.captura.selvagem };
   }
-  /* Encerra o confronto. Vencido, o animal é capturado: se já estiver na coleção, sobe um nível. */
-  function concluirCaptura(estado, id, venceu, agora) {
+  /* Cobra a tentativa de capturar o animal que apareceu, no início do confronto. */
+  function pagarCaptura(estado, agora) {
+    const id = selvagemDe(estado);
+    if (!id) return { ok: false, motivo: 'Nenhum animal selvagem à vista.' };
+    if (noMaximo(estado, id)) return { ok: false, motivo: 'Esse animal já está no nível máximo. Procure outro.' };
+    const custo = custoDaCaptura(estado, id);
+    if (estado.vila.folhas < custo) return { ok: false, motivo: 'Folhas insuficientes: a tentativa custa ' + custo + '.' };
+    estado.vila.folhas -= custo;
+    estado.vila.mexido = agora;
+    return { ok: true, id, custo };
+  }
+  /* Encerra o confronto. Vencido, o animal é capturado: se já estiver na coleção, sobe um nível.
+     "pago" é o valor cobrado pela tentativa, devolvido caso não haja mais nível a ganhar. */
+  function concluirCaptura(estado, id, venceu, agora, pago = 0) {
     const f = estado.fazenda;
     if (f.captura) f.captura.selvagem = '';
     estado.vila.mexido = agora;
@@ -300,8 +320,8 @@
     if (!meu) { f.bichos[id] = { n: 1 }; return { id, capturado: true, novo: true, nivel: 1 }; }
     const n = F.nivelDoItem(meu);
     if (n >= F.MAX_NIVEL) {
-      estado.vila.folhas += PREMIO_REPETIDO;
-      return { id, capturado: true, nivel: n, folhas: PREMIO_REPETIDO };
+      estado.vila.folhas += pago;
+      return { id, capturado: true, nivel: n, folhas: pago };
     }
     meu.n = n + 1;
     /* No nível máximo não há mais obra: o que foi pago por ela é devolvido. */
@@ -330,7 +350,7 @@
 
   const Batalha = {
     PASSO, DURACAO, MARGEM, MAX_FOLEGO, MS_FOLEGO, TROPAS, RIVAIS, capacidade, exercitoDe, validarExercito, pote, estrelasDe,
-    PREMIO_REPETIDO, selvagemDe, procurar, concluirCaptura,
+    selvagemDe, custoDaCaptura, procurar, pagarCaptura, concluirCaptura,
     folego, proximoFolego, gastarFolego, darFolego, mapaDe, validarMapa, criar, podeLancarEm, lancar, avancar, repetir, simular,
     ataqueDeTreino, aplicarAtaques
   };

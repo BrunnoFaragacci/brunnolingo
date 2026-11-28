@@ -1,4 +1,4 @@
-/* Utilitários, índice do curso, estado salvo, sons, voz e mascote. */
+/* Utilitários, estado salvo, sons, mascote e diálogos. */
 (function () {
   'use strict';
 
@@ -31,83 +31,15 @@
     const p = (c) => { const [a, m, d] = c.split('-').map(Number); return Date.UTC(a, m - 1, d); };
     return Math.round((p(ate) - p(de)) / 86400000);
   };
-  BL.inicioSemana = function (d = new Date()) {
-    const recuo = (d.getDay() + 6) % 7;
-    return BL.dia(new Date(d.getFullYear(), d.getMonth(), d.getDate() - recuo));
-  };
-
-  /* ---------- Índice do curso ---------- */
-  BL.licoes = [];
-  BL.frases = new Map();
-  BL.palavras = new Map();
-  window.TEMAS.forEach((tema) => tema.unidades.forEach((unidade, ui) => {
-    unidade.numero = ui + 1;
-    unidade.tema = tema.id;
-    unidade.licoes.forEach((l, li) => {
-      l.id = unidade.id + '-' + (li + 1);
-      l.unidade = unidade;
-      l.listaPalavras = l.palavras.map((t) => {
-        const [en, pt, emoji] = t.split('|');
-        const p = { en, pt, emoji: emoji || '', licao: l.id };
-        if (!BL.palavras.has(en)) BL.palavras.set(en, p);
-        return p;
-      });
-      l.listaFrases = l.frases.map((f, i) => {
-        const ens = f[0].split('~');
-        const frase = { id: l.id + '-f' + i, en: ens[0], ensAceitos: ens, pt: f[1], ptsAceitos: f.slice(1), licao: l };
-        BL.frases.set(frase.id, frase);
-        return frase;
-      });
-      BL.licoes.push(l);
-    });
-  }));
-  BL.tema = () => window.TEMAS.find((t) => t.id === BL.estado.config.curso) || window.TEMAS[0];
-  /* Temas escolhidos pelo usuário (o tema em uso sempre aparece). */
-  BL.meusTemas = () => {
-    const escolhidos = BL.estado.config.interesses;
-    const lista = window.TEMAS.filter((t) => escolhidos.includes(t.id) || t === BL.tema());
-    return escolhidos.length ? lista : window.TEMAS;
-  };
-  BL.licoesDoTema = () => BL.tema().unidades.flatMap((u) => u.licoes);
-
-  /* ---------- Níveis de dificuldade ---------- */
-  BL.DIFICULDADES = {
-    facil: {
-      nome: 'Fácil', icone: '🌱', xp: 8, moedas: 8, opcoes: 3, distratores: [2, 3], coracoes: false, digitacao: true, fala: 0.6, dica: true,
-      desc: 'Menos opções, botão de dica e sem perda de corações.'
-    },
-    medio: {
-      nome: 'Médio', icone: '🔥', xp: 10, moedas: 12, opcoes: 4, distratores: [3, 5], coracoes: true, digitacao: true, fala: 0.7, dica: false,
-      desc: 'Montagem de frases, escuta e um pouco de escrita.'
-    },
-    dificil: {
-      nome: 'Difícil', icone: '💀', xp: 15, moedas: 20, opcoes: 4, distratores: [6, 8], coracoes: true, digitacao: false, fala: 0.85, dica: false,
-      desc: 'Muita escrita, ditado e grafia exata.'
-    }
-  };
-  BL.dificuldade = () => BL.DIFICULDADES[BL.estado.config.dificuldade] || BL.DIFICULDADES.medio;
-  /* Frases erradas pendentes no tema atual. */
-  BL.errosDoTema = () => {
-    const tema = BL.tema().id;
-    return BL.estado.erros.filter((id) => BL.frases.has(id) && BL.frases.get(id).licao.unidade.tema === tema);
-  };
-
   /* ---------- Estado ---------- */
   const CHAVE = 'brunnolingo.v1';
-  BL.MAX_CORACOES = 5;
-  BL.MS_CORACAO = 30 * 60 * 1000;
-
   function estadoInicial() {
     return {
       v: 1, nome: '', criado: BL.dia(),
-      xp: 0, xpPorDia: {}, moedas: 500, itens: {}, personagem: BL.personagemPadrao(),
-      coracoes: BL.MAX_CORACOES, coracaoEm: Date.now(),
-      ofensiva: { dias: 0, ultimo: '', recorde: 0, protecoes: 0, protegidos: {} },
-      progresso: {}, baus: {}, palavras: {}, erros: [],
-      diario: { data: BL.dia(), xp: 0, licoes: 0, perfeitas: 0, resgatadas: {}, partidas: 0, toques: 0 },
-      contadores: { licoes: 0, perfeitas: 0, praticas: 0 },
-      /* Sem uso desde a retirada dos minijogos; mantido para o progresso já salvo. */
-      jogos: {},
+      moedas: 500, itens: {}, personagem: BL.personagemPadrao(),
+      diario: { data: BL.dia(), toques: 0 },
+      /* Arena: bots vencidos na escada e resultados contra amigos (ver js/arena-regras.js). */
+      arena: { degrau: 0, vitorias: 0, amigos: { v: 0, d: 0 } },
       /* Modo idle (ver js/vila.js). "predios" guarda somente os níveis comprados. */
       vila: {
         folhas: 40, predios: {}, armazem: 0, guardado: 0, guardadoMs: 0, coletadoEm: Date.now(),
@@ -123,7 +55,7 @@
         /* Batalhas (ver js/batalha-regras.js). "ultimo": último ataque recebido já descontado. */
         guerra: { folego: 3, desde: 0, ultimo: 0, vitorias: 0, rivais: {} }
       },
-      config: { meta: 20, som: true, escuta: true, fala: true, tema: 'auto', coracoesInfinitos: false, curso: 'geral', dificuldade: 'medio', interesses: [] }
+      config: { som: true, tema: 'auto' }
     };
   }
 
@@ -147,10 +79,16 @@
     return base;
   }
 
+  /* Registros de versões anteriores que deixaram de ser usados. São mantidos como estão, para nada
+     se perder do que já foi salvo. */
+  const ANTIGOS = ['xp', 'xpPorDia', 'coracoes', 'coracaoEm', 'ofensiva', 'progresso', 'baus', 'palavras', 'erros', 'contadores', 'jogos'];
+
   /* Converte dados salvos (inclusive de versões anteriores) para o formato atual. */
   function normalizar(dados) {
     if (objeto(dados) && dados.moedas === undefined && typeof dados.gemas === 'number') dados = Object.assign({}, dados, { moedas: dados.gemas });
-    return mesclar(estadoInicial(), dados);
+    const r = mesclar(estadoInicial(), dados);
+    if (objeto(dados)) ANTIGOS.forEach((k) => { if (dados[k] !== undefined) r[k] = dados[k]; });
+    return r;
   }
 
   /* Cada conta tem a sua cópia no aparelho; sem conta, usa-se a chave original. */
@@ -186,38 +124,22 @@
     }
   };
 
-  /* Une dois históricos sem perder lições, itens nem recordes. Em caso de empate, vale o segundo. */
+  /* Há algo que valha a pena preservar neste estado? */
+  BL.temProgresso = (e) => !!e && (e.vila.mexido > 0 || e.arena.degrau > 0 || Object.keys(e.itens).length > 0);
+
+  /* Une dois históricos sem perder itens, animais nem vitórias. O saldo vem do aparelho usado por
+     último; em caso de empate, vale o segundo. */
   BL.unir = function (local, remoto) {
-    const principal = local.xp > remoto.xp ? local : remoto;
-    const outro = principal === local ? remoto : local;
-    const r = JSON.parse(JSON.stringify(principal));
+    const recente = local.vila.mexido > remoto.vila.mexido ? local : remoto;
+    const antiga = recente === local ? remoto : local;
+    const r = JSON.parse(JSON.stringify(recente));
     const maiores = (a, b) => Object.keys(b).forEach((k) => { a[k] = Math.max(Number(a[k]) || 0, Number(b[k]) || 0); });
-    maiores(r.progresso, outro.progresso);
-    maiores(r.xpPorDia, outro.xpPorDia);
-    maiores(r.contadores, outro.contadores);
-    Object.assign(r.baus, outro.baus);
-    Object.assign(r.itens, outro.itens);
-    Object.assign(r.ofensiva.protegidos, outro.ofensiva.protegidos);
-    r.ofensiva.recorde = Math.max(r.ofensiva.recorde, outro.ofensiva.recorde);
-    if (outro.ofensiva.ultimo > r.ofensiva.ultimo) {
-      r.ofensiva.ultimo = outro.ofensiva.ultimo;
-      r.ofensiva.dias = outro.ofensiva.dias;
-    }
-    Object.keys(outro.palavras).forEach((k) => {
-      if (!r.palavras[k] || outro.palavras[k].visto > r.palavras[k].visto) r.palavras[k] = outro.palavras[k];
-    });
-    if (outro.diario.data === r.diario.data) {
-      ['xp', 'licoes', 'perfeitas', 'partidas', 'toques'].forEach((k) => { r.diario[k] = Math.max(r.diario[k], outro.diario[k]); });
-      Object.assign(r.diario.resgatadas, outro.diario.resgatadas);
-    }
-    maiores(r.jogos, outro.jogos);
-    /* Na vila, o saldo vem do aparelho usado por último; níveis e prêmios são somados. */
-    const va = local.vila, vb = remoto.vila;
-    const recente = va.mexido > vb.mexido ? va : vb;
-    const antiga = recente === va ? vb : va;
-    r.vila = JSON.parse(JSON.stringify(recente));
+    Object.assign(r.itens, antiga.itens);
+    maiores(r.arena.amigos, antiga.arena.amigos);
+    ['degrau', 'vitorias'].forEach((k) => { r.arena[k] = Math.max(r.arena[k], antiga.arena[k]); });
+    if (antiga.diario.data === r.diario.data) r.diario.toques = Math.max(r.diario.toques, antiga.diario.toques);
     /* A fazenda acompanha o saldo de folhas, pois ambos mudam juntos. */
-    const comFazenda = recente === va ? [local, remoto] : [remoto, local];
+    const comFazenda = [recente, antiga];
     r.fazenda = JSON.parse(JSON.stringify((comFazenda[0].fazenda.criada ? comFazenda[0] : comFazenda[1]).fazenda));
     /* Animais capturados e níveis não se perdem: vale o maior de cada aparelho. */
     [local, remoto].forEach((lado) => {
@@ -235,11 +157,10 @@
         if (copias.length) window.Treino.unir(meu, copias, copias[0]);
       });
     }
-    maiores(r.vila.predios, antiga.predios);
-    r.vila.armazem = Math.max(r.vila.armazem, antiga.armazem);
-    Object.assign(r.vila.marcos, antiga.marcos);
-    if (antiga.presente.data > r.vila.presente.data) r.vila.presente = Object.assign({}, antiga.presente);
-    if (!r.config.interesses.length) r.config.interesses = outro.config.interesses.slice();
+    maiores(r.vila.predios, antiga.vila.predios);
+    r.vila.armazem = Math.max(r.vila.armazem, antiga.vila.armazem);
+    Object.assign(r.vila.marcos, antiga.vila.marcos);
+    if (antiga.vila.presente.data > r.vila.presente.data) r.vila.presente = Object.assign({}, antiga.vila.presente);
     return r;
   };
 
@@ -255,7 +176,7 @@
 
   BL.importar = function (texto) {
     const dados = JSON.parse(texto);
-    if (!objeto(dados) || dados.v !== 1 || typeof dados.xp !== 'number') throw new Error('Arquivo inválido');
+    if (!objeto(dados) || dados.v !== 1 || !objeto(dados.vila)) throw new Error('Arquivo inválido');
     BL.estado = normalizar(dados);
     BL.atualizarDia();
     BL.salvar();
@@ -267,83 +188,12 @@
     BL.salvar();
   };
 
-  /* Vira o dia: reinicia as missões e verifica a ofensiva. */
+  /* Vira o dia: reinicia os limites diários. */
   BL.atualizarDia = function () {
     const e = BL.estado, hoje = BL.dia();
-    if (e.diario.data !== hoje) e.diario = { data: hoje, xp: 0, licoes: 0, perfeitas: 0, resgatadas: {}, partidas: 0, toques: 0 };
-    const o = e.ofensiva;
-    if (o.ultimo) {
-      const perdidos = BL.diasEntre(o.ultimo, hoje) - 1;
-      if (perdidos > 0 && o.dias > 0) {
-        if (o.protecoes >= perdidos) {
-          o.protecoes -= perdidos;
-          for (let i = 1; i <= perdidos; i++) o.protegidos[BL.somarDias(o.ultimo, i)] = true;
-          o.ultimo = BL.somarDias(hoje, -1);
-        } else {
-          o.dias = 0;
-        }
-      }
-    }
-    BL.atualizarCoracoes();
+    if (e.diario.data !== hoje) e.diario = { data: hoje, toques: 0 };
     BL.salvar();
   };
-
-  BL.atualizarCoracoes = function () {
-    const e = BL.estado;
-    if (e.coracoes >= BL.MAX_CORACOES) return;
-    const n = Math.floor((Date.now() - e.coracaoEm) / BL.MS_CORACAO);
-    if (n > 0) {
-      e.coracoes = Math.min(BL.MAX_CORACOES, e.coracoes + n);
-      e.coracaoEm += n * BL.MS_CORACAO;
-      BL.salvar();
-    }
-  };
-  BL.perderCoracao = function () {
-    const e = BL.estado;
-    if (e.config.coracoesInfinitos || e.coracoes <= 0) return;
-    if (e.coracoes >= BL.MAX_CORACOES) e.coracaoEm = Date.now();
-    e.coracoes--;
-    BL.salvar();
-  };
-  BL.ganharCoracao = function (n = 1) {
-    BL.estado.coracoes = Math.min(BL.MAX_CORACOES, BL.estado.coracoes + n);
-    BL.salvar();
-  };
-  BL.semCoracoes = () => !BL.estado.config.coracoesInfinitos && BL.estado.coracoes <= 0;
-
-  /* Registra XP e ofensiva. Retorna verdadeiro se a ofensiva aumentou. */
-  BL.registrarAtividade = function (xp) {
-    BL.atualizarDia();
-    const e = BL.estado, hoje = BL.dia(), o = e.ofensiva;
-    e.xp += xp;
-    e.xpPorDia[hoje] = (e.xpPorDia[hoje] || 0) + xp;
-    e.diario.xp += xp;
-    let aumentou = false;
-    if (o.ultimo !== hoje) {
-      o.dias = o.ultimo === BL.somarDias(hoje, -1) && o.dias > 0 ? o.dias + 1 : 1;
-      o.ultimo = hoje;
-      o.recorde = Math.max(o.recorde, o.dias);
-      aumentou = true;
-    }
-    BL.salvar();
-    return aumentou;
-  };
-
-  /* Força de memória de cada palavra, de 0 a 5. */
-  BL.registrarPalavra = function (en, acertou) {
-    if (!BL.palavras.has(en)) return;
-    const p = BL.estado.palavras[en] || (BL.estado.palavras[en] = { f: 0, visto: 0 });
-    p.f = Math.max(0, Math.min(5, p.f + (acertou ? 1 : -1)));
-    p.visto = Date.now();
-  };
-  /* A força diminui um ponto a cada quatro dias sem revisão. */
-  BL.forca = function (en) {
-    const p = BL.estado.palavras[en];
-    if (!p) return 0;
-    return Math.max(0, p.f - Math.floor((Date.now() - p.visto) / (4 * 86400000)));
-  };
-
-  BL.Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
   /* ---------- Mascote: Capi, a capivara ---------- */
   /* Figuras em imagens/capi, geradas por ferramentas/icones.py. Na pose normal, a figura de olhos fechados alterna para piscar. */

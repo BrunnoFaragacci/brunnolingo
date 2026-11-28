@@ -13,7 +13,8 @@
   const ler = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const gravar = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } };
 
-  const conta = BL.conta = { situacao: '' };
+  /* A chave pública também é usada pelas salas em tempo real (ver js/rede.js). */
+  const conta = BL.conta = { situacao: '', servidor: { url: URL_BASE, chave: CHAVE_PUBLICA } };
   conta.sessao = function () {
     try {
       const s = JSON.parse(ler(CHAVE_SESSAO));
@@ -212,9 +213,7 @@
   async function mostrarSite() {
     document.querySelector('.entrada')?.remove();
     document.body.classList.remove('na-entrada');
-    /* No primeiro acesso, o usuário escolhe os interesses antes de ver a trilha. */
-    if (!BL.estado.config.interesses.length) await BL.escolherInteresses(true);
-    else BL.desenhar(true);
+    BL.desenhar(true);
     BL.vila.boasVindas();
     BL.batalha.verificar();
   }
@@ -225,10 +224,10 @@
     /* Oferece levar o progresso feito sem conta para a conta recém-criada. */
     const visitante = BL.espiar(null);
     abrirPerfil(s.id);
-    if (contaNova && !temSalvo && visitante && visitante.xp > 0) {
+    if (contaNova && !temSalvo && BL.temProgresso(visitante)) {
       const levar = await BL.dialogo({
         titulo: 'Usar o progresso deste aparelho?',
-        texto: 'Há ' + Number(visitante.xp) + ' XP registrados sem conta. Deseja transferi-los para a conta nova?',
+        texto: 'Há uma fazenda salva neste aparelho sem conta. Deseja transferi-la para a conta nova?',
         botoes: [{ rotulo: 'Transferir', valor: true }, { rotulo: 'Começar do zero', valor: false, classe: 'texto' }]
       });
       if (levar) BL.receber(visitante, false, true);

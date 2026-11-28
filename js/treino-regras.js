@@ -1,5 +1,5 @@
 /* Campo de treino: experiência e golpes dos animais de batalha. Treinar não custa folhas; leva tempo,
-   e cada lição concluída adianta o andamento. Ver testes/treino.js. */
+   e as vitórias na Arena adiantam o andamento. Ver testes/treino.js. */
 (function (raiz) {
   'use strict';
 
@@ -12,9 +12,9 @@
   const VAGAS = 3;
   /* Treinos de nível: duração e experiência recebida ao final. */
   const SESSOES = {
-    leve: { nome: 'Aquecimento', ingles: 'Warm-up', icone: '🏃', tempo: 15 * MIN, xp: 40 },
-    forca: { nome: 'Treino de força', ingles: 'Strength training', icone: '🏋️', tempo: 60 * MIN, xp: 120 },
-    intenso: { nome: 'Treino intensivo', ingles: 'Intensive training', icone: '🥇', tempo: 240 * MIN, xp: 360 }
+    leve: { nome: 'Aquecimento', icone: '🏃', tempo: 15 * MIN, xp: 40 },
+    forca: { nome: 'Treino de força', icone: '🏋️', tempo: 60 * MIN, xp: 120 },
+    intenso: { nome: 'Treino intensivo', icone: '🥇', tempo: 240 * MIN, xp: 360 }
   };
   /* Experiência para passar do nível n ao seguinte. */
   const xpNecessario = (n) => 60 + 40 * (n - 1);
@@ -23,10 +23,10 @@
   const bichoDe = (estado, id) => (proprio(F.PERSONAGENS, id) && F.temBicho(estado, id) ? estado.fazenda.bichos[id] : null);
   const xpDe = (bicho) => Math.max(0, Math.floor(Number(bicho && bicho.x)) || 0);
 
-  /* Golpes que o animal sabe: os básicos e os aprendidos no treino. */
-  function conhecidos(bicho) {
-    const aprendidos = bicho && Array.isArray(bicho.a) ? bicho.a : [];
-    return Object.keys(D.GOLPES_ESPECIAIS).filter((g) => D.BASICOS.includes(g) || aprendidos.includes(g));
+  /* Golpes que o animal sabe: as três habilidades próprias e, em seguida, as aprendidas no treino. */
+  function conhecidos(bicho, id) {
+    const naturais = D.NATURAIS[id] || [], aprendidos = bicho && Array.isArray(bicho.a) ? bicho.a : [];
+    return naturais.concat(D.APRENDIVEIS.filter((g) => aprendidos.includes(g) && !naturais.includes(g)));
   }
 
   /* Animais ocupando as vagas, na ordem em que começaram. */
@@ -36,7 +36,7 @@
   /* Duração de um treino. tipo: "nivel" (qual é a sessão) ou "golpe" (qual é o golpe). */
   function duracao(tipo, qual) {
     if (tipo === 'nivel') return proprio(SESSOES, qual) ? SESSOES[qual].tempo : 0;
-    if (tipo !== 'golpe' || !proprio(D.GOLPES_ESPECIAIS, qual)) return 0;
+    if (tipo !== 'golpe' || !D.APRENDIVEIS.includes(qual)) return 0;
     return (D.GOLPES_ESPECIAIS[qual].aula || 0) * MIN;
   }
 
@@ -44,8 +44,8 @@
   function impedimento(estado, id, tipo, qual) {
     const b = bichoDe(estado, id);
     if (!b) return 'Capture este animal para treiná-lo.';
-    if (!duracao(tipo, qual)) return tipo === 'golpe' && D.BASICOS.includes(qual) ? 'Golpe já aprendido.' : 'Treino indisponível.';
-    if (tipo === 'golpe' && conhecidos(b).includes(qual)) return 'Golpe já aprendido.';
+    if (!duracao(tipo, qual)) return 'Treino indisponível.';
+    if (tipo === 'golpe' && conhecidos(b, id).includes(qual)) return 'Golpe já aprendido.';
     if (tipo === 'nivel' && F.nivelDoItem(b) >= F.MAX_NIVEL) return 'Nível máximo atingido.';
     if (b.tr) return 'Este animal já está treinando.';
     return treinando(estado).length >= VAGAS ? 'As três vagas de treino estão ocupadas.' : '';
@@ -95,7 +95,7 @@
       /* Último treino concluído: impede que outro aparelho o aplique outra vez. */
       b.u = Math.max(Number(b.u) || 0, ini);
       if (t === 'golpe') {
-        if (proprio(D.GOLPES_ESPECIAIS, q) && !conhecidos(b).includes(q)) b.a = (Array.isArray(b.a) ? b.a : []).concat(q);
+        if (D.APRENDIVEIS.includes(q) && !conhecidos(b, id).includes(q)) b.a = (Array.isArray(b.a) ? b.a : []).concat(q);
         return { id, tipo: 'golpe', golpe: q };
       }
       const xp = proprio(SESSOES, q) ? SESSOES[q].xp : 0;

@@ -1,4 +1,4 @@
-/* Vila da Capi: modo idle, exibido dentro da fazenda. Produz folhas mesmo com o site fechado; estudar acelera a produção. */
+/* Vila da Capi: modo idle, exibido dentro da fazenda. Produz folhas mesmo com o site fechado; vencer na Arena acelera a produção. */
 (function () {
   'use strict';
 
@@ -10,14 +10,14 @@
   const MAX_TOQUES = 100;
   const AUMENTO = 1.5;
 
-  /* "palavras": quantidade de palavras estudadas que libera a construção. */
+  /* "fazenda": nível da fazenda que libera a construção. */
   const PREDIOS = [
-    { id: 'horta', icone: '🌱', nome: 'Horta', custo: 25, producao: 60, palavras: 0 },
-    { id: 'quiosque', icone: '🧃', nome: 'Quiosque de sucos', custo: 150, producao: 180, palavras: 12 },
-    { id: 'livraria', icone: '📚', nome: 'Livraria', custo: 900, producao: 600, palavras: 36 },
-    { id: 'escola', icone: '🏫', nome: 'Escola de idiomas', custo: 5000, producao: 2200, palavras: 80 },
-    { id: 'museu', icone: '🏛️', nome: 'Museu', custo: 30000, producao: 8000, palavras: 150 },
-    { id: 'foguete', icone: '🚀', nome: 'Base de foguetes', custo: 180000, producao: 30000, palavras: 250 }
+    { id: 'horta', icone: '🌱', nome: 'Horta', custo: 25, producao: 60, fazenda: 1 },
+    { id: 'quiosque', icone: '🧃', nome: 'Quiosque de sucos', custo: 150, producao: 180, fazenda: 2 },
+    { id: 'livraria', icone: '📚', nome: 'Livraria', custo: 900, producao: 600, fazenda: 3 },
+    { id: 'escola', icone: '🏫', nome: 'Escola de treinadores', custo: 5000, producao: 2200, fazenda: 5 },
+    { id: 'museu', icone: '🏛️', nome: 'Museu', custo: 30000, producao: 8000, fazenda: 7 },
+    { id: 'foguete', icone: '🚀', nome: 'Base de foguetes', custo: 180000, producao: 30000, fazenda: 9 }
   ];
   /* Prêmios em moedas pela soma dos níveis das construções. */
   const MARCOS = [[5, 50], [10, 100], [20, 150], [35, 250], [50, 400], [75, 600], [100, 900], [150, 1500]];
@@ -30,12 +30,13 @@
   const nivelTotal = () => PREDIOS.reduce((t, p) => t + nivel(p.id), 0);
   /* A produção de uma construção dobra a cada dez níveis. */
   const producaoDe = (p, n) => p.producao * n * Math.pow(2, Math.floor(n / 10));
-  const bonusOfensiva = () => Math.min(0.5, 0.05 * BL.estado.ofensiva.dias);
-  const porHora = () => PREDIOS.reduce((t, p) => t + producaoDe(p, nivel(p.id)), 0) * (1 + bonusOfensiva());
+  /* Cada bot vencido na Arena aumenta a produção em 2%, até 50%. */
+  const bonusArena = () => Math.min(0.5, 0.02 * BL.estado.arena.degrau);
+  const porHora = () => PREDIOS.reduce((t, p) => t + producaoDe(p, nivel(p.id)), 0) * (1 + bonusArena());
   const capacidadeMs = () => (8 + 2 * v().armazem) * HORA;
   const custoDe = (p) => Math.round(p.custo * Math.pow(AUMENTO, Number(v().predios[p.id]) || 0));
   const custoArmazem = () => Math.round(200 * Math.pow(2.2, v().armazem));
-  const palavrasEstudadas = () => Object.keys(BL.estado.palavras).length;
+  const liberado = (p) => window.Fazenda.nivel(BL.estado) >= p.fazenda;
 
   /* ---------- Obras ---------- */
   /* A espera cresce com o nível: de 1 minuto a 8 horas (ver js/fazenda-regras.js). */
@@ -116,23 +117,24 @@
     return folhas;
   };
 
-  /* Chamado ao concluir uma lição: folhas e adubo na hora, obras adiantadas e produção em dobro por 30 minutos. */
-  vila.aoEstudar = function () {
-    const agora = Date.now(), F = window.Fazenda;
+  /* Prêmio das vitórias na Arena. Na primeira vitória sobre um bot: folhas, adubo, fôlego, obras e treinos
+     adiantados em 30 minutos e produção em dobro por 30 minutos. Nas repetições, 5 minutos de adiantamento. */
+  vila.aoVencer = function (primeira) {
+    const agora = Date.now(), F = window.Fazenda, adianta = primeira ? 30 * MINUTO : 5 * MINUTO;
     F.criar(BL.estado, agora);
-    const obras = F.acelerar(BL.estado, F.ACELERA_POR_LICAO, agora) + acelerar(F.ACELERA_POR_LICAO, agora);
+    const obras = F.acelerar(BL.estado, adianta, agora) + acelerar(adianta, agora);
     concluir(agora);
     F.concluirObras(BL.estado, agora);
     /* Os treinos adiantados são concluídos pelo relógio da fazenda, que também avisa. */
-    const treinos = window.Treino.acelerar(BL.estado, F.ACELERA_POR_LICAO, agora);
+    const treinos = window.Treino.acelerar(BL.estado, adianta, agora);
     acumular(agora);
     v().mexido = agora;
+    if (!primeira) return { adianta: duracao(adianta), obras, treinos };
     v().impulsoAte = Math.min(agora + MAX_IMPULSO, Math.max(agora, v().impulsoAte) + 30 * MINUTO);
     const folhas = vila.bonus(15);
-    window.Fazenda.criar(BL.estado, agora);
-    const adubo = window.Fazenda.darAdubo(BL.estado, window.Fazenda.ADUBO_POR_LICAO, agora);
+    const adubo = F.darAdubo(BL.estado, F.ADUBO_POR_VITORIA, agora);
     const folego = window.Batalha.darFolego(BL.estado, agora);
-    return { folhas, adubo, folego, obras, treinos, impulso: duracao(v().impulsoAte - agora) };
+    return { adianta: duracao(adianta), folhas, adubo, folego, obras, treinos };
   };
 
   function colher() {
@@ -165,7 +167,7 @@
 
   /* ---------- Tela ---------- */
   vila.producao = function () {
-    const e = BL.estado, palavras = palavrasEstudadas();
+    const e = BL.estado;
     const botao = (acao, id, custo, rotulo) => '<button type="button" class="botao pequeno" data-vila="' + acao + '" data-id="' + id + '" data-custo="' + custo + '"' +
       (v().folhas < custo ? ' disabled' : '') + '>' + rotulo + '<br>🍃 ' + formatar(custo) + '</button>';
 
@@ -173,20 +175,19 @@
 
     const construcoes = PREDIOS.map((p) => {
       const n = nivel(p.id);
-      if (!n && palavras < p.palavras) {
-        return '<div class="item bloqueada"><span class="icone">🔒</span><div><strong>' + p.nome + '</strong><small>Estude ' + p.palavras +
-          ' palavras para liberar (' + palavras + ' de ' + p.palavras + ').</small></div></div>';
+      if (!n && !liberado(p)) {
+        return '<div class="item bloqueada"><span class="icone">🔒</span><div><strong>' + p.nome + '</strong><small>Liberada no nível ' + p.fazenda + ' da fazenda.</small></div></div>';
       }
-      const ganho = (producaoDe(p, n + 1) - producaoDe(p, n)) * (1 + bonusOfensiva()), obra = obraDe(p.id);
+      const ganho = (producaoDe(p, n + 1) - producaoDe(p, n)) * (1 + bonusArena()), obra = obraDe(p.id);
       const acao = obra ? emObra(obra) : botao('construir', p.id, custoDe(p), n ? 'Melhorar' : 'Construir');
       return '<div class="item"><span class="icone">' + BL.sprites.retrato(p.id) + '</span><div><strong>' + p.nome + (n ? ' · nível ' + n : '') + '</strong><small>' +
-        (n ? formatar(producaoDe(p, n) * (1 + bonusOfensiva())) + ' por hora · ' : '') + '+' + formatar(ganho) + ' com a melhoria' +
+        (n ? formatar(producaoDe(p, n) * (1 + bonusArena())) + ' por hora · ' : '') + '+' + formatar(ganho) + ' com a melhoria' +
         (n && (n + 1) % 10 === 0 ? ' (produção em dobro!)' : '') + (obra ? '' : ' · obra de ' + duracao(tempoDeObra(Number(v().predios[p.id]) || 0))) + '</small></div>' + acao + '</div>';
     }).join('');
 
-    return '<p class="sub">A vila produz folhas mesmo com o site fechado. Cada lição concluída entrega folhas na hora, adianta as obras em 30 minutos e dobra a produção por 30 minutos.</p>' +
+    return '<p class="sub">A vila produz folhas mesmo com o site fechado. Cada vitória inédita na Arena entrega folhas na hora, adianta as obras em 30 minutos e dobra a produção por 30 minutos.</p>' +
       '<div class="cartao painel-vila"><div class="saldo"><span>Suas folhas</span><strong data-vivo="folhas">🍃 ' + formatar(v().folhas) + '</strong>' +
-      '<small>' + formatar(porHora()) + ' por hora' + (e.ofensiva.dias ? ' · ofensiva +' + Math.round(100 * bonusOfensiva()) + '%' : '') + '</small></div>' +
+      '<small>' + formatar(porHora()) + ' por hora' + (e.arena.degrau ? ' · Arena +' + Math.round(100 * bonusArena()) + '%' : '') + '</small></div>' +
       '<button type="button" class="capi-colheita" data-vila="tocar" aria-label="Tocar na Capi para ganhar folhas">' + BL.mascote('feliz', 120) + '</button>' +
       '<small class="sub" data-vivo="toques"></small>' +
       '<p class="impulso" data-vivo="impulso"></p>' +
@@ -232,7 +233,7 @@
     alvo('colher').textContent = 'Colher 🍃 ' + formatar(total);
     alvo('colher').disabled = total < 1;
     const resta = v().impulsoAte - agora;
-    alvo('impulso').textContent = resta > 0 ? '⚡ Produção em dobro por mais ' + duracao(resta) : 'Conclua uma lição para dobrar a produção.';
+    alvo('impulso').textContent = resta > 0 ? '⚡ Produção em dobro por mais ' + duracao(resta) : 'Vença um bot na Arena para dobrar a produção.';
     alvo('impulso').classList.toggle('ativo', resta > 0);
     const toques = MAX_TOQUES - BL.estado.diario.toques;
     alvo('toques').textContent = toques > 0 ? 'Toque na Capi para colher mais (' + toques + ' toques hoje)' : 'A Capi precisa descansar. Volte amanhã.';
@@ -268,7 +269,7 @@
       BL.aviso('Colheita: +' + formatar(ganho) + ' folhas.');
     } else if (acao === 'construir') {
       const p = predio(id), custo = p && custoDe(p);
-      if (!p || obraDe(id) || v().folhas < custo || (!nivel(id) && palavrasEstudadas() < p.palavras)) return;
+      if (!p || obraDe(id) || v().folhas < custo || (!nivel(id) && !liberado(p))) return;
       const comprados = Number(v().predios[id]) || 0;
       iniciarObra(id, comprados + 1, custo, tempoDeObra(comprados));
       BL.som('certo');

@@ -59,7 +59,7 @@
   }
 
   async function novaAparencia(id, nivel) {
-    while (document.querySelector('.veu, .entrada, .sessao, .batalha-tela')) await new Promise((r) => setTimeout(r, 500));
+    while (document.querySelector('.veu, .entrada, .batalha-tela')) await new Promise((r) => setTimeout(r, 500));
     BL.som('vitoria');
     BL.confete();
     await BL.dialogo({
@@ -191,7 +191,7 @@
   /* Com "semMarcacao" (rótulo para leitores de tela), usa texto e emojis; senão, as figuras. */
   function descricao(chave, semMarcacao) {
     const agora = Date.now(), item = faz().lotes[chave], s = F.situacao(item, agora);
-    const en = (t) => (semMarcacao ? t : '<b lang="en">' + esc(t) + '</b>');
+    const forte = (t) => (semMarcacao ? t : '<b>' + esc(t) + '</b>');
     const dos = (id) => (semMarcacao ? F.PRODUTOS[id].icone : produto(id));
     const de = (id, modelo) => (semMarcacao ? modelo.icone : S.retrato(id));
     if (s.tipo === 'grama') return 'Terreno livre';
@@ -200,24 +200,25 @@
       const d = dadosDoNivel(item) || {};
       return ' · nível ' + F.nivelDoItem(d) + (d.o ? ' · em obra (' + tempo(d.o - agora) + ')' : '');
     };
-    if (item.t === 'enfeite') { const e = F.ENFEITES[item.e]; return de(item.e, e) + ' ' + en(e.palavra) + ' (' + e.nome.toLowerCase() + ')' + nivelAtual(); }
-    if (item.t === 'defesa') { const d = F.DEFESAS[item.e]; return de(item.e, d) + ' ' + en(d.palavra) + ' (' + d.nome.toLowerCase() + ') · ' + d.dica + nivelAtual(); }
+    if (item.t === 'enfeite') { const e = F.ENFEITES[item.e]; return de(item.e, e) + ' ' + forte(e.nome) + nivelAtual(); }
+    if (item.t === 'defesa') { const d = F.DEFESAS[item.e]; return de(item.e, d) + ' ' + forte(d.nome) + ' · ' + d.dica + nivelAtual(); }
     if (item.t === 'solo') {
       const p = F.PRODUTOS[item.c];
-      return dos(item.c) + ' ' + en(p.palavra) + ' (' + p.nome.toLowerCase() + ') · nível ' + F.nivelDaCultura(BL.estado, item.c) + ' · ' +
+      return dos(item.c) + ' ' + forte(p.nome) + ' · nível ' + F.nivelDaCultura(BL.estado, item.c) + ' · ' +
         (s.tipo === 'maduro' ? 'hora de colher' : 'colheita em ' + tempo(s.resta) + (item.a ? ' · com água' : ''));
     }
     const a = F.ANIMAIS[item.a], p = F.PRODUTOS[a.produto];
-    return de(item.a, a) + ' ' + en(a.palavra) + ' (' + a.nome.toLowerCase() + ') · ' +
+    return de(item.a, a) + ' ' + forte(a.nome) + ' · ' +
       (s.tipo === 'faminto' ? 'precisa comer ' + a.quantidade + ' ' + dos(a.come)
-        : s.tipo === 'pronto' ? dos(a.produto) + ' ' + en(p.palavra) + ' para recolher' : dos(a.produto) + ' em ' + tempo(s.resta)) + nivelAtual();
+        : s.tipo === 'pronto' ? dos(a.produto) + ' ' + forte(p.nome) + ' para recolher' : dos(a.produto) + ' em ' + tempo(s.resta)) + nivelAtual();
   }
 
   /* ---------- Marcas e cabeçalho ---------- */
   const livres = () => chaves().filter((k) => !faz().lotes[k]);
   const alvos = () => (movendo || destaque ? livres() : []);
   const marcas = (lista) => lista.map((k) => '<polygon class="alvo" points="' + losango(...centro(k), 43, 21.5) + '"/>').join('');
-  const maduros = () => { const agora = Date.now(); return chaves().filter((k) => F.acaoDe(faz().lotes[k], agora) === 'colher'); };
+  /* Lotes em que a ação ("colher" ou "regar") está disponível agora. */
+  const prontosPara = (acao) => { const agora = Date.now(); return chaves().filter((k) => F.acaoDe(faz().lotes[k], agora) === acao); };
 
   function status() {
     const f = faz(), n = F.nivel(BL.estado), de = F.xpDoNivel(n), ate = F.xpDoNivel(n + 1);
@@ -230,10 +231,11 @@
   function barraDoCampo() {
     if (movendo) return '<p class="instrucao">Toque em um lote marcado para mudar o item de lugar.</p><button type="button" class="botao contorno pequeno" data-faz="cancelar">Cancelar</button>';
     if (destaque) return '<p class="instrucao">Toque em um lote marcado para colocar uma defesa.</p><button type="button" class="botao contorno pequeno" data-faz="cancelar">Concluir</button>';
-    const n = maduros().length, proxima = F.AREAS[faz().area + 1];
+    const n = prontosPara('colher').length, secos = prontosPara('regar').length, proxima = F.AREAS[faz().area + 1];
+    const emLote = (acao, rotulo, quantos, classe) => '<button type="button" class="botao pequeno ' + classe + '" data-faz="' + acao + '"' + (quantos ? '' : ' disabled') + '>' + rotulo + ' (' + quantos + ')</button>';
     const falta = proxima && (F.nivel(BL.estado) < proxima.nivel ? 'nível ' + proxima.nivel : folhas() < proxima.custo ? 'faltam folhas' : '');
-    return (n > 1 ? '<button type="button" class="botao pequeno" data-faz="colher-tudo">🧺 Colher tudo (' + n + ')</button>' : '') +
-      '<button type="button" class="botao azul pequeno" data-faz="treinar">🥋 Campo de treino</button>' +
+    return emLote('regar-tudo', '💧 Regar tudo', secos, 'azul') + emLote('colher-tudo', '🧺 Colher tudo', n, '') +
+      '<button type="button" class="botao contorno pequeno" data-faz="treinar">🥋 Campo de treino</button>' +
       (proxima ? '<button type="button" class="botao contorno pequeno" data-faz="expandir"' + (falta ? ' disabled' : '') + '>🗺️ Ampliar para ' + proxima.colunas + '×' + proxima.linhas +
         ' · ' + num(proxima.custo) + ' 🍃' + (falta ? ' (' + falta + ')' : '') + '</button>' : '');
   }
@@ -251,7 +253,7 @@
   function sementes(extra) {
     return '<div class="cartelas">' + Object.entries(F.CULTURAS).map(([id, c]) => {
       const p = F.PRODUTOS[id], custo = c.custo + extra;
-      return cartela('semente', id, produto(id), '<span lang="en">' + p.palavra + '</span>', custo + ' 🍃 · ' + tempo(F.tempoDaCultura(BL.estado, id)),
+      return cartela('semente', id, produto(id), p.nome, custo + ' 🍃 · ' + tempo(F.tempoDaCultura(BL.estado, id)),
         bloqueio(c) || (folhas() < custo ? custo + ' 🍃: faltam folhas' : ''));
     }).join('') + '</div>';
   }
@@ -259,15 +261,15 @@
   function construcoes(tipo) {
     const n = F.nivel(BL.estado), sem = (m) => (folhas() < m.custo ? num(m.custo) + ' 🍃: faltam folhas' : '');
     if (tipo === 'defesa') {
-      return '<div class="cartelas">' + Object.entries(F.DEFESAS).map(([id, d]) => cartela('obra', 'defesa:' + id, S.retrato(id), '<span lang="en">' + d.palavra + '</span>',
+      return '<div class="cartelas">' + Object.entries(F.DEFESAS).map(([id, d]) => cartela('obra', 'defesa:' + id, S.retrato(id), d.nome,
         (d.bicho ? 'Seu animal' : num(d.custo) + ' 🍃') + '<br>' + F.quantasDefesas(BL.estado, id) + ' de ' + F.limiteDeDefesa(id, n),
         d.bicho && !F.temBicho(BL.estado, id) ? 'Capture-o' : bloqueio(d) || (F.quantasDefesas(BL.estado, id) >= F.limiteDeDefesa(id, n) ? 'Limite atingido' : sem(d)))).join('') + '</div>';
     }
     if (tipo === 'animal') {
-      return '<div class="cartelas">' + Object.entries(F.ANIMAIS).map(([id, a]) => cartela('obra', 'animal:' + id, S.retrato(id), '<span lang="en">' + a.palavra + '</span>',
+      return '<div class="cartelas">' + Object.entries(F.ANIMAIS).map(([id, a]) => cartela('obra', 'animal:' + id, S.retrato(id), a.nome,
         num(a.custo) + ' 🍃<br>' + produto(a.come) + ' → ' + produto(a.produto), bloqueio(a) || sem(a))).join('') + '</div>';
     }
-    return '<div class="cartelas">' + Object.entries(F.ENFEITES).map(([id, e]) => cartela('obra', 'enfeite:' + id, S.retrato(id), '<span lang="en">' + e.palavra + '</span>',
+    return '<div class="cartelas">' + Object.entries(F.ENFEITES).map(([id, e]) => cartela('obra', 'enfeite:' + id, S.retrato(id), e.nome,
       num(e.custo) + ' 🍃', sem(e))).join('') + '</div>';
   }
 
@@ -284,7 +286,6 @@
     const agora = Date.now(), item = faz().lotes[chave], s = F.situacao(item, agora);
     const cabecalho = (titulo, sub) => '<header><div><strong>' + titulo + '</strong>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><button type="button" class="bt-fechar" data-faz="fechar" aria-label="Fechar">✕</button></header>';
     const resta = () => '<b data-lote-tempo="' + chave + '">' + tempo(s.resta) + '</b>';
-    const falar = (palavra, nome) => '<button type="button" class="audio mini" data-falar="' + esc(palavra) + '" aria-label="Ouvir">🔊</button> <b lang="en">' + esc(palavra) + '</b> (' + nome.toLowerCase() + ')';
     if (!item) return cabecalho('Terreno livre', 'O que colocar aqui?') + livre();
     const valor = F.valorDeVenda(item);
     const rodape = '<div class="rodape">' + botaoDe('mover', '↔️ Mover', 'contorno') + botaoDe('remover', '🗑️ Remover' + (valor ? ' (+' + num(valor) + ' 🍃)' : ''), 'texto vermelho') + '</div>';
@@ -295,19 +296,19 @@
           (vazios > 1 ? botaoDe('plantar-todos', 'Plantar ' + F.PRODUTOS[semente].nome.toLowerCase() + ' nos ' + vazios + ' lotes vazios') : '') + rodape;
       }
       const p = F.PRODUTOS[item.c];
-      return cabecalho(falar(p.palavra, p.nome), 'Colheita em ' + resta() + (item.a ? ' · com água' : '')) +
+      return cabecalho(p.nome, 'Colheita em ' + resta() + (item.a ? ' · com água' : '')) +
         '<div class="rapidas">' + botaoDe('regar', '💧 Regar', 'azul', item.a) + botaoDe('adubar', '🧪 Adubar (' + Number(faz().adubo) + ')', '', faz().adubo < 1) + '</div>' +
         BL.bichos.ficha('cultura', item.c) + '<p class="sub">A evolução vale para todas as plantações deste tipo.</p>' + rodape;
     }
     if (item.t === 'animal') {
       const a = F.ANIMAIS[item.a], p = F.PRODUTOS[a.produto], tem = faz().celeiro[a.come] || 0;
-      return cabecalho(falar(a.palavra, a.nome), s.tipo === 'faminto' ? 'Com fome.' : p.nome + ' em ' + resta()) +
+      return cabecalho(a.nome, s.tipo === 'faminto' ? 'Com fome.' : p.nome + ' em ' + resta()) +
         (s.tipo === 'faminto' ? '<div class="rapidas">' + botaoDe('alimentar', 'Alimentar: ' + a.quantidade + ' ' + produto(a.come) + ' (você tem ' + Number(tem) + ')', '', tem < a.quantidade) + '</div>' +
           (tem < a.quantidade ? '<p class="sub">Colha ' + F.PRODUTOS[a.come].nome.toLowerCase() + ' para alimentá-lo.</p>' : '') : '') +
         BL.bichos.ficha('item', chave) + rodape;
     }
     const modelo = item.t === 'defesa' ? F.DEFESAS[item.e] : F.ENFEITES[item.e];
-    return cabecalho(falar(modelo.palavra, modelo.nome), modelo.dica ? modelo.dica.charAt(0).toUpperCase() + modelo.dica.slice(1) + '.' : '') +
+    return cabecalho(modelo.nome, modelo.dica ? modelo.dica.charAt(0).toUpperCase() + modelo.dica.slice(1) + '.' : '') +
       BL.bichos.ficha(modelo.bicho ? 'bicho' : 'item', modelo.bicho ? item.e : chave) + rodape;
   }
 
@@ -317,7 +318,7 @@
     if (!guardados.length) return '<div class="cartao centro">O celeiro está vazio. Colha plantações para enchê-lo.</div>';
     return '<p class="sub">Venda os produtos ou guarde-os para alimentar os animais.</p><div class="cartao">' + guardados.map(([id, n]) => {
       const p = F.PRODUTOS[id];
-      return '<div class="item produto-celeiro"><span class="icone">' + produto(id) + '</span><div><strong>' + p.nome + ' × ' + Number(n) + '</strong><small lang="en">' + p.palavra + '</small></div>' +
+      return '<div class="item produto-celeiro"><span class="icone">' + produto(id) + '</span><div><strong>' + p.nome + ' × ' + Number(n) + '</strong></div>' +
         '<button type="button" class="botao pequeno contorno" data-faz="vender" data-id="' + id + '">1 por ' + num(F.vendaDe(BL.estado, id)) + '</button>' +
         '<button type="button" class="botao pequeno" data-faz="vender-tudo" data-id="' + id + '">Tudo +' + num(F.vendaDe(BL.estado, id) * n) + '</button></div>';
     }).join('') + '</div>';
@@ -483,12 +484,11 @@
   }
 
   function efeito(r, chave) {
-    const p = r.produto && F.PRODUTOS[r.produto];
     /* Texto, figura e cor das partículas de cada ação. */
     const avisos = {
-      colher: () => ['+1 ' + p.palavra, 'item-' + r.produto, '#ffd21f'],
+      colher: () => ['+1', 'item-' + r.produto, '#ffd21f'],
       plantar: () => ['−' + r.custo, 'item-folha', '#8a5a30'],
-      regar: () => ['water', 'item-agua', '#4fc3f7'],
+      regar: () => ['', 'item-agua', '#4fc3f7'],
       adubar: () => ['', 'item-brilho', '#ffd21f'],
       alimentar: () => ['😋', '', '#ff8a80'],
       construir: () => ['−' + num(r.custo), 'item-folha', '#c89a64']
@@ -505,11 +505,6 @@
       BL.som(r.acao === 'colher' ? 'certo' : 'toque');
       BL.vibrar(15);
       if (gesto) gesto.som = agora;
-    }
-    /* A palavra em inglês é falada uma vez por gesto. */
-    if (gesto && !gesto.falou && (r.acao === 'colher' || r.acao === 'plantar') && p) {
-      gesto.falou = true;
-      BL.falar(p.palavra);
     }
     if (r.subiu && gesto) gesto.subiu = r.subiu;
   }
@@ -547,11 +542,6 @@
       aberto = aberto === chave ? '' : chave;
       if (destaque && !faz().lotes[chave]) abaLivre = 'defesa';
       BL.som('toque');
-      const item = faz().lotes[chave];
-      if (aberto && item) {
-        const m = item.t === 'solo' ? F.PRODUTOS[item.c] : item.t === 'animal' ? F.ANIMAIS[item.a] : item.t === 'defesa' ? F.DEFESAS[item.e] : F.ENFEITES[item.e];
-        if (m) BL.falar(m.palavra);
-      }
     }
     refazer();
   }
@@ -568,7 +558,7 @@
     });
   }
 
-  const iniciarGesto = () => { gesto = { feitos: new Set(), avisou: false, falou: false, som: 0, subiu: null, colhendo: false, toque: '' }; };
+  const iniciarGesto = () => { gesto = { feitos: new Set(), avisou: false, som: 0, subiu: null, colhendo: false, toque: '' }; };
   function encerrarGesto() {
     if (!gesto) return;
     const subiu = gesto.subiu;
@@ -655,10 +645,11 @@
       const [tipo, nome] = id.split(':');
       noLote((k, t) => F.construir(e, k, tipo, nome, t));
       return;
-    } else if (acao === 'plantar-todos' || acao === 'colher-tudo') {
-      const lista = acao === 'colher-tudo' ? maduros() : chaves().filter((k) => F.situacao(faz().lotes[k], agora).tipo === 'vazio');
+    } else if (acao === 'plantar-todos' || acao === 'colher-tudo' || acao === 'regar-tudo') {
+      const lista = acao === 'colher-tudo' ? prontosPara('colher') : acao === 'regar-tudo' ? prontosPara('regar')
+        : chaves().filter((k) => F.situacao(faz().lotes[k], agora).tipo === 'vazio');
       iniciarGesto();
-      lista.forEach((k) => operar(k, (c, t) => (acao === 'colher-tudo' ? F.colher(e, c, t) : F.plantar(e, c, semente, t))));
+      lista.forEach((k) => operar(k, (c, t) => (acao === 'colher-tudo' ? F.colher(e, c, t) : acao === 'regar-tudo' ? F.regar(e, c, t) : F.plantar(e, c, semente, t))));
       aberto = '';
       encerrarGesto();
       return;
@@ -671,8 +662,7 @@
         if (painel === 'animais') trocar('.painel-fazenda', conteudoDoPainel());
       }
     } else if (acao === 'procurar') {
-      const r = window.Batalha.procurar(e, agora);
-      if (resultado(r, 'vitoria')) BL.falar('A wild ' + F.PERSONAGENS[r.selvagem].palavra + ' appeared!');
+      resultado(window.Batalha.procurar(e, agora), 'vitoria');
     } else if (acao === 'enfrentar') BL.duelo.capturar();
     else if (acao === 'treinar') { BL.treino.abrir(id); return; }
     else if (acao === 'expandir') {
@@ -710,7 +700,7 @@
     if (b && !b.disabled) agir(b.dataset.faz, b.dataset.id);
   });
   document.addEventListener('keydown', (ev) => {
-    if (!$('.fazenda') || document.querySelector('.veu, .sessao, .batalha-tela') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (!$('.fazenda') || document.querySelector('.veu, .batalha-tela') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === 'Escape') { aberto = movendo = ''; destaque = false; refazer(); return; }
     const lote = loteEm(ev.target);
     if (lote && (ev.key === 'Enter' || ev.key === ' ')) {

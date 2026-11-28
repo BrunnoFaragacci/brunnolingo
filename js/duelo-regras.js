@@ -1,6 +1,6 @@
-/* Duelo de captura: um animal contra um animal selvagem. Os dois se movem e golpeiam sozinhos; o
-   jogador decide quando usar os golpes especiais e quando desviar. O mesmo motor move o combate livre
-   do campo de treino. Ver testes/duelo.js. */
+/* Duelo de um contra um. Os dois animais se movem e golpeiam sozinhos; quem comanda decide quando usar
+   os golpes especiais, quando se transformar e quando desviar. O mesmo motor move a captura, a Arena
+   (contra os bots e contra um amigo) e o combate livre do campo de treino. Ver testes/duelo.js. */
 (function (raiz) {
   'use strict';
 
@@ -22,73 +22,105 @@
   };
   /* Alvo parado do combate livre. */
   const BONECO = { vida: 700, golpe: 0, ritmo: 9, vel: 120 };
-  /* Vantagens do animal selvagem e a frequência com que ele desvia dos especiais ou os enfrenta com um jato. */
-  const SELVAGEM = { vida: 1.25, golpe: 1, especial: 0.82, esquiva: 0.28, confronto: 0.4 };
+  /* Vantagens do animal selvagem. */
+  const SELVAGEM = { vida: 1.25, golpe: 1, especial: 0.82 };
+  /* Comportamento do animal comandado pelo jogo. esquiva e confronto: frequência com que desvia dos
+     especiais ou os enfrenta com um jato; demora e varia: tempo que leva para usar um golpe. */
+  const IA_SELVAGEM = { esquiva: 0.28, confronto: 0.4, demora: 0.4, varia: 1.1, transforma: true };
 
   /* Golpes especiais. custo: energia; carga: preparo; trava: instante em que a mira para de acompanhar;
      recuo: tempo em que quem lançou fica ocupado; forca: dano em múltiplos do golpe comum;
-     aula: minutos de treino para aprender (os que não a têm são conhecidos desde o início).
+     aula: minutos de treino para um animal aprender um golpe que não é seu desde o início;
+     final: transformação e especial de cada transformação, que não são escolhidos nem treinados;
+     como: golpe cujo desenho é aproveitado; congela: deixa o rival preso no gelo.
      forma: "jato" (feixe em linha), "trilha", "bola", "area" (sobre o alvo), "volta" (ao redor de quem
      lança), "corpo" (o próprio animal avança), "orbes", "dreno" ou "apoio" (não atinge o rival). */
   const GOLPES_ESPECIAIS = {
-    agua: { nome: 'Jato d’água', ingles: 'Water jet', icone: '💧', forma: 'jato', custo: 60, carga: 1, trava: 0.55, recuo: 0.9, duracao: 0.9, forca: 3.8, largura: 70, velocidade: 2400,
+    agua: { nome: 'Jato d’água', icone: '💧', forma: 'jato', aula: 15, custo: 60, carga: 1, trava: 0.55, recuo: 0.9, duracao: 0.9, forca: 3.8, largura: 70, velocidade: 2400,
       partes: 5, atordoa: 0.85, empurrao: 130, molha: true, resumo: 'Dois jatos que empurram e deixam o rival molhado.' },
-    clones: { nome: 'Clones', ingles: 'Shadow clones', icone: '👥', forma: 'apoio', custo: 40, carga: 0.35, trava: 9, recuo: 0.15, duracao: 0, forca: 0,
+    clones: { nome: 'Clones', icone: '👥', forma: 'apoio', aula: 15, custo: 40, carga: 0.35, trava: 9, recuo: 0.15, duracao: 0, forca: 0,
       resumo: 'Duas cópias confundem o rival e repetem o próximo golpe.' },
-    fogo: { nome: 'Bola de fogo', ingles: 'Fireball', icone: '🔥', forma: 'bola', custo: 60, carga: 0.9, trava: 0.5, recuo: 0.35, duracao: 3, forca: 2.9, raio: 105, velocidade: 1000,
+    fogo: { nome: 'Bola de fogo', icone: '🔥', forma: 'bola', aula: 15, custo: 60, carga: 0.9, trava: 0.5, recuo: 0.35, duracao: 3, forca: 2.9, raio: 105, velocidade: 1000,
       atordoa: 0.5, quebra: true, resumo: 'Explode no rival e deixa o chão em chamas.' },
-    gelo: { nome: 'Trilha de gelo', ingles: 'Ice trail', icone: '❄️', forma: 'trilha', custo: 40, carga: 0.65, trava: 0.35, recuo: 0.3, duracao: 1.1, forca: 1.5, largura: 62, velocidade: 950,
+    gelo: { nome: 'Trilha de gelo', icone: '❄️', forma: 'trilha', aula: 15, custo: 40, carga: 0.65, trava: 0.35, recuo: 0.3, duracao: 1.1, forca: 1.5, largura: 62, velocidade: 950, congela: true,
       resumo: 'Corre pelo chão e congela o rival.' },
-    pedras: { nome: 'Erupção de pedras', ingles: 'Rock burst', icone: '🪨', forma: 'area', custo: 50, carga: 0.75, trava: 0.4, recuo: 0.35, duracao: 1, forca: 3, raio: 100, atraso: 0.3,
+    pedras: { nome: 'Erupção de pedras', icone: '🪨', forma: 'area', aula: 15, custo: 50, carga: 0.75, trava: 0.4, recuo: 0.35, duracao: 1, forca: 3, raio: 100, atraso: 0.3,
       atordoa: 0.8, quebra: true, resumo: 'Pedras surgem sob o rival e o lançam para o alto.' },
 
-    investida: { nome: 'Ataque rápido', ingles: 'Quick attack', icone: '💨', forma: 'corpo', aula: 5, custo: 25, carga: 0.15, trava: 0.1, recuo: 0.45, duracao: 0.45, forca: 1.4, largura: 75, percurso: 0.22, alem: 70,
+    investida: { nome: 'Ataque rápido', icone: '💨', forma: 'corpo', aula: 5, custo: 25, carga: 0.15, trava: 0.1, recuo: 0.45, duracao: 0.45, forca: 1.4, largura: 75, percurso: 0.22, alem: 70,
       atordoa: 0.45, empurrao: 60, resumo: 'Um avanço veloz, quase impossível de evitar.' },
-    descarga: { nome: 'Descarga elétrica', ingles: 'Discharge', icone: '🔆', forma: 'volta', aula: 5, custo: 45, carga: 0.55, trava: 0.3, recuo: 0.35, duracao: 0.6, forca: 2.3, raio: 180, abre: 0.18,
+    descarga: { nome: 'Descarga elétrica', icone: '🔆', forma: 'volta', aula: 5, custo: 45, carga: 0.55, trava: 0.3, recuo: 0.35, duracao: 0.6, forca: 2.3, raio: 180, abre: 0.18,
       atordoa: 0.8, empurrao: 40, resumo: 'Anéis elétricos atordoam quem estiver por perto.' },
-    raio: { nome: 'Raio elétrico', ingles: 'Thunderbolt', icone: '⚡', forma: 'jato', aula: 15, custo: 50, carga: 0.6, trava: 0.35, recuo: 0.5, duracao: 0.4, forca: 3, largura: 55, velocidade: 20000,
+    raio: { nome: 'Raio elétrico', icone: '⚡', forma: 'jato', aula: 15, custo: 50, carga: 0.6, trava: 0.35, recuo: 0.5, duracao: 0.4, forca: 3, largura: 55, velocidade: 20000,
       partes: 1, atordoa: 0.9, empurrao: 30, resumo: 'Atinge no mesmo instante e atordoa.' },
-    rolamento: { nome: 'Rolamento', ingles: 'Rollout', icone: '🛞', forma: 'corpo', aula: 15, custo: 40, carga: 0.5, trava: 0.3, recuo: 0.8, duracao: 0.8, forca: 2.4, largura: 75, percurso: 0.6, alem: 160,
+    rolamento: { nome: 'Rolamento', icone: '🛞', forma: 'corpo', aula: 15, custo: 40, carga: 0.5, trava: 0.3, recuo: 0.8, duracao: 0.8, forca: 2.4, largura: 75, percurso: 0.6, alem: 160,
       atordoa: 0.7, empurrao: 150, quebra: true, resumo: 'Rola como uma bola e atropela o rival.' },
-    redemoinho: { nome: 'Redemoinho', ingles: 'Whirlpool', icone: '🌊', forma: 'volta', aula: 15, custo: 55, carga: 0.7, trava: 0.3, recuo: 0.55, duracao: 0.9, forca: 2.6, raio: 220, abre: 0.35,
+    redemoinho: { nome: 'Redemoinho', icone: '🌊', forma: 'volta', aula: 15, custo: 55, carga: 0.7, trava: 0.3, recuo: 0.55, duracao: 0.9, forca: 2.6, raio: 220, abre: 0.35,
       atordoa: 0.7, empurrao: 170, molha: true, resumo: 'Braços de água giram ao redor, afastam e molham.' },
-    escavar: { nome: 'Escavação', ingles: 'Dig', icone: '🕳️', forma: 'corpo', aula: 15, custo: 50, carga: 0.5, trava: 0.3, recuo: 1.15, duracao: 1.15, forca: 2.9, raio: 95, percurso: 0.9, oculto: true,
+    escavar: { nome: 'Escavação', icone: '🕳️', forma: 'corpo', aula: 15, custo: 50, carga: 0.5, trava: 0.3, recuo: 1.15, duracao: 1.15, forca: 2.9, raio: 95, percurso: 0.9, oculto: true,
       atordoa: 0.8, resumo: 'Some sob a terra e surge debaixo do rival.' },
-    lancachamas: { nome: 'Lança-chamas', ingles: 'Flamethrower', icone: '♨️', forma: 'jato', aula: 30, custo: 55, carga: 0.75, trava: 0.45, recuo: 1.1, duracao: 1.1, forca: 3.4, largura: 65, velocidade: 1100,
+    lancachamas: { nome: 'Lança-chamas', icone: '♨️', forma: 'jato', aula: 30, custo: 55, carga: 0.75, trava: 0.45, recuo: 1.1, duracao: 1.1, forca: 3.4, largura: 65, velocidade: 1100,
       partes: 8, atordoa: 0.9, empurrao: 50, resumo: 'Uma torrente de fogo contínua.' },
-    salto: { nome: 'Salto esmagador', ingles: 'Body slam', icone: '🦘', forma: 'corpo', aula: 30, custo: 55, carga: 0.5, trava: 0.35, recuo: 1, duracao: 1, forca: 3.2, raio: 120, percurso: 0.75, oculto: true,
+    salto: { nome: 'Salto esmagador', icone: '🦘', forma: 'corpo', aula: 30, custo: 55, carga: 0.5, trava: 0.35, recuo: 1, duracao: 1, forca: 3.2, raio: 120, percurso: 0.75, oculto: true,
       atordoa: 0.8, quebra: true, resumo: 'Salta alto e cai com todo o peso, abrindo uma cratera.' },
-    turbilhao: { nome: 'Giro de fogo', ingles: 'Fire spin', icone: '🌪️', forma: 'area', aula: 30, custo: 50, carga: 0.75, trava: 0.4, recuo: 0.35, duracao: 2.9, forca: 2.7, raio: 95, atraso: 0.35,
+    turbilhao: { nome: 'Giro de fogo', icone: '🌪️', forma: 'area', aula: 30, custo: 50, carga: 0.75, trava: 0.4, recuo: 0.35, duracao: 2.9, forca: 2.7, raio: 95, atraso: 0.35,
       prende: { tipo: 'giro', dura: 2.6, partes: 7, intervalo: 0.34 }, resumo: 'Um redemoinho de chamas aprisiona o rival.' },
-    orbes: { nome: 'Rajada de orbes', ingles: 'Orb barrage', icone: '🟣', forma: 'orbes', aula: 30, custo: 55, carga: 0.8, trava: 0.4, recuo: 0.9, duracao: 1.2, forca: 3.5, quantos: 5, velocidade: 900,
+    orbes: { nome: 'Rajada de orbes', icone: '🟣', forma: 'orbes', aula: 30, custo: 55, carga: 0.8, trava: 0.4, recuo: 0.9, duracao: 1.2, forca: 3.5, quantos: 5, velocidade: 900,
       atordoa: 0.25, resumo: 'Cinco esferas perseguem o rival, uma após a outra.' },
-    drenar: { nome: 'Dreno de energia', ingles: 'Energy drain', icone: '🩸', forma: 'dreno', aula: 30, custo: 40, carga: 0.5, trava: 0.3, recuo: 0.35, duracao: 2.3, forca: 2, alcance: 520, partes: 8, intervalo: 0.25,
+    drenar: { nome: 'Dreno de energia', icone: '🩸', forma: 'dreno', aula: 30, custo: 40, carga: 0.5, trava: 0.3, recuo: 0.35, duracao: 2.3, forca: 2, alcance: 520, partes: 8, intervalo: 0.25,
       resumo: 'Um laço rouba vida e energia. O desvio o rompe.' },
-    esfera: { nome: 'Prisão sombria', ingles: 'Shadow prison', icone: '🔮', forma: 'area', aula: 30, custo: 55, carga: 0.7, trava: 0.4, recuo: 0.35, duracao: 3.3, forca: 1.6, raio: 85, atraso: 0.35,
+    esfera: { nome: 'Prisão sombria', icone: '🔮', forma: 'area', aula: 30, custo: 55, carga: 0.7, trava: 0.4, recuo: 0.35, duracao: 3.3, forca: 1.6, raio: 85, atraso: 0.35,
       prende: { tipo: 'esfera', dura: 3, partes: 4, intervalo: 0.65 }, resumo: 'Uma esfera escura ergue e segura o rival.' },
-    psiquico: { nome: 'Raio psíquico', ingles: 'Psybeam', icone: '🌀', forma: 'jato', aula: 60, custo: 80, carga: 1.2, trava: 0.7, recuo: 0.8, duracao: 0.8, forca: 5, largura: 90, velocidade: 2600,
+    psiquico: { nome: 'Raio psíquico', icone: '🌀', forma: 'jato', aula: 60, custo: 80, carga: 1.2, trava: 0.7, recuo: 0.8, duracao: 0.8, forca: 5, largura: 90, velocidade: 2600,
       partes: 5, atordoa: 1, empurrao: 190, resumo: 'O feixe mais poderoso, com um preparo longo.' },
-    telecinese: { nome: 'Telecinese', ingles: 'Telekinesis', icone: '✋', forma: 'area', aula: 60, custo: 60, carga: 0.8, trava: 0.45, recuo: 1.2, duracao: 1.5, forca: 3.2, raio: 100, atraso: 0.1,
+    telecinese: { nome: 'Telecinese', icone: '✋', forma: 'area', aula: 60, custo: 60, carga: 0.8, trava: 0.45, recuo: 1.2, duracao: 1.5, forca: 3.2, raio: 100, atraso: 0.1,
       ergue: 1.1, resumo: 'Ergue o rival no ar e o arremessa ao chão.' },
-    tempestade: { nome: 'Tempestade de pedras', ingles: 'Rock storm', icone: '☄️', forma: 'area', aula: 60, custo: 75, carga: 1, trava: 0.6, recuo: 0.6, duracao: 2, forca: 5.2, raio: 160, atraso: 1.3,
+    tempestade: { nome: 'Tempestade de pedras', icone: '☄️', forma: 'area', aula: 60, custo: 75, carga: 1, trava: 0.6, recuo: 0.6, duracao: 2, forca: 5.2, raio: 160, atraso: 1.3,
       atordoa: 1, quebra: true, resumo: 'Rochas flutuam e desabam sobre uma área enorme.' },
-    evolucao: { nome: 'Transformação', ingles: 'Evolution', icone: '✨', forma: 'apoio', aula: 60, custo: 60, carga: 0.8, trava: 9, recuo: 0.5, duracao: 0, forca: 0, efeito: 8,
-      resumo: 'Cresce por oito segundos e causa 40% a mais de dano.' }
+
+    transformacao: { nome: 'Transformação', icone: '✨', forma: 'apoio', final: true, como: 'evolucao', custo: 0, carga: 0.8, trava: 9, recuo: 0.5, duracao: 0, forca: 0,
+      resumo: 'Muda de forma até o fim da luta, causa 25% a mais de dano e libera um especial.' },
+    sopro: { nome: 'Sopro da Fênix', icone: '🐦‍🔥', forma: 'jato', final: true, como: 'lancachamas', custo: 0, carga: 0.8, trava: 0.45, recuo: 1.2, duracao: 1.2, forca: 6, largura: 85, velocidade: 1300,
+      partes: 8, atordoa: 0.9, empurrao: 90, resumo: 'Uma torrente de fogo da Fênix.' },
+    nevasca: { nome: 'Nevasca', icone: '🌨️', forma: 'volta', final: true, como: 'redemoinho', congela: true, custo: 0, carga: 0.8, trava: 0.35, recuo: 0.6, duracao: 1, forca: 4.5, raio: 260, abre: 0.4,
+      atordoa: 0.8, resumo: 'Uma tempestade de gelo que congela quem estiver perto.' },
+    trovoada: { nome: 'Tempestade de raios', icone: '🌩️', forma: 'jato', final: true, como: 'raio', custo: 0, carga: 0.8, trava: 0.45, recuo: 0.7, duracao: 0.6, forca: 5.6, largura: 95, velocidade: 20000,
+      partes: 3, atordoa: 1, empurrao: 80, resumo: 'Três raios de uma vez, no mesmo instante.' },
+    meteoros: { nome: 'Chuva de meteoros', icone: '🌋', forma: 'area', final: true, como: 'tempestade', custo: 0, carga: 0.8, trava: 0.5, recuo: 0.6, duracao: 2, forca: 6, raio: 185, atraso: 1.2,
+      atordoa: 1, quebra: true, resumo: 'Rochas em brasa desabam sobre uma área enorme.' },
+    matilha: { nome: 'Matilha sombria', icone: '🌑', forma: 'orbes', final: true, como: 'orbes', custo: 0, carga: 0.8, trava: 0.4, recuo: 1, duracao: 1.2, forca: 6, quantos: 8, velocidade: 900,
+      atordoa: 0.25, resumo: 'Oito sombras perseguem o rival, uma após a outra.' }
   };
-  /* Golpes conhecidos desde o início. */
-  const BASICOS = Object.keys(GOLPES_ESPECIAIS).filter((g) => !GOLPES_ESPECIAIS[g].aula);
-  const PADRAO = ['agua', 'clones', 'gelo'];
+  /* Golpes que podem ser escolhidos e treinados. */
+  const APRENDIVEIS = Object.keys(GOLPES_ESPECIAIS).filter((g) => !GOLPES_ESPECIAIS[g].final);
+  /* As três habilidades que cada animal conhece desde o início. */
+  const NATURAIS = {
+    galo: ['fogo', 'investida', 'clones'],
+    cabra: ['gelo', 'pedras', 'agua'],
+    falcao: ['redemoinho', 'raio', 'orbes'],
+    touro: ['rolamento', 'salto', 'descarga'],
+    cao: ['escavar', 'drenar', 'esfera']
+  };
+  /* A transformação de cada animal e o especial que ela libera, uma vez por luta. */
+  const TRANSFORMACOES = {
+    galo: { nome: 'Fênix', especial: 'sopro', cor: '251,146,60' },
+    cabra: { nome: 'Cabra Glacial', especial: 'nevasca', cor: '103,232,249' },
+    falcao: { nome: 'Falcão Trovão', especial: 'trovoada', cor: '250,204,21' },
+    touro: { nome: 'Touro de Magma', especial: 'meteoros', cor: '239,68,68' },
+    cao: { nome: 'Lobo Sombrio', especial: 'matilha', cor: '168,85,247' }
+  };
   /* Combinações entre os golpes: o que o alvo precisa estar sofrendo para o golpe render mais. */
-  const SUPER = { quando: 'molhado', vezes: 1.5, nome: 'Super effective!', pt: 'Supereficaz!' };
-  const QUEBROU = { quando: 'congelado', vezes: 1.6, nome: 'Shattered!', pt: 'Estilhaçou!' };
-  const CHOQUE_TERMICO = { quando: 'congelado', vezes: 1.5, nome: 'Thermal shock!', pt: 'Choque térmico!' };
-  const CRITICO = { quando: 'preso', vezes: 1.4, nome: 'Critical hit!', pt: 'Golpe crítico!' };
+  const SUPER = { quando: 'molhado', vezes: 1.5, nome: 'Supereficaz!' };
+  const QUEBROU = { quando: 'congelado', vezes: 1.6, nome: 'Estilhaçou!' };
+  const CHOQUE_TERMICO = { quando: 'congelado', vezes: 1.5, nome: 'Choque térmico!' };
+  const CRITICO = { quando: 'preso', vezes: 1.4, nome: 'Golpe crítico!' };
+  const REFORCADO = { quando: 'molhado', vezes: 1.5, nome: 'Congelamento reforçado!' };
   const COMBOS = {
-    gelo: { quando: 'molhado', vezes: 1.5, nome: 'Frozen solid!', pt: 'Congelamento reforçado!' },
-    raio: SUPER, descarga: SUPER,
+    gelo: REFORCADO, nevasca: REFORCADO,
+    raio: SUPER, descarga: SUPER, trovoada: SUPER,
     pedras: QUEBROU, salto: QUEBROU, rolamento: QUEBROU,
-    fogo: CHOQUE_TERMICO, lancachamas: CHOQUE_TERMICO,
-    psiquico: CRITICO, tempestade: CRITICO, orbes: CRITICO
+    fogo: CHOQUE_TERMICO, lancachamas: CHOQUE_TERMICO, sopro: CHOQUE_TERMICO,
+    psiquico: CRITICO, tempestade: CRITICO, meteoros: CRITICO, orbes: CRITICO, matilha: CRITICO
   };
   const GOLPE = { duracao: 0.46, impacto: 0.24, alcance: 135, faixa: 45 };
   const DESVIO = { duracao: 0.28, distancia: 190, protegido: 0.45, recarga: 2.2 };
@@ -98,20 +130,23 @@
   const CHAMAS = { raio: 85, duracao: 2.4, intervalo: 0.4, forca: 0.3 };
   /* Dois jatos opostos medem forças; o mais forte atinge com a diferença e parte da própria força. */
   const CHOQUE = { duracao: 1.1, resto: 0.35 };
-  const EVOLUIDO = 1.4;
+  /* Dano causado por quem está transformado. */
+  const TRANSFORMADO = 1.25;
+  /* A fúria, que permite a transformação, enche com o tempo e com o dano recebido. */
+  const FURIA = { porSegundo: 4, dano: 90 };
   const DRENO = { cura: 0.8, tirada: 4, ganha: 3 };
 
+  const tem = (objeto, chave) => Object.prototype.hasOwnProperty.call(objeto, chave);
   const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
   const dentro = (p) => ({ x: limitar(p.x, LIMITES.x0, LIMITES.x1), y: limitar(p.y, LIMITES.y0, LIMITES.y1) });
   const escolher = (d, lista) => lista[Math.floor(d.sorteio() * lista.length) % lista.length];
   const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const forma = (tipo) => GOLPES_ESPECIAIS[tipo].forma;
 
-  /* Três golpes diferentes entre os permitidos; completa com o padrão o que faltar. */
-  function validarGolpes(lista, permitidos = Object.keys(GOLPES_ESPECIAIS)) {
+  /* Três golpes diferentes entre os permitidos; completa, na ordem deles, o que faltar. */
+  function validarGolpes(lista, permitidos = APRENDIVEIS) {
     const bons = (Array.isArray(lista) ? lista : []).filter((g, i, l) => permitidos.includes(g) && l.indexOf(g) === i);
-    const reserva = PADRAO.concat(permitidos).filter((g, i, l) => l.indexOf(g) === i && permitidos.includes(g) && !bons.includes(g));
-    return bons.concat(reserva).slice(0, 3);
+    return bons.concat(permitidos.filter((g) => !bons.includes(g))).slice(0, 3);
   }
 
   /* Atributos de um animal do jogador no nível informado. */
@@ -120,38 +155,52 @@
     return { vida: Math.round(m.vida * k), golpe: m.golpe * k };
   }
 
-  function lutador(id, nivel, k, selvagem, golpes, x, y) {
-    const m = LUTADORES[id] || BONECO, v = selvagem ? SELVAGEM : { vida: 1, golpe: 1, especial: 1 };
+  /* "vantagem": multiplicadores de vida e de força; "ia": comportamento, nulo quando alguém comanda. */
+  function lutador(id, nivel, k, golpes, x, y, vantagem, ia) {
+    const m = LUTADORES[id] || BONECO, v = vantagem || { vida: 1, golpe: 1, especial: 1 };
     const vida = Math.round(m.vida * k * v.vida);
     return {
-      id, nivel, selvagem, golpes, x, y, vida, total: vida, golpe: m.golpe * k * v.golpe, forca: m.golpe * k * v.especial,
-      ritmo: m.ritmo, vel: m.vel, voa: !!m.voa, energia: ENERGIA.inicial, estado: 'livre', t: 0, dura: 0, espera: 0.4, recarga: 0, protegido: 0, molhado: 0, evoluido: 0,
+      id, nivel, ia: ia || null, golpes, x, y, vida, total: vida, golpe: m.golpe * k * v.golpe, forca: m.golpe * k * v.especial,
+      ritmo: m.ritmo, vel: m.vel, voa: !!m.voa, energia: ENERGIA.inicial, estado: 'livre', t: 0, dura: 0, espera: 0.4, recarga: 0, protegido: 0, molhado: 0,
+      furia: 0, transformado: false, transformadoEm: 0, usouEspecial: false, adiar: 0,
       andando: false, plano: { tipo: 'aproximar', t: 2.5 }, foco: null, especial: '', alvo: null, mira: null, travada: false, desvio: null, empurrao: null, feridas: [],
       preso: '', manobra: null, clones: [], reacao: null, pensando: null, paciencia: 0, proximo: ''
     };
   }
 
-  /* Três golpes do selvagem, com ao menos dois de ataque. */
-  function sortearGolpes(sorteio) {
-    const baralho = Object.keys(GOLPES_ESPECIAIS).map((g) => [sorteio(), g]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
-    let apoios = 0;
-    return baralho.filter((g) => forma(g) !== 'apoio' || ++apoios === 1).slice(0, 3);
+  const montar = (lutadores, sorteio, extra) => Object.assign({
+    lutadores, treino: '', amistoso: false, ataques: [], sorteio, passos: 0, serie: 0, eventos: [], fim: false, vencedor: null, porTempo: false
+  }, extra);
+  /* O animal comandado pelo jogador, à esquerda. */
+  function proprioLado(id, nivel, golpes) {
+    const n = F.nivelDoItem({ n: nivel });
+    return lutador(id, n, F.fator(n), golpes, 250, 390);
   }
 
-  /* media: nível médio dos animais do jogador; o selvagem acompanha metade desse avanço.
-     treino: "boneco" ou "animal" no combate livre, em que todos os golpes valem e ninguém é derrotado. */
-  function criar(meu, nivel, selvagem, media = 1, sorteio = Math.random, golpes = PADRAO, treino = '') {
-    const n = F.nivelDoItem({ n: nivel });
-    const meus = treino ? Object.keys(GOLPES_ESPECIAIS) : validarGolpes(golpes);
-    const rival = treino === 'boneco' ? lutador('boneco', 1, F.fator(n), false, [], 690, 360)
-      : lutador(selvagem, 1, 1 + 0.05 * (media - 1), true, sortearGolpes(sorteio), 710, 340);
+  /* Captura e combate livre. media: nível médio dos animais do jogador; o selvagem acompanha metade desse
+     avanço. treino: "boneco" ou "animal" no combate livre, em que todos os golpes valem e ninguém é derrotado. */
+  function criar(meu, nivel, selvagem, media = 1, sorteio = Math.random, golpes = NATURAIS[meu], treino = '') {
+    const jogador = proprioLado(meu, nivel, treino ? APRENDIVEIS.slice() : validarGolpes(golpes));
+    const rival = treino === 'boneco' ? lutador('boneco', 1, F.fator(jogador.nivel), [], 690, 360)
+      : lutador(selvagem, 1, 1 + 0.05 * (media - 1), NATURAIS[selvagem].slice(), 710, 340, SELVAGEM, IA_SELVAGEM);
     if (treino === 'boneco') rival.casa = { x: rival.x, y: rival.y };
-    const jogador = lutador(meu, n, F.fator(n), false, meus, 250, 390);
-    if (treino) jogador.energia = 100;
-    return {
-      lutadores: [jogador, rival],
-      treino, ataques: [], sorteio, passos: 0, serie: 0, eventos: [], fim: false, vencedor: null, porTempo: false
+    if (treino) Object.assign(jogador, { energia: 100, furia: 100 });
+    return montar([jogador, rival], sorteio, { treino });
+  }
+
+  /* Arena: contra um dos bots (ver js/arena-regras.js). */
+  function criarContraBot(meu, nivel, golpes, bot, sorteio = Math.random) {
+    const n = F.nivelDoItem({ n: bot.nivel });
+    return montar([proprioLado(meu, nivel, validarGolpes(golpes)), lutador(bot.id, n, F.fator(n), bot.golpes.slice(), 710, 340, bot.vantagem, bot.ia)], sorteio);
+  }
+
+  /* Arena: dois jogadores. Cada lado informa o animal, o nível e os golpes. */
+  function criarAmistoso(a, b, sorteio = Math.random) {
+    const lado = (e, x, y) => {
+      const n = F.nivelDoItem({ n: e.nivel });
+      return lutador(e.id, n, F.fator(n), validarGolpes(e.golpes), x, y);
     };
+    return montar([lado(a, 250, 390), lado(b, 710, 340)], sorteio, { amistoso: true });
   }
 
   /* Quem pode ser mirado em um lado: o animal e as suas cópias. */
@@ -213,10 +262,11 @@
     }
   }
 
-  /* Transformado, quem ataca causa mais dano. */
+  /* Transformado, quem ataca causa mais dano. O dano recebido enche a fúria. */
   function ferir(d, i, dano, especial) {
-    const f = d.lutadores[i], valor = dano * (d.lutadores[1 - i].evoluido > 0 ? EVOLUIDO : 1);
+    const f = d.lutadores[i], valor = dano * (d.lutadores[1 - i].transformado ? TRANSFORMADO : 1);
     f.vida = Math.max(0, f.vida - valor);
+    if (!f.transformado && !f.casa) f.furia = Math.min(100, f.furia + valor / f.total * FURIA.dano);
     d.eventos.push({ tipo: 'dano', em: i, valor: Math.round(valor), especial });
     return valor;
   }
@@ -245,10 +295,22 @@
   const podeAgir = (f) => f.estado === 'livre' || f.estado === 'golpe';
   /* Motivo pelo qual o golpe não pode ser usado agora, ou vazio. */
   function impedimento(d, i, tipo) {
-    const f = d.lutadores[i], g = GOLPES_ESPECIAIS[tipo];
-    if (d.fim || !g || !f.golpes.includes(tipo)) return 'indisponivel';
+    const f = d.lutadores[i], g = tem(GOLPES_ESPECIAIS, tipo) ? GOLPES_ESPECIAIS[tipo] : null, forma = tem(TRANSFORMACOES, f.id) ? TRANSFORMACOES[f.id] : null;
+    if (d.fim || !g) return 'indisponivel';
+    if (tipo === 'transformacao') {
+      if (!forma) return 'indisponivel';
+      if (f.transformado) return 'ativo';
+      if (!podeAgir(f)) return 'ocupado';
+      return f.furia < 100 ? 'furia' : '';
+    }
+    if (g.final) {
+      if (!f.transformado || !forma || forma.especial !== tipo) return 'indisponivel';
+      if (f.usouEspecial) return 'usado';
+      return podeAgir(f) ? '' : 'ocupado';
+    }
+    if (!f.golpes.includes(tipo)) return 'indisponivel';
     if (!podeAgir(f)) return 'ocupado';
-    if ((tipo === 'clones' && f.clones.length) || (tipo === 'evolucao' && f.evoluido > 0)) return 'ativo';
+    if (tipo === 'clones' && f.clones.length) return 'ativo';
     return f.energia < g.custo ? 'energia' : '';
   }
 
@@ -333,11 +395,11 @@
       if (f.t >= g.trava) {
         f.travada = true;
         d.eventos.push({ tipo: 'trava', de: i, golpe: f.especial });
-        if (outro.selvagem) {
-          /* Contra um jato, o selvagem às vezes responde com o seu. */
+        if (outro.ia) {
+          /* Contra um jato, o animal do jogo às vezes responde com o seu. */
           const jato = g.forma === 'jato' && outro.golpes.find((x) => forma(x) === 'jato' && !impedimento(d, 1 - i, x));
-          if (jato && d.sorteio() < SELVAGEM.confronto) especial(d, 1 - i, jato);
-          else if (d.sorteio() < SELVAGEM.esquiva) outro.reacao = 0.1 + d.sorteio() * 0.3;
+          if (jato && d.sorteio() < outro.ia.confronto) especial(d, 1 - i, jato);
+          else if (d.sorteio() < outro.ia.esquiva) outro.reacao = 0.1 + d.sorteio() * 0.3;
         }
       }
     }
@@ -350,9 +412,14 @@
     Object.assign(f, { estado: 'lancando', t: 0, dura: g.recuo });
     if (g.forma === 'apoio') {
       if (tipo === 'clones') criarClones(d, i);
-      else { f.evoluido = g.efeito; d.eventos.push({ tipo: 'evoluiu', de: i }); }
+      else {
+        Object.assign(f, { transformado: true, transformadoEm: d.passos, furia: 0 });
+        d.eventos.push({ tipo: 'transformou', de: i });
+      }
       return;
     }
+    /* O especial da transformação vale uma vez por luta, salvo no combate livre. */
+    if (g.final && !(d.treino && !i)) f.usouEspecial = true;
     const copias = f.clones.length;
     [f, ...f.clones].forEach((quem, n) => {
       const origem = { x: quem.x, y: quem.y };
@@ -460,7 +527,7 @@
       d.eventos.push({ tipo: 'preso', em: i, golpe: a.tipo });
       return;
     }
-    if (a.tipo === 'gelo') {
+    if (g.congela) {
       ferir(d, i, dano, true);
       if (f.estado === 'preso') return;
       const resto = congelado ? f.dura - f.t : 0;
@@ -614,27 +681,34 @@
     return !['orbes', 'corpo'].includes(g.forma) && a.t >= g.duracao;
   }
 
-  /* ---------- O selvagem ---------- */
-  /* Aproveita uma combinação possível; senão, escolhe um dos seus golpes e junta energia para ele. */
+  /* ---------- O animal comandado pelo jogo ---------- */
+  /* Transforma-se quando pode, aproveita o especial e as combinações; senão, escolhe um golpe e junta energia. */
   function pensar(d, i) {
-    const f = d.lutadores[i], outro = d.lutadores[1 - i];
+    const f = d.lutadores[i], outro = d.lutadores[1 - i], ia = f.ia;
     if (f.reacao !== null && (f.reacao -= PASSO) <= 0) { f.reacao = null; desviar(d, i); }
-    const ativo = (g) => (g === 'clones' && f.clones.length > 0) || (g === 'evolucao' && f.evoluido > 0);
+    if (ia.transforma && outro.estado !== 'carga' && outro.estado !== 'lancando' && !impedimento(d, i, 'transformacao')) { especial(d, i, 'transformacao'); return; }
+    const ativo = (g) => g === 'clones' && f.clones.length > 0;
+    const ultimo = f.transformado && !f.usouEspecial && f.adiar <= 0 ? TRANSFORMACOES[f.id].especial : '';
     const combo = f.golpes.find((g) => combina(d, i, g) && f.energia >= GOLPES_ESPECIAIS[g].custo);
-    if (combo) f.proximo = combo;
-    else if (!f.proximo || ativo(f.proximo)) {
+    if (ultimo) {
+      if (f.proximo !== ultimo) { f.proximo = ultimo; f.paciencia = 0; }
+    } else if (combo) f.proximo = combo;
+    else if (!f.proximo || ativo(f.proximo) || GOLPES_ESPECIAIS[f.proximo].final) {
       const ataques = f.golpes.filter((g) => forma(g) !== 'apoio'), apoios = f.golpes.filter((g) => forma(g) === 'apoio' && !ativo(g));
       f.proximo = escolher(d, apoios.length && d.sorteio() < 0.5 ? apoios : ataques);
       f.paciencia = 0;
     }
     if (impedimento(d, i, f.proximo)) return;
-    if (f.pensando === null) f.pensando = 0.4 + d.sorteio() * 1.1;
+    if (f.pensando === null) f.pensando = ia.demora + d.sorteio() * ia.varia;
     f.pensando -= PASSO;
     if (f.pensando > 0 || outro.estado === 'lancando') return;
     /* Golpes de curto alcance esperam a aproximação; demorando demais, ele troca de golpe. */
     const g = GOLPES_ESPECIAIS[f.proximo], longe = distancia(f, outro);
     if ((g.forma === 'volta' && longe > g.raio * 0.8) || (g.forma === 'dreno' && longe > g.alcance * 0.9)) {
-      if ((f.paciencia += PASSO) > 2.5) f.proximo = '';
+      if ((f.paciencia += PASSO) > 2.5) {
+        if (g.final) f.adiar = 4;
+        f.proximo = '';
+      }
       return;
     }
     if (especial(d, i, f.proximo)) f.proximo = '';
@@ -647,11 +721,14 @@
       const outro = d.lutadores[1 - i];
       f.andando = false;
       f.t += PASSO;
-      ['espera', 'recarga', 'protegido', 'molhado', 'evoluido'].forEach((k) => { f[k] = Math.max(0, f[k] - PASSO); });
-      /* No combate livre, a energia do jogador não acaba. */
-      if (d.treino && !i) f.energia = 100;
-      else energizar(f, ENERGIA.porSegundo * PASSO);
-      if (f.selvagem) pensar(d, i);
+      ['espera', 'recarga', 'protegido', 'molhado', 'adiar'].forEach((k) => { f[k] = Math.max(0, f[k] - PASSO); });
+      /* No combate livre, a energia e a fúria do jogador não acabam. */
+      if (d.treino && !i) { f.energia = 100; f.furia = 100; }
+      else {
+        energizar(f, ENERGIA.porSegundo * PASSO);
+        if (!f.transformado && !f.casa) f.furia = Math.min(100, f.furia + FURIA.porSegundo * PASSO);
+      }
+      if (f.ia) pensar(d, i);
       if (f.estado === 'livre') {
         /* O boneco apenas volta ao seu lugar. */
         if (f.casa) caminhar(f, f.casa, 1);
@@ -715,14 +792,58 @@
     d.porTempo = d.passos * PASSO >= DURACAO && eu.vida > 0 && ele.vida > 0;
     if (eu.vida <= 0 || ele.vida <= 0 || d.porTempo) {
       d.fim = true;
-      d.vencedor = ele.vida <= 0 ? 0 : 1;
+      /* Entre amigos, vence quem ficar com a maior parte da vida (−1: empate). Contra o jogo, é preciso
+         derrubar o rival. */
+      const meu = eu.vida / eu.total, dele = ele.vida / ele.total;
+      d.vencedor = d.amistoso ? (meu > dele ? 0 : dele > meu ? 1 : -1) : ele.vida <= 0 ? 0 : 1;
       d.eventos.push({ tipo: 'fim', vencedor: d.vencedor });
     }
   }
 
+  /* ---------- Envio pela rede ---------- */
+  /* A luta tem referências entre os próprios objetos (alvos, cópias, golpes). Cada objeto vira uma
+     posição de uma lista e as referências passam a apontar para ela: {"$": posição}. */
+  function empacotar(dados) {
+    const lista = [], vistos = new Map();
+    const guardar = (v) => {
+      if (v === null || typeof v !== 'object') return typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
+      if (vistos.has(v)) return { $: vistos.get(v) };
+      const n = lista.length, copia = Array.isArray(v) ? [] : {};
+      vistos.set(v, n);
+      lista.push(copia);
+      Object.keys(v).forEach((k) => { if (typeof v[k] !== 'function') copia[k] = guardar(v[k]); });
+      return { $: n };
+    };
+    guardar(dados);
+    return lista;
+  }
+  function desempacotar(lista) {
+    const objetos = lista.map((v) => (Array.isArray(v) ? [] : {}));
+    lista.forEach((v, n) => Object.keys(v).forEach((k) => {
+      if (k === '__proto__') return;
+      const x = v[k];
+      objetos[n][k] = x !== null && typeof x === 'object' ? objetos[x.$] : x;
+    }));
+    return objetos[0];
+  }
+  /* A luta recebida de outro aparelho usa somente animais e golpes conhecidos? */
+  function conferir(d) {
+    const golpe = (g) => tem(GOLPES_ESPECIAIS, g), lado = (v) => v === 0 || v === 1;
+    try {
+      return Array.isArray(d.lutadores) && d.lutadores.length === 2 && d.lutadores.every((f) => tem(LUTADORES, f.id) &&
+        Number.isInteger(f.nivel) && f.nivel >= 1 && f.nivel <= F.MAX_NIVEL && f.golpes.length === 3 && f.golpes.every(golpe) &&
+        (f.especial === '' || golpe(f.especial)) && [f.x, f.y, f.vida, f.total, f.energia, f.furia].every(Number.isFinite) && Array.isArray(f.clones) && Array.isArray(f.feridas)) &&
+        d.ataques.every((a) => golpe(a.tipo) && lado(a.de)) &&
+        d.eventos.every((e) => (e.golpe === undefined || golpe(e.golpe)) && (e.de === undefined || lado(e.de)) && (e.em === undefined || lado(e.em)));
+    } catch (erro) {
+      return false;
+    }
+  }
+
   const Duelo = {
-    PASSO, DURACAO, CAMPO, LIMITES, LUTADORES, SELVAGEM, GOLPES_ESPECIAIS, BASICOS, PADRAO, COMBOS, GOLPE, DESVIO, ENERGIA, CLONES, ESTADOS, CHAMAS, CHOQUE,
-    validarGolpes, atributos, criar, avancar, especial, impedimento, combina, desviar, alcance, encontro
+    PASSO, DURACAO, CAMPO, LIMITES, LUTADORES, SELVAGEM, IA_SELVAGEM, GOLPES_ESPECIAIS, APRENDIVEIS, NATURAIS, TRANSFORMACOES, TRANSFORMADO, COMBOS, GOLPE, DESVIO, ENERGIA, FURIA,
+    CLONES, ESTADOS, CHAMAS, CHOQUE,
+    validarGolpes, atributos, criar, criarContraBot, criarAmistoso, avancar, especial, impedimento, combina, desviar, alcance, encontro, empacotar, desempacotar, conferir
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Duelo;
   else raiz.Duelo = Duelo;

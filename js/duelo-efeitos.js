@@ -593,13 +593,13 @@
         }
       });
     }
-    function poder(pes, altura, tempo) {
+    function poder(pes, altura, tempo, cor = '254,240,138') {
       const g = c.createRadialGradient(pes.x, pes.y, 0, pes.x, pes.y, 90);
-      g.addColorStop(0, 'rgba(254,240,138,.75)');
-      g.addColorStop(1, 'rgba(251,191,36,0)');
+      g.addColorStop(0, 'rgba(' + cor + ',.75)');
+      g.addColorStop(1, 'rgba(' + cor + ',0)');
       c.fillStyle = g;
       c.beginPath(); c.ellipse(pes.x, pes.y, 90, 34, 0, 0, TAU); c.fill();
-      c.strokeStyle = 'rgba(253,224,71,.8)';
+      c.strokeStyle = 'rgba(' + cor + ',.85)';
       c.lineWidth = 4;
       for (let i = 0; i < 5; i++) {
         const k = calmo() ? i / 5 : (tempo * 1.3 + i / 5) % 1, ox = (fixo(i * 7) - 0.5) * 100;
@@ -607,7 +607,7 @@
         c.beginPath(); c.moveTo(pes.x + ox, pes.y - k * altura); c.lineTo(pes.x + ox, pes.y - k * altura - 30); c.stroke();
         c.globalAlpha = 1;
       }
-      if (!calmo() && Math.random() < 0.35) nova({ tipo: 'brilho', x: pes.x + sortear(-55, 55), y: pes.y - sortear(0, altura), vy: -90, vida: 0.5, raio: sortear(2, 4), cor: '254,240,138' });
+      if (!calmo() && Math.random() < 0.35) nova({ tipo: 'brilho', x: pes.x + sortear(-55, 55), y: pes.y - sortear(0, altura), vy: -90, vida: 0.5, raio: sortear(2, 4), cor });
     }
     function transformar(px, py) {
       anel(px, py, 160, '254,240,138', 0.55);

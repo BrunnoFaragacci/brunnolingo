@@ -9,17 +9,18 @@ const MIN = 60000;
 let agora = 1000000000000;
 const novoEstado = (bichos) => ({ vila: { folhas: 0, mexido: 0 }, fazenda: { bichos } });
 
-/* Golpes conhecidos desde o início e golpes que exigem treino. */
-assert.deepStrictEqual(D.BASICOS, ['agua', 'clones', 'fogo', 'gelo', 'pedras']);
-assert.deepStrictEqual(T.conhecidos({ n: 1 }), D.BASICOS);
-assert.deepStrictEqual(T.conhecidos({ n: 1, a: ['raio', 'inventado'] }), D.BASICOS.concat('raio'));
-Object.keys(D.GOLPES_ESPECIAIS).forEach((g) => assert.strictEqual(T.duracao('golpe', g) > 0, !D.BASICOS.includes(g), g));
-assert.deepStrictEqual(D.validarGolpes(['raio', 'fogo'], D.BASICOS), ['fogo', 'agua', 'clones']);
+/* Cada animal conhece três habilidades próprias; as demais exigem treino. */
+Object.keys(D.NATURAIS).forEach((id) => assert(new Set(D.NATURAIS[id]).size === 3 && D.NATURAIS[id].every((g) => D.APRENDIVEIS.includes(g)), id));
+assert.deepStrictEqual(T.conhecidos({ n: 1 }, 'galo'), D.NATURAIS.galo);
+assert.deepStrictEqual(T.conhecidos({ n: 1, a: ['raio', 'inventado', 'fogo', 'sopro'] }, 'galo'), D.NATURAIS.galo.concat('raio'));
+Object.keys(D.GOLPES_ESPECIAIS).forEach((g) => assert.strictEqual(T.duracao('golpe', g) > 0, D.APRENDIVEIS.includes(g), g));
+assert.deepStrictEqual(D.validarGolpes(['raio', 'fogo'], D.NATURAIS.galo), ['fogo', 'investida', 'clones']);
 
 /* Começo e impedimentos. */
 const e = novoEstado({ galo: { n: 1 }, cabra: { n: 1 }, touro: { n: 1 }, cao: { n: F.MAX_NIVEL } });
 assert(!T.treinar(e, 'falcao', 'nivel', 'leve', agora).ok, 'Animal não capturado');
-assert(!T.treinar(e, 'galo', 'golpe', 'agua', agora).ok, 'Golpe básico já é conhecido');
+assert(!T.treinar(e, 'galo', 'golpe', 'fogo', agora).ok, 'A habilidade própria já é conhecida');
+assert(!T.treinar(e, 'galo', 'golpe', 'sopro', agora).ok, 'O especial da transformação não é treinado');
 assert(!T.treinar(e, 'galo', 'nivel', 'inventado', agora).ok);
 assert(!T.treinar(e, 'cao', 'nivel', 'leve', agora).ok, 'Nível máximo');
 assert.strictEqual(e.vila.mexido, 0);
@@ -31,7 +32,7 @@ assert(T.treinar(e, 'touro', 'golpe', 'psiquico', agora + 2).ok);
 assert.strictEqual(T.treinar(e, 'cao', 'golpe', 'salto', agora).motivo, 'As três vagas de treino estão ocupadas.');
 assert.deepStrictEqual(T.treinando(e), ['galo', 'cabra', 'touro']);
 
-/* Andamento, lições e cancelamento. */
+/* Andamento, vitórias e cancelamento. */
 assert.strictEqual(T.progresso(e.fazenda.bichos.touro.tr, agora + 2), 0);
 assert.strictEqual(T.concluir(e, agora + 10 * MIN).length, 0);
 assert.strictEqual(T.acelerar(e, 30 * MIN, agora + 10 * MIN), 3);

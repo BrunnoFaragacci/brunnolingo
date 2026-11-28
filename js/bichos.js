@@ -40,7 +40,7 @@
   /* Botão de evoluir ou situação da obra. */
   function acao(tipo, id) {
     const s = F.evolucao(BL.estado, tipo, id);
-    if (s.obra) return '<p class="em-obra">🔨 Em obra: <b data-obra="' + s.obra + '">' + tempo(s.obra - Date.now()) + '</b><small>Cada lição concluída adianta 30 minutos.</small></p>';
+    if (s.obra) return '<p class="em-obra">🔨 Em obra: <b data-obra="' + s.obra + '">' + tempo(s.obra - Date.now()) + '</b><small>Cada vitória inédita na Arena adianta 30 minutos.</small></p>';
     if (s.maximo) return '<p class="em-obra">🏆 Nível máximo</p>';
     return '<button type="button" class="botao pequeno" data-faz="evoluir" data-id="' + tipo + ':' + id + '"' + (folhas() < s.custo ? ' disabled' : '') + '>Evoluir para o nível ' + (s.nivel + 1) +
       '<br>' + num(s.custo) + ' 🍃 · ' + tempo(s.tempo) + '</button>' +
@@ -74,10 +74,14 @@
     const selvagem = B.selvagemDe(BL.estado);
     let corpo;
     if (selvagem) {
-      const p = F.PERSONAGENS[selvagem], tem = F.temBicho(BL.estado, selvagem);
-      corpo = '<div class="selvagem">' + S.personagem(selvagem, 1, 'surge') + '<p><b lang="en">A wild ' + p.palavra + ' appeared!</b><small>' + (p.fem ? 'Uma ' : 'Um ') + p.nome.toLowerCase() + ' selvagem apareceu. ' +
-        (tem ? 'Você já tem esse animal: ' + (p.fem ? 'capturá-la' : 'capturá-lo') + ' sobe um nível.' : (p.fem ? 'Ela' : 'Ele') + ' ainda não está na sua coleção.') + '</small></p></div>' +
-        '<button type="button" class="botao largo vermelho" data-faz="enfrentar">Enfrentar</button>';
+      const p = F.PERSONAGENS[selvagem], tem = F.temBicho(BL.estado, selvagem), custo = B.custoDaCaptura(BL.estado, selvagem);
+      const maximo = tem && F.nivelDoItem(BL.estado.fazenda.bichos[selvagem]) >= F.MAX_NIVEL;
+      corpo = '<div class="selvagem">' + S.personagem(selvagem, 1, 'surge') + '<p><b>' + (p.fem ? 'Uma ' : 'Um ') + p.nome.toLowerCase() + ' selvagem apareceu!</b><small>' +
+        (maximo ? 'O seu já está no nível máximo.' : tem ? 'Você já tem esse animal: ' + (p.fem ? 'capturá-la' : 'capturá-lo') + ' sobe um nível.' : (p.fem ? 'Ela' : 'Ele') + ' ainda não está na sua coleção.') + '</small></p></div>' +
+        (maximo ? '<button type="button" class="botao largo" data-faz="procurar">Procurar outro animal</button>'
+          : '<button type="button" class="botao largo vermelho" data-faz="enfrentar"' + (folhas() < custo ? ' disabled' : '') + '>Tentar capturar · ' + num(custo) + ' 🍃</button>' +
+            (folhas() < custo ? '<p class="falta-folhas">Faltam ' + num(custo - Math.floor(folhas())) + ' 🍃. O animal espera por você.</p>'
+              : '<p class="sub">As folhas são cobradas ao começar o confronto, com vitória ou derrota.</p>'));
     } else corpo = '<div class="selvagem"><span class="moita" aria-hidden="true">🌿</span></div><button type="button" class="botao largo" data-faz="procurar">Procurar um animal</button>';
     return '<div class="cartao captura">' + corpo + '</div>';
   }
@@ -91,12 +95,12 @@
       }
       const n = F.nivelDoItem(BL.estado.fazenda.bichos[id]), faixa = F.aparencia(n);
       return '<div class="cartao ficha-nivel"><span class="ficha-imagem">' + imagem('bicho', id) + '</span><div><strong>' + p.nome + ' · nível ' + n + ' de ' + F.MAX_NIVEL + '</strong>' +
-        '<small><span lang="en">' + p.palavra + '</span> · ' + papel + ' · aparência ' + (faixa + 1) + ' de 4' + (faixa < 3 ? ' (a próxima no nível ' + (faixa + 1) * 5 + ')' : '') + '</small>' +
+        '<small>' + papel + ' · aparência ' + (faixa + 1) + ' de 4' + (faixa < 3 ? ' (a próxima no nível ' + (faixa + 1) * 5 + ')' : '') + '</small>' +
         comparacao('bicho', id) + acao('bicho', id) + '</div></div>';
     }).join('') + '</div>';
   }
 
-  const painel = () => '<p class="sub">Vença um animal selvagem em um duelo de um contra um para capturá-lo. Capturar um animal repetido faz o seu subir um nível.</p>' +
+  const painel = () => '<p class="sub">Cada tentativa custa folhas. Vença o animal selvagem em um duelo de um contra um para capturá-lo; capturar um repetido faz o seu subir um nível.</p>' +
     captura() + '<h3>Sua coleção</h3>' + colecao();
 
   BL.bichos = { painel, ficha, tempo, nomeDe };
