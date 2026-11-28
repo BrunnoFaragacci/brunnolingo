@@ -149,7 +149,7 @@
     carregar();
     const e = BL.estado, n = B.folego(guerra(), Date.now()), sem = n < 1;
     const defesas = Object.entries(F.DEFESAS).map(([id, d]) => [d, F.quantasDefesas(e, id), id]).filter(([, q]) => q);
-    return '<p class="sub">Lance os seus animais contra outras fazendas e leve parte das folhas. Quanto maior a destruição, maior o prêmio.</p>' +
+    return '<p class="sub">Lance os animais que você capturou contra outras fazendas e leve parte das folhas. Quanto maior a destruição, maior o prêmio.</p>' +
       '<div class="cartao guerra-status"><strong>⚔️ Fôlego ' + n + '/' + B.MAX_FOLEGO + '</strong>' +
       (rede.eu && sessao() ? '<strong>🏆 ' + Number(rede.eu.trofeus) + '</strong>' + (protegida(rede.eu) ? '<strong>🛡️ ' + tempo(Date.parse(rede.eu.escudo_ate) - Date.now()) + '</strong>' : '') : '') +
       '<small data-folego>' + textoFolego() + '</small></div>' +
@@ -168,41 +168,42 @@
   const vida = (largura, y) => '<g class="bt-vida" hidden><rect class="trilho" x="' + -largura / 2 + '" y="' + y + '" width="' + largura + '" height="5" rx="2.5"/><rect class="avanco" x="' + -largura / 2 + '" y="' + y + '" width="' + largura + '" height="5" rx="2.5"/></g>';
   const SVG = 'http://www.w3.org/2000/svg';
   /* Sprites dos animais de ataque (imagens/), voltados para a direita. Valor: altura no campo. */
-  const ALTURA = { galo: 56, cabra: 62, falcao: 70, touro: 80 };
-  const figura = (tipo) => 'imagens/' + tipo + '.webp';
-  function sprite(tipo) {
-    const lado = ALTURA[tipo], base = B.TROPAS[tipo].voa ? -14 : 11;
-    const a = ANIMADOS[tipo];
+  const ALTURA = { galo: 56, cabra: 62, falcao: 70, touro: 80, cao: 62 };
+  const voa = (tipo) => !!(B.TROPAS[tipo] && B.TROPAS[tipo].voa);
+  /* A aparência do animal depende do nível. O cão usa poses; os demais, animação quadro a quadro. */
+  function sprite(tipo, nivel) {
+    const lado = ALTURA[tipo], base = voa(tipo) ? -14 : 11;
+    const apar = BL.sprites.aparenciaDe(tipo, nivel), a = ANIMADOS[apar.id];
     let desenho;
     if (a) {
       /* Mesma altura e mesmo apoio dos pés da imagem parada. */
       const k = lado * 248 / 256 / a.corpo;
-      desenho = quadros(tipo, 'x="' + (-a.x * k).toFixed(2) + '" y="' + (base - lado * 4 / 256 - a.y * k).toFixed(2) + '" width="' + (a.l * k).toFixed(2) + '" height="' + (a.a * k).toFixed(2) + '"');
-    } else desenho = '<image href="' + figura(tipo) + '" x="' + -lado / 2 + '" y="' + (base - lado) + '" width="' + lado + '" height="' + lado + '"/>';
-    return '<g class="bt-figura"><g class="bt-golpe"><g class="bt-corpo">' + desenho + '</g></g></g>';
+      desenho = quadros(tipo, apar.id, 'x="' + (-a.x * k).toFixed(2) + '" y="' + (base - lado * 4 / 256 - a.y * k).toFixed(2) + '" width="' + (a.l * k).toFixed(2) + '" height="' + (a.a * k).toFixed(2) + '"');
+    } else desenho = BL.pose(apar.id, lado, base);
+    return '<g class="bt-figura ' + apar.classe + '"><g class="bt-golpe"><g class="bt-corpo">' + desenho + '</g></g></g>';
   }
 
   /* Animais com animação quadro a quadro (js/animacoes.js): os de caminhada e, depois, os do golpe. */
   const ANIMADOS = window.ANIMACOES || {};
   const DURACAO_GOLPE = 460;
-  function quadros(tipo, posicao) {
-    const a = ANIMADOS[tipo];
-    return '<svg class="bt-quadros" data-anim="' + tipo + '" ' + posicao + ' viewBox="0 0 ' + a.l + ' ' + a.a + '" overflow="hidden" aria-hidden="true">' +
-      '<image href="imagens/' + tipo + '-anim.webp" width="' + a.l * (a.andar + a.golpe) + '" height="' + a.a + '"/></svg>';
+  function quadros(tipo, id, posicao) {
+    const a = ANIMADOS[id];
+    return '<svg class="bt-quadros" data-anim="' + id + '" data-tipo="' + tipo + '" ' + posicao + ' viewBox="0 0 ' + a.l + ' ' + a.a + '" overflow="hidden" aria-hidden="true">' +
+      '<image href="imagens/' + id + '-anim.webp" width="' + a.l * (a.andar + a.golpe) + '" height="' + a.a + '"/></svg>';
   }
   /* Mostra, em cada desenho animado da tela, o quadro correspondente ao instante atual. */
   function animar(agora) {
     if (!luta) return;
     const rapidez = luta.repeticao ? 2 : 1;
     luta.tela.querySelectorAll('[data-anim]').forEach((el) => {
-      const a = ANIMADOS[el.dataset.anim], tropa = el.closest('[data-tropa]');
+      const a = ANIMADOS[el.dataset.anim], tropa = el.closest('[data-tropa], [data-selvagem]');
       let n = 0;
       if (calmo.matches) n = 0;
       else if (tropa && tropa.dataset.golpe && agora - tropa.dataset.golpe < DURACAO_GOLPE / rapidez) {
         n = a.andar + Math.max(0, Math.min(a.golpe - 1, Math.floor((agora - tropa.dataset.golpe) * rapidez / DURACAO_GOLPE * a.golpe)));
-      } else if (!tropa || tropa.classList.contains('andando') || B.TROPAS[el.dataset.anim].voa) {
+      } else if (!tropa || tropa.classList.contains('andando') || voa(el.dataset.tipo)) {
         /* Quem voa bate as asas mesmo parado. */
-        const desvio = tropa ? tropa.dataset.tropa * 137 : 0;
+        const desvio = tropa ? (Number(tropa.dataset.tropa) || 0) * 137 : 0;
         n = Math.floor((agora * rapidez + desvio) % a.ciclo / a.ciclo * a.andar);
       }
       if (el.dataset.quadro !== String(n)) { el.dataset.quadro = n; el.firstChild.setAttribute('x', -n * a.l); }
@@ -220,7 +221,8 @@
     galo: passos('none', 'translate(-6px,0) rotate(-12deg)', 'translate(15px,-4px) rotate(14deg)', 'none'),
     cabra: passos('none', 'translate(-10px,0) rotate(-6deg)', 'translate(18px,0) rotate(18deg)', 'none'),
     falcao: passos('none', 'translate(-8px,-10px) rotate(-16deg)', 'translate(16px,14px) rotate(24deg)', 'none'),
-    touro: passos('none', 'translate(-12px,0) rotate(-5deg)', 'translate(20px,0) rotate(11deg)', 'none')
+    touro: passos('none', 'translate(-12px,0) rotate(-5deg)', 'translate(20px,0) rotate(11deg)', 'none'),
+    cao: passos('none', 'translate(-6px,0) rotate(-8deg)', 'translate(18px,-8px) rotate(10deg)', 'none')
   };
 
   function desenhoDoAlvo(a) {
@@ -228,10 +230,12 @@
       return '<polygon class="terra" points="' + losango(0, 0, 40, 20) + '"/>' + (a.id ? '<g transform="scale(.9)">' + BL.sprites.cultura(a.id, 'maduro') + '</g>' : '');
     }
     const sombra = '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>';
+    /* O animal selvagem é maior que os do atacante. */
+    if (a.t === 'selvagem') return '<g class="bt-selvagem bt-' + a.id + (ANIMADOS[a.id] ? ' bt-video' : '') + '" data-selvagem><g transform="scale(1.8)">' + sombra + sprite(a.id, 1) + '</g></g>';
     if (a.t === 'animal') return sombra + BL.sprites.animal(a.id);
     if (a.t === 'enfeite') return sombra + BL.sprites.enfeite(a.id);
     /* As defesas se viram para o alvo e se movem ao atacar. */
-    return sombra + '<g class="bt-flip"><g class="bt-golpe">' + BL.sprites.defesa(a.id) + '</g></g>';
+    return sombra + '<g class="bt-flip"><g class="bt-golpe">' + BL.sprites.defesa(a.id, a.n) + '</g></g>';
   }
 
   function campoDeBatalha(b) {
@@ -247,7 +251,8 @@
       }
     }
     const alvos = b.alvos.map((a, i) => [a, i]).sort(([p], [q]) => p.x + p.y - q.x - q.y).map(([a, i]) =>
-      '<g transform="translate(' + centro(a.x, a.y).join(',') + ')"><g data-alvo="' + i + '">' + desenhoDoAlvo(a) + vida(40, 14) + '</g></g>').join('');
+      '<g class="bt-lugar" style="transform:translate(' + centro(a.x, a.y).map((v) => v + 'px').join(',') + ')"><g data-alvo="' + i + '">' + desenhoDoAlvo(a) +
+        (a.t === 'selvagem' ? vida(76, voa(a.id) ? -160 : -118) : vida(40, 14)) + '</g></g>').join('');
     return '<svg viewBox="' + esquerda + ' ' + alto + ' ' + (direita - esquerda) + ' ' + (baixo - alto) + '" role="group" aria-label="Campo de batalha">' +
       chao + '<g class="bt-itens">' + alvos + '</g><g class="bt-animais"></g><g class="bt-tiros"></g></svg>';
   }
@@ -262,7 +267,7 @@
 
   /* Defesa com poses: vira-se para o alvo, agacha e salta para morder (poses 3 e 4). */
   function morder(g, tipo, dx, dy, rapidez) {
-    const largura = window.POSES[tipo].l, quadro = (n, offset) => ({ transform: 'translateX(' + -n * largura + 'px)', easing: 'step-end', offset });
+    const largura = g.querySelector('.pose').viewBox.baseVal.width, quadro = (n, offset) => ({ transform: 'translateX(' + -n * largura + 'px)', easing: 'step-end', offset });
     g.querySelector('.bt-flip').setAttribute('transform', dx < -1 ? 'scale(-1,1)' : '');
     mover(g.querySelector('.pose image'), [quadro(2, 0), quadro(3, 0.25), quadro(0, 0.82), quadro(0, 1)], 620 / rapidez, { easing: 'linear' });
     const salto = 'translate(' + (Math.abs(dx) * 0.55).toFixed(1) + 'px,' + (dy * 0.55 - 8).toFixed(1) + 'px)';
@@ -281,6 +286,13 @@
         if (a.vida < Number(g.dataset.vida || a.total)) mover(g, passos('none', 'translate(-3px,1px) scale(1.05,.94)', 'translate(3px,0)', 'none'), 220 / rapidez);
         g.dataset.vida = a.vida;
         barraDeVida(g, a.vida, a.total);
+      } else if (a.t === 'selvagem') {
+        if (g.classList.contains('caido')) return;
+        /* O selvagem vencido fica tonto, pronto para a captura. */
+        g.classList.add('caido');
+        barraDeVida(g, 0, a.total);
+        g.insertAdjacentHTML('beforeend', '<g class="bt-estouro">' + emoji('💫', 0, -70, 34) + '</g>');
+        mover(g.querySelector('[data-selvagem]'), [{ transform: 'none' }, { transform: 'translate(0,6px) scale(1.1,.8)' }], 420 / rapidez, { fill: 'forwards' });
       } else if (!g.classList.contains('caido')) {
         g.classList.add('caido');
         g.innerHTML = '<polygon class="bt-entulho" points="' + losango(0, 0, 30, 15) + '"/><g class="bt-estouro">' + emoji('💥', 0, -6, 26) + '</g>';
@@ -295,7 +307,7 @@
       if (novo) {
         g = document.createElementNS(SVG, 'g');
         g.dataset.tropa = t.n;
-        g.innerHTML = '<ellipse class="sombra" cx="0" cy="8" rx="16" ry="5"/>' + sprite(t.tipo) + vida(28, (B.TROPAS[t.tipo].voa ? -18 : 5) - ALTURA[t.tipo]);
+        g.innerHTML = '<ellipse class="sombra" cx="0" cy="8" rx="16" ry="5"/>' + sprite(t.tipo, t.nivel) + vida(28, (voa(t.tipo) ? -18 : 5) - ALTURA[t.tipo]);
         /* Cada animal começa em um ponto diferente do passo. */
         g.style.setProperty('--atraso', -(t.n % 7) * 0.13 + 's');
         g.setAttribute('class', 'bt-' + t.tipo + (ANIMADOS[t.tipo] ? ' bt-video' : ''));
@@ -318,6 +330,22 @@
         setTimeout(() => g.setAttribute('hidden', ''), 600);
       }
     });
+    const selvagem = b.captura && b.alvos[0];
+    if (selvagem && selvagem.vida > 0) {
+      const g = tela.querySelector('[data-selvagem]'), [px, py] = centro(selvagem.x, selvagem.y);
+      const lugar = px.toFixed(1) + ',' + py.toFixed(1);
+      if (avancou) g.classList.toggle('andando', !!g.dataset.lugar && g.dataset.lugar !== lugar);
+      g.dataset.lugar = lugar;
+      const dele = g.closest('.bt-lugar');
+      dele.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
+      /* Fica atrás de quem está mais à frente no campo e à frente dos demais. */
+      const adiante = b.tropas.filter((t) => t.x + t.y > selvagem.x + selvagem.y).map((t) => camada.querySelector('[data-tropa="' + t.n + '"]'));
+      const depois = Array.from(camada.children).find((el) => adiante.includes(el)) || null;
+      if (dele.parentNode !== camada || dele.nextElementSibling !== depois) camada.insertBefore(dele, depois);
+      /* Olha para o atacante mais próximo. */
+      const perto = b.tropas.filter((t) => t.vida > 0).sort((p, q) => Math.hypot(p.x - selvagem.x, p.y - selvagem.y) - Math.hypot(q.x - selvagem.x, q.y - selvagem.y))[0];
+      if (perto) g.querySelector('.bt-figura').setAttribute('transform', centro(perto.x, perto.y)[0] < px - 1 ? 'scale(-1,1)' : '');
+    }
     const tiros = tela.querySelector('.bt-tiros');
     (avancou ? b.tiros : []).forEach((t) => {
       if (t.tipo === 'golpe') {
@@ -328,6 +356,16 @@
         return;
       }
       const [x1, y1] = centro(t.de.x, t.de.y), [x2, y2] = centro(t.para.x, t.para.y);
+      if (t.tipo === 'bote') {
+        const g = tela.querySelector('[data-selvagem]');
+        if (g.querySelector('.pose')) {
+          const largura = g.querySelector('.pose').viewBox.baseVal.width, quadro = (n, offset) => ({ transform: 'translateX(' + -n * largura + 'px)', easing: 'step-end', offset });
+          mover(g.querySelector('.pose image'), [quadro(2, 0), quadro(3, 0.25), quadro(0, 0.82), quadro(0, 1)], 560, { easing: 'linear' });
+          mover(g.querySelector('.bt-golpe'), GOLPES.cao, 460);
+        } else if (g.querySelector('[data-anim]')) g.dataset.golpe = performance.now();
+        else mover(g.querySelector('.bt-golpe'), GOLPES[selvagem.id], 360);
+        return;
+      }
       const defesa = tela.querySelector('[data-alvo="' + b.alvos.indexOf(t.de) + '"]');
       if (defesa.querySelector('.pose')) { morder(defesa, t.tipo, x2 - x1, y2 - y1, rapidez); return; }
       if (t.tipo === 'canhao') defesa.querySelector('.bt-flip').setAttribute('transform', x2 < x1 ? 'scale(-1,1)' : '');
@@ -345,32 +383,34 @@
       setTimeout(() => el.remove(), t.tipo === 'canhao' ? 360 / rapidez : 220);
     });
     tela.querySelector('.bt-relogio').textContent = Math.max(0, Math.ceil(B.DURACAO - b.passos * B.PASSO)) + ' s';
-    tela.querySelector('.bt-destruicao').textContent = b.destruicao + '%';
-    tela.querySelector('.bt-estrelas').textContent = estrelas(b.estrelas);
+    /* Na captura, o que importa é a vida que resta ao selvagem. */
+    tela.querySelector('.bt-destruicao').textContent = selvagem ? '❤️ ' + Math.ceil(100 * selvagem.vida / selvagem.total) + '%' : b.destruicao + '%';
+    tela.querySelector('.bt-estrelas').textContent = selvagem ? '' : estrelas(b.estrelas);
   }
 
+  const doExercito = (b) => Object.keys(B.TROPAS).filter((id) => b.exercito[id]);
   function tropas() {
     const { b, escolhida } = luta;
-    return B.tropasDoNivel(b.nivel).map((id, i) => {
-      const t = B.TROPAS[id];
+    return doExercito(b).map((id, i) => {
+      const t = B.TROPAS[id], apar = BL.sprites.aparenciaDe(id, b.exercito[id]), a = ANIMADOS[apar.id];
       return '<button type="button" class="cartela" data-guerra="tropa" data-id="' + id + '" aria-pressed="' + (id === escolhida) + '"' + (t.vagas > b.vagas ? ' disabled' : '') +
-        ' title="Tecla ' + (i + 1) + '"><span>' + (ANIMADOS[id] ? quadros(id, 'width="' + (56 * ANIMADOS[id].l / ANIMADOS[id].a).toFixed(2) + '" height="56"') : '<img src="' + figura(id) + '" alt="" draggable="false">') + '</span><b lang="en">' + t.palavra + '</b><small>' + t.vagas + (t.vagas > 1 ? ' vagas' : ' vaga') + (t.dica ? '<br>' + t.dica : '') + '</small></button>';
+        ' title="Tecla ' + (i + 1) + '"><span class="' + apar.classe + '">' + quadros(id, apar.id, 'width="' + (56 * a.l / a.a).toFixed(2) + '" height="56"') + '</span><b lang="en">' + t.palavra + '</b><small>nível ' + b.exercito[id] + ' · ' + t.vagas + (t.vagas > 1 ? ' vagas' : ' vaga') + (t.dica ? '<br>' + t.dica : '') + '</small></button>';
     }).join('');
   }
 
   function atualizarTropas() {
     if (luta.repeticao) return;
     const { b } = luta;
-    const cabem = B.tropasDoNivel(b.nivel).filter((id) => B.TROPAS[id].vagas <= b.vagas);
+    const cabem = doExercito(b).filter((id) => B.TROPAS[id].vagas <= b.vagas);
     if (cabem.length && !cabem.includes(luta.escolhida)) luta.escolhida = cabem[0];
     luta.tela.querySelector('.bt-tropas').innerHTML = tropas();
     luta.tela.querySelector('.bt-dica').textContent = b.vagas ? 'Toque ou arraste na faixa clara para lançar os animais. Vagas restantes: ' + b.vagas + '.' : 'Todos os animais foram lançados.';
   }
 
-  /* opcoes: { mapa, nivel, titulo, subtitulo, repeticao (lançamentos gravados), aoLancar, aoTerminar(b) } */
+  /* opcoes: { mapa ou captura (animal selvagem), nivel, exercito, titulo, subtitulo, repeticao (lançamentos gravados), aoLancar, aoTerminar(b) } */
   function abrir(opcoes) {
     if (luta) return;
-    const b = B.criar(opcoes.mapa, opcoes.nivel);
+    const b = opcoes.captura ? B.criarCaptura(opcoes.captura, opcoes.nivel, opcoes.exercito) : B.criar(opcoes.mapa, opcoes.nivel, opcoes.exercito);
     const tela = BL.el('<div class="batalha-tela" role="dialog" aria-modal="true" aria-label="Batalha"><div class="bt-caixa">' +
       '<header><button type="button" class="bt-fechar" data-guerra="encerrar" aria-label="Encerrar">✕</button><div><strong></strong><small></small></div>' +
       '<span class="bt-relogio"></span><span class="bt-destruicao"></span><span class="bt-estrelas" aria-label="Estrelas"></span></header>' +
@@ -459,7 +499,7 @@
     const r = B.RIVAIS.find((x) => x.id === id);
     if (!r || !conferirFolego() || (Number(guerra().rivais[id]) || 0) + DESCANSO_RIVAL > Date.now()) return;
     abrir({
-      mapa: r.mapa, nivel: F.nivel(BL.estado), titulo: r.icone + ' ' + r.nome, subtitulo: r.traducao, aoLancar: consumirFolego,
+      mapa: r.mapa, nivel: F.nivel(BL.estado), exercito: B.exercitoDe(BL.estado), titulo: r.icone + ' ' + r.nome, subtitulo: r.traducao, aoLancar: consumirFolego,
       aoTerminar: async (b) => {
         if (!b.eventos.length) return;
         const folhas = Math.floor(r.folhas * b.destruicao / 100), moedas = b.estrelas ? Math.round(r.moedas * b.estrelas / 3) : 0;
@@ -479,16 +519,16 @@
       alvo = (await BL.conta.consultar('/rest/v1/aldeias?select=*&user_id=eq.' + encodeURIComponent(id)))[0];
     } catch (e) { BL.aviso(e.message); return; }
     if (!alvo || protegida(alvo)) { BL.aviso(alvo ? 'Esta fazenda está protegida por um escudo.' : 'Esta fazenda não está disponível.'); recarregar(); return; }
-    const mapa = B.validarMapa(alvo.mapa, Number(alvo.nivel)), nivel = F.nivel(BL.estado);
+    const mapa = B.validarMapa(alvo.mapa, Number(alvo.nivel)), nivel = F.nivel(BL.estado), exercito = B.exercitoDe(BL.estado);
     if (!mapa.itens.length) { BL.aviso('Esta fazenda ainda está vazia.'); return; }
     abrir({
-      mapa, nivel, titulo: 'Fazenda de ' + alvo.nome, subtitulo: 'Em disputa: até ' + num(B.pote(Number(alvo.folhas), Number(alvo.nivel))) + ' folhas', aoLancar: consumirFolego,
+      mapa, nivel, exercito, titulo: 'Fazenda de ' + alvo.nome, subtitulo: 'Em disputa: até ' + num(B.pote(Number(alvo.folhas), Number(alvo.nivel))) + ' folhas', aoLancar: consumirFolego,
       aoTerminar: async (b) => {
         if (!b.eventos.length) return;
         let r;
         try {
           r = await BL.conta.consultar('/rest/v1/rpc/registrar_ataque', {
-            metodo: 'POST', corpo: { p_defensor: id, p_destruicao: b.destruicao, p_replay: { mapa, nivel, nivelAlvo: Number(alvo.nivel), eventos: b.eventos } }
+            metodo: 'POST', corpo: { p_defensor: id, p_destruicao: b.destruicao, p_replay: { mapa, nivel, nivelAlvo: Number(alvo.nivel), exercito, eventos: b.eventos } }
           });
         } catch (e) {
           B.darFolego(BL.estado, Date.now());
@@ -514,15 +554,15 @@
     const eventos = (Array.isArray(r.eventos) ? r.eventos : []).slice(0, 40).filter((e) => Array.isArray(e) && Number.isInteger(e[0]) && e[0] >= 0);
     if (!eventos.length) { BL.aviso('A repetição deste ataque não está disponível.'); return; }
     abrir({
-      mapa: B.validarMapa(r.mapa, Number(r.nivelAlvo) || 1), nivel: Math.max(1, Math.min(99, Number(r.nivel) || 1)),
+      mapa: B.validarMapa(r.mapa, Number(r.nivelAlvo) || 1), nivel: Math.max(1, Math.min(99, Number(r.nivel) || 1)), exercito: B.validarExercito(r.exercito),
       titulo: a.atacante_nome + ' contra ' + a.defensor_nome, subtitulo: estrelas(Number(a.estrelas)) + ' · ' + Number(a.destruicao) + '%', repeticao: eventos
     });
   }
 
   function treinar() {
-    const mapa = B.mapaDe(BL.estado), nivel = F.nivel(BL.estado);
+    const mapa = B.mapaDe(BL.estado), nivel = F.nivel(BL.estado), exercito = B.exercitoDe(BL.estado);
     abrir({
-      mapa, nivel, titulo: 'Teste da sua defesa', subtitulo: 'Ataque simulado do seu nível; nada é perdido.', repeticao: B.ataqueDeTreino(mapa, nivel),
+      mapa, nivel, exercito, titulo: 'Teste da sua defesa', subtitulo: 'Ataque simulado com os seus animais; nada é perdido.', repeticao: B.ataqueDeTreino(mapa, nivel, exercito),
       aoTerminar: (b) => BL.dialogo({
         titulo: b.destruicao < 40 ? 'Sua fazenda resistiu!' : 'A defesa pode melhorar',
         texto: 'O ataque simulado destruiu ' + b.destruicao + '% da fazenda.', conteudo: '<div class="bt-estrelas grande">' + estrelas(b.estrelas) + '</div>',
@@ -530,6 +570,52 @@
       })
     });
   }
+
+  /* ---------- Captura ---------- */
+  function capturar() {
+    const hoje = BL.dia(), id = B.selvagemDe(BL.estado, hoje);
+    if (!id || !B.chancesDeCaptura(BL.estado, hoje)) return;
+    const p = F.PERSONAGENS[id];
+    abrir({
+      captura: id, nivel: F.nivel(BL.estado), exercito: B.exercitoDe(BL.estado),
+      titulo: p.nome + ' selvagem', subtitulo: 'Derrote-o para capturá-lo.',
+      aoLancar: () => { const ok = B.gastarChance(BL.estado, hoje, Date.now()); if (ok) BL.salvar(); return ok; },
+      aoTerminar: async (b) => {
+        if (!b.eventos.length) return;
+        const r = B.concluirCaptura(BL.estado, id, b.alvos[0].vida <= 0, Date.now());
+        BL.salvar();
+        depois();
+        atualizarAnimais();
+        const restam = B.chancesDeCaptura(BL.estado, BL.dia());
+        const chances = restam ? 'Restam ' + restam + (restam === 1 ? ' chance' : ' chances') + ' hoje.' : 'As chances de hoje acabaram.';
+        if (!r.capturado) {
+          BL.som('errado');
+          BL.falar('It ran away!');
+          await BL.dialogo({
+            titulo: 'O ' + p.nome.toLowerCase() + ' fugiu', texto: chances + ' Lance animais por vários lados, ou evolua os que você tem.',
+            corpo: '<p><b lang="en">It ran away!</b> (Ele fugiu!)</p>', botoes: [{ rotulo: 'Continuar', valor: true }]
+          });
+          return;
+        }
+        await BL.dialogo({
+          titulo: 'Você venceu!', texto: 'O ' + p.nome.toLowerCase() + ' selvagem está tonto. É a hora da captura.',
+          conteudo: '<div class="premio-bicho">' + BL.sprites.personagem(id, 1, 'tonto') + '</div>', botoes: [{ rotulo: 'Capturar 🧺', valor: true }]
+        });
+        BL.som('vitoria');
+        BL.confete();
+        BL.falar('Gotcha! ' + p.palavra);
+        const texto = r.novo ? p.nome + ' entrou na sua coleção.'
+          : r.folhas ? p.nome + ' já estava no nível máximo da coleção ou chegou a ele: +' + num(r.folhas) + ' folhas.' : p.nome + ' subiu para o nível ' + r.nivel + '.';
+        await BL.dialogo({
+          titulo: 'Capturado!', texto: texto + ' ' + chances,
+          conteudo: '<div class="premio-bicho">' + BL.sprites.personagem(id, r.nivel, 'surge') + '</div>',
+          corpo: '<p><b lang="en">Gotcha! You caught the ' + p.palavra + '.</b> (Peguei! Você capturou o ' + p.nome.toLowerCase() + '.)</p>',
+          botoes: [{ rotulo: 'Continuar', valor: true }]
+        });
+      }
+    });
+  }
+  const atualizarAnimais = () => BL.fazenda.atualizarPainel('animais');
 
   /* ---------- Eventos ---------- */
   document.addEventListener('click', (ev) => {
@@ -566,7 +652,7 @@
   document.addEventListener('keydown', (ev) => {
     if (!luta || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === 'Escape') { terminar(); return; }
-    const id = B.tropasDoNivel(luta.b.nivel)[Number(ev.key) - 1];
+    const id = doExercito(luta.b)[Number(ev.key) - 1];
     if (id && !luta.repeticao && B.TROPAS[id].vagas <= luta.b.vagas) { luta.escolhida = id; atualizarTropas(); }
   });
 
@@ -582,5 +668,5 @@
     if (el && BL.estado) el.textContent = textoFolego();
   }, 15000);
 
-  BL.batalha = { painel, verificar };
+  BL.batalha = { painel, verificar, capturar };
 })();

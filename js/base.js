@@ -111,11 +111,15 @@
       /* Modo idle (ver js/vila.js). "predios" guarda somente os níveis comprados. */
       vila: {
         folhas: 40, predios: {}, armazem: 0, guardado: 0, guardadoMs: 0, coletadoEm: Date.now(),
-        impulsoAte: 0, marcos: {}, presente: { data: '', dias: 0 }, mexido: 0
+        impulsoAte: 0, marcos: {}, presente: { data: '', dias: 0 }, mexido: 0,
+        /* Construções em obra: término e nível a alcançar. */
+        obras: {}
       },
       /* Fazenda (ver js/fazenda-regras.js). Os lotes iniciais são criados no primeiro uso. */
       fazenda: {
         criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {}, pedidos: [], entregas: { data: '', n: 0 },
+        /* "bichos": animais de batalha capturados e os seus níveis. "culturas": níveis das plantações. */
+        bichos: {}, culturas: {}, captura: { data: '', usadas: 0, selvagem: '' },
         /* Batalhas (ver js/batalha-regras.js). "ultimo": último ataque recebido já descontado. */
         guerra: { folego: 3, desde: 0, ultimo: 0, vitorias: 0, rivais: {} }
       },
@@ -215,6 +219,19 @@
     /* A fazenda acompanha o saldo de folhas, pois ambos mudam juntos. */
     const comFazenda = recente === va ? [local, remoto] : [remoto, local];
     r.fazenda = JSON.parse(JSON.stringify((comFazenda[0].fazenda.criada ? comFazenda[0] : comFazenda[1]).fazenda));
+    /* Animais capturados e níveis não se perdem: vale o maior de cada aparelho. */
+    [local, remoto].forEach((lado) => {
+      ['bichos', 'culturas'].forEach((grupo) => {
+        Object.entries(lado.fazenda[grupo] || {}).forEach(([id, d]) => {
+          const meu = r.fazenda[grupo][id];
+          if (!meu || (Number(d.n) || 1) > (Number(meu.n) || 1)) r.fazenda[grupo][id] = Object.assign({}, d);
+        });
+      });
+      /* As chances de captura já usadas no dia valem em todos os aparelhos. */
+      const c = lado.fazenda.captura, minha = r.fazenda.captura;
+      if (c.data > minha.data) r.fazenda.captura = Object.assign({}, c);
+      else if (c.data === minha.data) minha.usadas = Math.max(minha.usadas, c.usadas);
+    });
     maiores(r.vila.predios, antiga.predios);
     r.vila.armazem = Math.max(r.vila.armazem, antiga.armazem);
     Object.assign(r.vila.marcos, antiga.marcos);

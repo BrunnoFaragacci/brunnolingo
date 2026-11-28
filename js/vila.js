@@ -37,6 +37,11 @@
   const custoArmazem = () => Math.round(200 * Math.pow(2.2, v().armazem));
   const palavrasEstudadas = () => Object.keys(BL.estado.palavras).length;
 
+  /* ---------- Obras ---------- */
+  /* A espera cresce com o nível: de 1 minuto a 8 horas (ver js/fazenda-regras.js). */
+  const tempoDeObra = (n) => window.Fazenda.TEMPOS[Math.max(0, Math.min(window.Fazenda.TEMPOS.length - 1, n))];
+  const obraDe = (id) => v().obras[id];
+
   /* Produção ainda não contabilizada desde a última marcação. */
   function desdeMarca(agora) {
     const tempo = Math.max(0, Math.min(agora - v().coletadoEm, capacidadeMs() - v().guardadoMs));
@@ -46,13 +51,37 @@
   const aColher = (agora = Date.now()) => Math.floor(v().guardado + desdeMarca(agora).folhas);
   const ocupacao = (agora = Date.now()) => Math.min(1, (v().guardadoMs + desdeMarca(agora).tempo) / capacidadeMs());
 
-  /* Fixa o que já foi produzido antes de mudar o ritmo (melhoria ou impulso). */
-  function acumular() {
-    const agora = Date.now(), d = desdeMarca(agora);
+  /* Fixa o que já foi produzido antes de mudar o ritmo (melhoria, obra concluída ou impulso). */
+  function acumular(ate = Date.now()) {
+    const d = desdeMarca(ate);
     v().guardado += d.folhas;
     v().guardadoMs += d.tempo;
-    v().coletadoEm = agora;
+    v().coletadoEm = ate;
+  }
+  function iniciarObra(id, para, custo, espera) {
+    const agora = Date.now();
+    acumular(agora);
+    v().folhas -= custo;
+    v().obras[id] = { ate: agora + espera, para };
     v().mexido = agora;
+  }
+  /* Aplica as obras encerradas, contando a produção no ritmo antigo até o instante do término. */
+  function concluir(agora = Date.now()) {
+    return Object.entries(v().obras).filter(([, o]) => o.ate <= agora).sort(([, a], [, b]) => a.ate - b.ate).map(([id, o]) => {
+      acumular(Math.max(o.ate, v().coletadoEm));
+      delete v().obras[id];
+      if (id === 'armazem') {
+        v().armazem = Math.max(v().armazem, Math.min(MAX_ARMAZEM, o.para));
+        return { nome: 'Armazém', nivel: v().armazem };
+      }
+      v().predios[id] = Math.max(Number(v().predios[id]) || 0, o.para);
+      return { nome: predio(id) ? predio(id).nome : '', nivel: nivel(id) };
+    });
+  }
+  function acelerar(ms, agora) {
+    const andando = Object.values(v().obras).filter((o) => o.ate > agora);
+    andando.forEach((o) => { o.ate = Math.max(agora, o.ate - ms); });
+    return andando.length;
   }
 
   function formatar(n) {
@@ -77,6 +106,7 @@
   vila.armazemCheio = () => ocupacao() >= 0.9;
   vila.alerta = () => vila.temPremio() || vila.armazemCheio();
   vila.construidas = () => PREDIOS.filter((p) => nivel(p.id) > 0).map((p) => p.id);
+  vila.concluir = concluir;
 
   /* Entrega folhas equivalentes a alguns minutos de produção. */
   vila.bonus = function (minutos) {
@@ -86,20 +116,27 @@
     return folhas;
   };
 
-  /* Chamado ao concluir uma lição: folhas e adubo na hora, e produção em dobro por 30 minutos. */
+  /* Chamado ao concluir uma lição: folhas e adubo na hora, obras adiantadas e produção em dobro por 30 minutos. */
   vila.aoEstudar = function () {
-    acumular();
-    const agora = Date.now();
+    const agora = Date.now(), F = window.Fazenda;
+    F.criar(BL.estado, agora);
+    const obras = F.acelerar(BL.estado, F.ACELERA_POR_LICAO, agora) + acelerar(F.ACELERA_POR_LICAO, agora);
+    concluir(agora);
+    F.concluirObras(BL.estado, agora);
+    acumular(agora);
+    v().mexido = agora;
     v().impulsoAte = Math.min(agora + MAX_IMPULSO, Math.max(agora, v().impulsoAte) + 30 * MINUTO);
     const folhas = vila.bonus(15);
     window.Fazenda.criar(BL.estado, agora);
     const adubo = window.Fazenda.darAdubo(BL.estado, window.Fazenda.ADUBO_POR_LICAO, agora);
     const folego = window.Batalha.darFolego(BL.estado, agora);
-    return { folhas, adubo, folego, impulso: duracao(v().impulsoAte - agora) };
+    return { folhas, adubo, folego, obras, impulso: duracao(v().impulsoAte - agora) };
   };
 
   function colher() {
+    concluir();
     acumular();
+    v().mexido = Date.now();
     const ganho = Math.floor(v().guardado);
     v().folhas += ganho;
     v().guardado = 0;
@@ -130,19 +167,22 @@
     const botao = (acao, id, custo, rotulo) => '<button type="button" class="botao pequeno" data-vila="' + acao + '" data-id="' + id + '" data-custo="' + custo + '"' +
       (v().folhas < custo ? ' disabled' : '') + '>' + rotulo + '<br>🍃 ' + formatar(custo) + '</button>';
 
+    const emObra = (obra) => '<span class="em-obra">🔨 <b data-obra="' + Number(obra.ate) + '">' + duracao(Math.max(0, obra.ate - Date.now())) + '</b></span>';
+
     const construcoes = PREDIOS.map((p) => {
       const n = nivel(p.id);
       if (!n && palavras < p.palavras) {
         return '<div class="item bloqueada"><span class="icone">🔒</span><div><strong>' + p.nome + '</strong><small>Estude ' + p.palavras +
           ' palavras para liberar (' + palavras + ' de ' + p.palavras + ').</small></div></div>';
       }
-      const ganho = (producaoDe(p, n + 1) - producaoDe(p, n)) * (1 + bonusOfensiva());
+      const ganho = (producaoDe(p, n + 1) - producaoDe(p, n)) * (1 + bonusOfensiva()), obra = obraDe(p.id);
+      const acao = obra ? emObra(obra) : botao('construir', p.id, custoDe(p), n ? 'Melhorar' : 'Construir');
       return '<div class="item"><span class="icone">' + BL.sprites.retrato(p.id) + '</span><div><strong>' + p.nome + (n ? ' · nível ' + n : '') + '</strong><small>' +
         (n ? formatar(producaoDe(p, n) * (1 + bonusOfensiva())) + ' por hora · ' : '') + '+' + formatar(ganho) + ' com a melhoria' +
-        (n && (n + 1) % 10 === 0 ? ' (produção em dobro!)' : '') + '</small></div>' + botao('construir', p.id, custoDe(p), n ? 'Melhorar' : 'Construir') + '</div>';
+        (n && (n + 1) % 10 === 0 ? ' (produção em dobro!)' : '') + (obra ? '' : ' · obra de ' + duracao(tempoDeObra(Number(v().predios[p.id]) || 0))) + '</small></div>' + acao + '</div>';
     }).join('');
 
-    return '<p class="sub">A vila produz folhas mesmo com o site fechado. Cada lição concluída entrega folhas na hora e dobra a produção por 30 minutos.</p>' +
+    return '<p class="sub">A vila produz folhas mesmo com o site fechado. Cada lição concluída entrega folhas na hora, adianta as obras em 30 minutos e dobra a produção por 30 minutos.</p>' +
       '<div class="cartao painel-vila"><div class="saldo"><span>Suas folhas</span><strong data-vivo="folhas">🍃 ' + formatar(v().folhas) + '</strong>' +
       '<small>' + formatar(porHora()) + ' por hora' + (e.ofensiva.dias ? ' · ofensiva +' + Math.round(100 * bonusOfensiva()) + '%' : '') + '</small></div>' +
       '<button type="button" class="capi-colheita" data-vila="tocar" aria-label="Tocar na Capi para ganhar folhas">' + BL.mascote('feliz', 120) + '</button>' +
@@ -152,7 +192,7 @@
       '<button type="button" class="botao largo" data-vila="colher" data-vivo="colher"></button></div>' +
       '<h2>Construções</h2><div class="cartao">' + construcoes +
       '<div class="item"><span class="icone">📦</span><div><strong>Armazém · ' + (capacidadeMs() / HORA) + ' horas</strong><small>Guarda a produção enquanto você está fora.</small></div>' +
-      (v().armazem < MAX_ARMAZEM ? botao('armazem', 'armazem', custoArmazem(), '+2 horas') : '<span class="premio">Máximo</span>') + '</div></div>';
+      (obraDe('armazem') ? emObra(obraDe('armazem')) : v().armazem < MAX_ARMAZEM ? botao('armazem', 'armazem', custoArmazem(), '+2 horas') : '<span class="premio">Máximo</span>') + '</div></div>';
   };
 
   vila.premios = function () {
@@ -226,17 +266,14 @@
       BL.aviso('Colheita: +' + formatar(ganho) + ' folhas.');
     } else if (acao === 'construir') {
       const p = predio(id), custo = p && custoDe(p);
-      if (!p || v().folhas < custo || (!nivel(id) && palavrasEstudadas() < p.palavras)) return;
-      acumular();
-      v().folhas -= custo;
-      v().predios[id] = (Number(v().predios[id]) || 0) + 1;
+      if (!p || obraDe(id) || v().folhas < custo || (!nivel(id) && palavrasEstudadas() < p.palavras)) return;
+      const comprados = Number(v().predios[id]) || 0;
+      iniciarObra(id, comprados + 1, custo, tempoDeObra(comprados));
       BL.som('certo');
     } else if (acao === 'armazem') {
       const custo = custoArmazem();
-      if (v().armazem >= MAX_ARMAZEM || v().folhas < custo) return;
-      acumular();
-      v().folhas -= custo;
-      v().armazem++;
+      if (v().armazem >= MAX_ARMAZEM || obraDe('armazem') || v().folhas < custo) return;
+      iniciarObra('armazem', v().armazem + 1, custo, tempoDeObra(v().armazem + 2));
       BL.som('certo');
     } else if (acao === 'marco') {
       const marco = marcosProntos().find(([n]) => String(n) === id);

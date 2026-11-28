@@ -430,7 +430,7 @@ button, a, label { touch-action: manipulation; }
 .defesa { transform-origin: 0 11px; }
 .defesa.cao { animation: arfar 1.3s ease-in-out infinite; }
 /* Cão de guarda: de tempos em tempos abana a cauda (alterna as duas primeiras poses). */
-.pose-cao image { animation: abanar 2.6s step-end infinite; }
+[class*="pose-cao"] image { animation: abanar 2.6s step-end infinite; }
 @keyframes abanar {
   0%, 55%, 71%, 87% { transform: translateX(0); }
   63%, 79%, 95% { transform: translateX(calc(var(--l) * -1)); }
@@ -672,3 +672,45 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
 .bt-tropas { justify-content: center; }
 .bt-tropas .cartela img { display: block; width: 56px; height: 56px; object-fit: contain; }
 .bt-relato { list-style: none; padding: 0; margin: 0 0 .6rem; }
+
+/* ---------- Níveis, evolução e captura ---------- */
+.selo { pointer-events: none; }
+.selo circle { fill: #1cb0f6; stroke: #fff; stroke-width: 2; }
+.selo text { fill: #fff; font-size: 12px; font-weight: 900; text-anchor: middle; }
+.selo-obra { pointer-events: none; }
+.selo-obra text { font-size: 18px; text-anchor: middle; transform-box: fill-box; transform-origin: 20% 80%; animation: martelar .8s ease-in-out infinite; }
+@keyframes martelar { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-32deg); } 70% { transform: rotate(8deg); } }
+.ficha-nivel { display: flex; align-items: flex-start; gap: .9rem; }
+.ficha-nivel > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
+.ficha-nivel small { color: var(--texto-fraco); }
+.ficha-imagem { flex: none; width: 84px; display: grid; place-items: center; }
+.ficha-imagem .ico { width: 72px; height: 72px; }
+.ficha-imagem .personagem { width: 84px; height: 84px; transform-origin: 50% 100%; animation: arfar 2.2s ease-in-out infinite; }
+.ficha-nivel.ausente .personagem { filter: brightness(0); opacity: .3; animation: none; }
+.atributos { list-style: none; margin: 0; padding: 0; font-size: .86rem; }
+.atributos span { color: var(--verde-texto); font-weight: 900; }
+.em-obra { margin: 0; font-weight: 900; text-align: left; }
+.em-obra small { display: block; font-weight: 400; }
+.item .em-obra { flex: none; white-space: nowrap; }
+.paleta .ficha-nivel { margin-bottom: .6rem; }
+.captura { display: flex; flex-direction: column; gap: .7rem; text-align: center; }
+.chances { display: flex; align-items: center; justify-content: center; gap: .4rem; font-weight: 900; }
+.chances i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--borda); }
+.chances i.cheia { border-color: #333; background: linear-gradient(#ff4b4b 0 42%, #333 42% 58%, #fff 58%); }
+.selvagem { display: flex; flex-direction: column; align-items: center; }
+.selvagem .personagem { width: 150px; height: 130px; }
+.selvagem p { margin: .3rem 0 0; }
+.selvagem small { display: block; color: var(--texto-fraco); }
+.moita { font-size: 3.4rem; display: inline-block; transform-origin: 50% 100%; animation: brisa 1.8s ease-in-out infinite; }
+.premio-bicho .personagem { width: 150px; height: 140px; }
+.personagem.surge { transform-origin: 50% 100%; animation: surgir .6s ease-out both; }
+.personagem.tonto { transform-origin: 50% 100%; animation: tontear 1.1s ease-in-out infinite; }
+@keyframes surgir { 0% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.12, .92); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes tontear { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
+.bt-lugar { transition: transform .1s linear; }
+.bt-animais .bt-lugar .bt-vida .avanco { fill: #ff4b4b; }
+/* Brilho da faixa de nível, usado enquanto a aparência própria não existe. */
+.brilho-1 { filter: drop-shadow(0 0 3px #29c3ff) drop-shadow(0 0 1px #29c3ff); }
+.brilho-2 { filter: drop-shadow(0 0 4px #b052ff) drop-shadow(0 0 1px #b052ff); }
+.brilho-3 { filter: drop-shadow(0 0 5px #ffc400) drop-shadow(0 0 2px #ffc400); }
+.abas-fazenda button, .ferramentas button { overflow: hidden; }

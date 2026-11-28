@@ -58,9 +58,31 @@
     return antes + figura(id, escala, 0, chao, BALANCAM.includes(id) ? 'balanca' : '') + depois;
   }
 
-  function defesa(id) {
-    if (id === 'cao') return BL.pose('cao', 52, 11);
-    return figura(id, DEFESAS[id], 0, 13);
+  function defesa(id, nivel = 1) {
+    if (id !== 'cao') return figura(id, DEFESAS[id], 0, 13);
+    const a = aparenciaDe(id, nivel);
+    return '<g class="' + a.classe + '">' + BL.pose(a.id, 52, 11) + '</g>';
+  }
+
+  /* ---------- Animais de batalha: a aparência muda nos níveis 5, 10 e 15 ---------- */
+  const POSES = window.POSES || {};
+  /* Usa o desenho próprio da faixa de nível. Enquanto ele não existe, vale o anterior com um brilho na cor da faixa. */
+  function aparenciaDe(tipo, nivel) {
+    const faixa = window.Fazenda.aparencia(nivel);
+    for (let k = faixa; k > 0; k--) {
+      const id = tipo + '-' + k;
+      if (ANIMACOES[id] || POSES[id]) return { id, faixa, classe: k === faixa ? '' : 'brilho-' + faixa };
+    }
+    return { id: tipo, faixa, classe: faixa ? 'brilho-' + faixa : '' };
+  }
+  /* Imagem do personagem para as listas: o primeiro quadro parado da aparência atual. */
+  function personagem(tipo, nivel = 1, classe = '') {
+    const a = aparenciaDe(tipo, nivel), folhaDele = ANIMACOES[a.id], pose = POSES[a.id];
+    const d = folhaDele || pose;
+    if (!d) return icone(tipo, 'retrato ' + classe);
+    const x = folhaDele ? -folhaDele.andar * d.l : 0, largura = d.l * (folhaDele ? folhaDele.andar + folhaDele.golpe : pose.n);
+    return '<svg class="personagem ' + a.classe + ' ' + classe + '" viewBox="0 0 ' + d.l + ' ' + d.a + '" overflow="hidden" aria-hidden="true"><image href="imagens/' + a.id +
+      (folhaDele ? '-anim' : '-poses') + '.webp" x="' + x + '" width="' + largura + '" height="' + d.a + '"/></svg>';
   }
 
   /* Colmeia com três abelhas em voo. */
@@ -80,5 +102,5 @@
   /* Imagem parada de um animal, enfeite ou defesa para as listas. */
   const retrato = (id) => icone(id === 'abelha' ? 'colmeia' : id, 'retrato');
 
-  BL.sprites = { figura, medida, icone, folha, quadro, fumaca, enfeite, defesa, animal, colmeia, cultura, retrato };
+  BL.sprites = { figura, medida, icone, folha, quadro, fumaca, enfeite, defesa, animal, colmeia, cultura, retrato, aparenciaDe, personagem };
 })();

@@ -113,4 +113,55 @@ assert.strictEqual(F.premioDoPedido(p, p.fazenda.pedidos[0], '2026-01-01').moeda
 Object.entries(F.CULTURAS).forEach(([id, c]) => assert(F.PRODUTOS[id].venda > c.custo + 0, id));
 Object.values(F.ANIMAIS).forEach((a) => assert(F.PRODUTOS[a.produto].venda > F.PRODUTOS[a.come].venda * a.quantidade, a.nome));
 
+/* Evoluções: custo, espera, conclusão e efeitos */
+const n = novoEstado(100000);
+F.criar(n, agora);
+assert.deepStrictEqual(n.fazenda.bichos, { galo: { n: 1 } });
+assert.strictEqual(F.TEMPOS.length, F.MAX_NIVEL - 1);
+assert.strictEqual(F.TEMPOS[0], MIN);
+assert.strictEqual(F.TEMPOS[13], 8 * 60 * MIN);
+assert.deepStrictEqual([1, 4, 5, 9, 10, 14, 15].map(F.aparencia), [0, 0, 1, 1, 2, 2, 3]);
+assert(!F.evoluir(n, 'bicho', 'touro', agora).ok, 'Não capturado');
+assert(!F.evoluir(n, 'cultura', 'abobora', agora).ok, 'Plantação ainda não liberada');
+assert(!F.evoluir(n, 'item', '1,1', agora).ok, 'Lotes não evoluem; a plantação, sim');
+assert(F.evoluir(n, 'bicho', 'galo', agora).ok);
+assert(!F.evoluir(n, 'bicho', 'galo', agora).ok, 'Uma obra por vez');
+assert.strictEqual(n.vila.folhas, 100000 - 80);
+assert.strictEqual(F.concluirObras(n, agora + MIN - 1).length, 0);
+assert.deepStrictEqual(F.concluirObras(n, agora + MIN), [{ tipo: 'bicho', id: 'galo', nivel: 2, nome: 'Galo' }]);
+let t = agora;
+for (let i = 2; i < F.MAX_NIVEL; i++) {
+  assert(F.evoluir(n, 'item', '0,0', t).ok === true || i > 2);
+  assert(F.evoluir(n, 'bicho', 'galo', t).ok, 'Nível ' + i);
+  t += 24 * 60 * MIN;
+  F.concluirObras(n, t);
+}
+assert.strictEqual(n.fazenda.bichos.galo.n, 15);
+assert(!F.evoluir(n, 'bicho', 'galo', t).ok, 'Nível máximo');
+assert.strictEqual(F.fator(15), 2.4000000000000004);
+/* Lição concluída: a obra adianta 30 minutos */
+n.fazenda.lotes['0,0'].n = 9;
+delete n.fazenda.lotes['0,0'].o;
+assert(F.evoluir(n, 'item', '0,0', t).ok);
+const termino = n.fazenda.lotes['0,0'].o;
+assert.strictEqual(F.acelerar(n, F.ACELERA_POR_LICAO, t), 1);
+assert.strictEqual(n.fazenda.lotes['0,0'].o, termino - 30 * MIN);
+F.acelerar(n, 1000 * MIN, t);
+assert.strictEqual(F.concluirObras(n, t)[0].nivel, 10);
+assert(F.valorDeVenda(n.fazenda.lotes['0,0']) > 50, 'A venda devolve parte das evoluções');
+/* Plantação evoluída cresce mais depressa e vale mais */
+assert(F.evoluir(n, 'cultura', 'cenoura', t).ok);
+F.concluirObras(n, t + MIN);
+assert.strictEqual(F.tempoDaCultura(n, 'cenoura'), Math.round(MIN * 0.97));
+assert.strictEqual(F.vendaDe(n, 'cenoura'), 11);
+assert(F.plantar(n, '2,2', 'cenoura', t).ok);
+assert.strictEqual(n.fazenda.lotes['2,2'].d, Math.round(MIN * 0.97));
+/* Animal evoluído produz mais depressa */
+assert.strictEqual(F.tempoDoAnimal({ t: 'animal', a: 'galinha', n: 11 }), 3 * MIN);
+/* Fazendas anteriores à captura conservam os animais que já usavam */
+const antiga = novoEstado();
+Object.assign(antiga.fazenda, { criada: true, xp: 70, lotes: { '0,0': { t: 'defesa', e: 'cao' } } });
+F.criar(antiga, agora);
+assert.deepStrictEqual(Object.keys(antiga.fazenda.bichos), ['galo', 'cabra', 'falcao', 'cao']);
+
 console.log('Fazenda: tudo certo.');

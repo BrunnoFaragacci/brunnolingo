@@ -14,7 +14,9 @@ Site para aprender inglês com lições curtas, em português.
 - Vila da Capi, dentro da fazenda: modo de progresso passivo, em que as construções produzem folhas mesmo com o site fechado e cada lição concluída acelera a produção. Inclui presente diário e prêmios por níveis construídos.
 - Login com usuário e senha, com o progresso sincronizado entre aparelhos.
 - Personagem personalizável e loja de itens comprados com as moedas do jogo, com 19 conjuntos inspirados em personagens da cultura pop.
-- Batalhas entre fazendas: animais de ataque, defesas, quatro rivais controlados pelo jogo, ataques entre contas com saque de folhas, troféus, escudo de proteção e repetição dos ataques.
+- Níveis em tudo o que há na fazenda (animais, plantações, enfeites, defesas, construções da vila e animais de batalha), pagos com folhas e com tempo de obra de 1 minuto a 8 horas; cada lição concluída adianta as obras em 30 minutos.
+- Captura diária: três chances por dia de encontrar um animal sorteado, vencê-lo em uma batalha em tempo real e capturá-lo. Os animais de batalha vão do nível 1 ao 15, ficam mais fortes a cada nível e mudam de aparência nos níveis 5, 10 e 15; capturar um repetido sobe um nível.
+- Batalhas entre fazendas: animais capturados, defesas, quatro rivais controlados pelo jogo, ataques entre contas com saque de folhas, troféus, escudo de proteção e repetição dos ataques.
 - Corações, XP, ofensiva diária, missões, conquistas e ranking semanal simulado.
 - Revisão de erros e de palavras fracas.
 - Tema claro e escuro, instalação no celular e funcionamento sem internet.
@@ -43,6 +45,8 @@ Os sprites dos animais de ataque ficam em `imagens/` e foram gerados com o Gemin
 Os animais de ataque, os animais da fazenda e a Capi fazendeira têm animação quadro a quadro, feita a partir de vídeos do Gemini com fundo magenta: coloque os vídeos em `imagens/originais/`, ajuste os trechos em `ferramentas/quadros.py` e execute-o. Ele grava `imagens/<nome>-anim.webp` e `js/animacoes.js`. A página `animacoes.html` mostra os movimentos ampliados.
 
 As plantações, os enfeites, as defesas, as construções da vila e os ícones dos produtos vêm de folhas em grade sobre fundo magenta: salve as imagens em `imagens/originais/` e execute `python ferramentas/figuras.py`, que grava `imagens/fazenda/` e `js/figuras.js`. Inclua as figuras novas na lista de `sw.js`. Os desenhos são montados em `js/sprites.js`, e os movimentos dos animais e da Capi ficam em `js/fazenda-vida.js`.
+
+As aparências dos níveis 5, 10 e 15 usam o nome do animal seguido de 1, 2 ou 3 (por exemplo, `galo-1` em `ferramentas/quadros.py` ou `cao-1` em `ferramentas/poses.py`). O site passa a usá-las assim que constam em `js/animacoes.js` ou `js/poses.js`; enquanto não existem, o animal ganha um brilho na cor da faixa de nível.
 
 O cão de guarda usa uma folha de 4 poses (parado, abanando a cauda, preparando o bote e mordendo), gerada em uma única imagem em grade 2 x 2 com fundo magenta. Salve a imagem em `imagens/originais/` e execute `python ferramentas/poses.py`, que grava `imagens/<nome>-poses.webp` e `js/poses.js`.
 

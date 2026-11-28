@@ -54,10 +54,31 @@
     casa: { icone: '🏡', nome: 'Casa de campo', palavra: 'cottage', custo: 2000 }
   };
 
+  /* ---------- Níveis: tudo o que há na fazenda evolui até o 15 ---------- */
+  const MAX_NIVEL = 15;
+  /* Duração da obra que leva do nível n ao seguinte (posição n − 1). */
+  const TEMPOS = [1, 2, 5, 10, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480].map((m) => m * MIN);
+  const ACELERA_POR_LICAO = 30 * MIN;
+  /* Animais de batalha: conseguidos somente por captura (ver js/batalha-regras.js). "base": custo da primeira evolução. */
+  const PERSONAGENS = {
+    galo: { nome: 'Galo', palavra: 'rooster', base: 80 },
+    cabra: { nome: 'Cabra', palavra: 'goat', base: 120 },
+    falcao: { nome: 'Falcão', palavra: 'hawk', base: 160 },
+    touro: { nome: 'Touro', palavra: 'bull', base: 240 },
+    cao: { nome: 'Cão de guarda', palavra: 'guard dog', base: 120 }
+  };
+  const nivelDoItem = (x) => Math.max(1, Math.min(MAX_NIVEL, Math.floor(Number(x && x.n)) || 1));
+  /* Cada nível acrescenta 10% de resistência e de força. */
+  const fator = (n) => 1 + 0.1 * (n - 1);
+  /* Aparência 0 até o nível 4; muda nos níveis 5, 10 e 15. */
+  const aparencia = (n) => Math.floor(n / 5);
+  const custoDoNivel = (base, n) => Math.round(base * Math.pow(1.35, n - 1) / 10) * 10;
+  const temBicho = (estado, id) => !!(estado.fazenda.bichos && Object.prototype.hasOwnProperty.call(estado.fazenda.bichos, id));
+
   /* Protegem a fazenda nas batalhas. "limite": quantidade permitida em cada nível. */
   const DEFESAS = {
     cerca: { icone: '🚧', nome: 'Cerca', palavra: 'fence', nivel: 1, custo: 30, vida: 420, muro: true, limite: (n) => 4 + 2 * n, dica: 'barra os animais' },
-    cao: { icone: '🐕', nome: 'Cão de guarda', palavra: 'guard dog', nivel: 1, custo: 120, vida: 380, dano: 20, ritmo: 0.8, alcance: 1.8, limite: (n) => 1 + Math.floor(n / 3), dica: 'morde quem se aproxima' },
+    cao: { icone: '🐕', nome: 'Cão de guarda', palavra: 'guard dog', nivel: 1, custo: 0, bicho: true, vida: 380, dano: 20, ritmo: 0.8, alcance: 1.8, limite: (n) => 1 + Math.floor(n / 3), dica: 'morde quem se aproxima' },
     torre: { icone: '🗼', nome: 'Torre de vigia', palavra: 'watchtower', nivel: 3, custo: 700, vida: 500, dano: 26, ritmo: 0.9, alcance: 2.8, antiaerea: true, limite: (n) => Math.floor((n - 1) / 2), dica: 'alcança o falcão' },
     canhao: { icone: '💣', nome: 'Canhão de abóboras', palavra: 'cannon', nivel: 5, custo: 2200, vida: 600, dano: 50, ritmo: 1.8, alcance: 3.2, area: 0.9, limite: (n) => Math.floor((n - 3) / 2), dica: 'atinge vários de uma vez' }
   };
@@ -87,8 +108,19 @@
   }
 
   /* ---------- Criação ---------- */
+  /* Todos começam com o galo. Fazendas anteriores à captura mantêm os animais que já podiam usar. */
+  function iniciais(f) {
+    const bichos = { galo: { n: 1 } };
+    if (!f.criada) return bichos;
+    const n = nivelDe(f.xp);
+    [['cabra', 2], ['falcao', 3], ['touro', 4]].forEach(([id, minimo]) => { if (n >= minimo) bichos[id] = { n: 1 }; });
+    if (Object.values(f.lotes || {}).some((i) => i.t === 'defesa' && i.e === 'cao')) bichos.cao = { n: 1 };
+    return bichos;
+  }
+
   function criar(estado, agora) {
     const f = estado.fazenda;
+    if (!f.bichos || !Object.keys(f.bichos).length) f.bichos = iniciais(f);
     if (f.criada) return f;
     f.criada = true;
     const solo = (c, idade) => ({ t: 'solo', c: c || '', p: c ? agora - idade : 0, d: c ? CULTURAS[c].tempo : 0, a: false });
@@ -116,11 +148,15 @@
       const resta = item.p + item.d - agora;
       return resta <= 0 ? { tipo: 'maduro', resta: 0, parte: 1 } : { tipo: 'crescendo', resta, parte: Math.max(0, 1 - resta / item.d) };
     }
-    const animal = ANIMAIS[item.a];
     if (!item.f) return { tipo: 'faminto' };
-    const resta = item.f + animal.tempo - agora;
-    return resta <= 0 ? { tipo: 'pronto', resta: 0, parte: 1 } : { tipo: 'produzindo', resta, parte: Math.max(0, 1 - resta / animal.tempo) };
+    const total = tempoDoAnimal(item), resta = item.f + total - agora;
+    return resta <= 0 ? { tipo: 'pronto', resta: 0, parte: 1 } : { tipo: 'produzindo', resta, parte: Math.max(0, 1 - resta / total) };
   }
+  /* O nível reduz o tempo de produção dos animais e o de crescimento das plantações, que também passam a valer mais. */
+  const tempoDoAnimal = (item, n = nivelDoItem(item)) => Math.round(ANIMAIS[item.a].tempo * (1 - 0.04 * (n - 1)));
+  const nivelDaCultura = (estado, id) => nivelDoItem((estado.fazenda.culturas || {})[id]);
+  const tempoDaCultura = (estado, id, n = nivelDaCultura(estado, id)) => Math.round(CULTURAS[id].tempo * (1 - 0.03 * (n - 1)));
+  const vendaDe = (estado, id, n) => (CULTURAS[id] ? Math.round(PRODUTOS[id].venda * (1 + 0.08 * ((n || nivelDaCultura(estado, id)) - 1))) : PRODUTOS[id].venda);
   const prontos = (estado, agora) => Object.entries(estado.fazenda.lotes || {})
     .filter(([k, item]) => dentro(estado, k) && ['maduro', 'pronto'].includes(situacao(item, agora).tipo)).length;
 
@@ -158,7 +194,7 @@
     const custo = c.custo + (item ? 0 : CUSTO_LOTE);
     if (estado.vila.folhas < custo) return falha('Folhas insuficientes.');
     estado.vila.folhas -= custo;
-    f.lotes[chave] = { t: 'solo', c: cultura, p: agora, d: c.tempo, a: false };
+    f.lotes[chave] = { t: 'solo', c: cultura, p: agora, d: tempoDaCultura(estado, cultura), a: false };
     marcar(estado, agora);
     return { ok: true, acao: 'plantar', custo, produto: cultura };
   }
@@ -224,6 +260,7 @@
     const f = estado.fazenda, modelo = catalogo(tipo, id);
     if (!modelo || !dentro(estado, chave) || f.lotes[chave]) return falha('');
     if (modelo.nivel && nivel(estado) < modelo.nivel) return falha('Disponível no nível ' + modelo.nivel + ' da fazenda.');
+    if (modelo.bicho && !temBicho(estado, id)) return falha('Capture o ' + modelo.nome.toLowerCase() + ' para colocá-lo na fazenda.');
     if (tipo === 'defesa' && quantasDefesas(estado, id) >= limiteDeDefesa(id, nivel(estado))) return falha('Limite atingido neste nível: ' + limiteDeDefesa(id, nivel(estado)) + '.');
     if (estado.vila.folhas < modelo.custo) return falha('Folhas insuficientes.');
     estado.vila.folhas -= modelo.custo;
@@ -241,8 +278,17 @@
     return { ok: true, acao: 'mover' };
   }
 
-  /* Animais, enfeites e defesas devolvem metade do preço; lotes não devolvem nada. */
-  const valorDeVenda = (item) => (!item || item.t === 'solo' ? 0 : Math.floor(catalogo(item.t, item.a && item.t === 'animal' ? item.a : item.e).custo / 2));
+  const modeloDoItem = (item) => catalogo(item.t, item.t === 'animal' ? item.a : item.e);
+  const baseDoItem = (modelo) => Math.max(30, Math.round(modelo.custo * 0.6));
+  /* Animais, enfeites e defesas devolvem metade do que custaram, incluídas as evoluções; lotes não devolvem nada.
+     O cão de guarda volta para a coleção. */
+  function valorDeVenda(item) {
+    if (!item || item.t === 'solo' || modeloDoItem(item).bicho) return 0;
+    const modelo = modeloDoItem(item), pagos = nivelDoItem(item) - (item.o ? 0 : 1);
+    let total = modelo.custo;
+    for (let n = 1; n <= pagos; n++) total += custoDoNivel(baseDoItem(modelo), n);
+    return Math.floor(total / 2);
+  }
   function remover(estado, chave, agora) {
     const item = estado.fazenda.lotes[chave];
     if (!dentro(estado, chave) || !item) return falha('');
@@ -258,7 +304,7 @@
     const n = p ? Math.min(quantidade, f.celeiro[produto] || 0) : 0;
     if (n < 1) return falha('');
     f.celeiro[produto] -= n;
-    const folhas = n * p.venda;
+    const folhas = n * vendaDe(estado, produto);
     estado.vila.folhas += folhas;
     marcar(estado, agora);
     return { ok: true, acao: 'vender', folhas };
@@ -280,6 +326,67 @@
     estado.fazenda.adubo = Math.min(MAX_ADUBO, antes + n);
     marcar(estado, agora);
     return estado.fazenda.adubo - antes;
+  }
+
+  /* ---------- Evoluções ---------- */
+  /* tipo: "item" (id é o lote), "cultura" ou "bicho". */
+  function melhoravel(estado, tipo, id) {
+    const f = estado.fazenda;
+    const proprio = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    if (tipo === 'bicho') return proprio(PERSONAGENS, id) && temBicho(estado, id) ? { dados: f.bichos[id], base: PERSONAGENS[id].base, nome: PERSONAGENS[id].nome } : null;
+    if (tipo === 'cultura') {
+      if (!proprio(CULTURAS, id) || nivel(estado) < CULTURAS[id].nivel) return null;
+      return { dados: (f.culturas || {})[id] || { n: 1 }, base: CULTURAS[id].custo * 5, nome: PRODUTOS[id].nome };
+    }
+    const item = tipo === 'item' && dentro(estado, id) ? f.lotes[id] : null;
+    if (!item || item.t === 'solo' || modeloDoItem(item).bicho) return null;
+    return { dados: item, base: baseDoItem(modeloDoItem(item)), nome: modeloDoItem(item).nome };
+  }
+
+  /* Situação da evolução: nível, término da obra em andamento, custo e duração da próxima. */
+  function evolucao(estado, tipo, id) {
+    const m = melhoravel(estado, tipo, id);
+    if (!m) return null;
+    const n = nivelDoItem(m.dados), maximo = n >= MAX_NIVEL;
+    return { nome: m.nome, nivel: n, maximo, obra: Number(m.dados.o) || 0, custo: maximo ? 0 : custoDoNivel(m.base, n), tempo: maximo ? 0 : TEMPOS[n - 1] };
+  }
+
+  function evoluir(estado, tipo, id, agora) {
+    const f = estado.fazenda, m = melhoravel(estado, tipo, id), s = evolucao(estado, tipo, id);
+    if (!m) return falha('');
+    if (s.maximo) return falha('Nível máximo atingido.');
+    if (s.obra) return falha('A obra já está em andamento.');
+    if (estado.vila.folhas < s.custo) return falha('Folhas insuficientes.');
+    estado.vila.folhas -= s.custo;
+    if (tipo === 'cultura') { f.culturas = f.culturas || {}; f.culturas[id] = m.dados; }
+    m.dados.n = s.nivel;
+    m.dados.o = agora + s.tempo;
+    marcar(estado, agora);
+    return { ok: true, acao: 'evoluir', custo: s.custo, tempo: s.tempo, nome: s.nome };
+  }
+
+  function obras(estado) {
+    const f = estado.fazenda, lista = [];
+    [['item', f.lotes], ['cultura', f.culturas], ['bicho', f.bichos]].forEach(([tipo, grupo]) => {
+      Object.entries(grupo || {}).forEach(([id, dados]) => { if (dados && dados.o) lista.push({ tipo, id, dados }); });
+    });
+    return lista;
+  }
+  /* Aplica as obras encerradas. Não marca a alteração: o resultado é o mesmo em qualquer aparelho. */
+  function concluirObras(estado, agora) {
+    return obras(estado).filter((o) => o.dados.o <= agora).map(({ tipo, id, dados }) => {
+      dados.n = Math.min(MAX_NIVEL, nivelDoItem(dados) + 1);
+      delete dados.o;
+      const m = tipo === 'item' ? modeloDoItem(dados) : tipo === 'bicho' ? PERSONAGENS[id] : PRODUTOS[id];
+      return { tipo, id, nivel: dados.n, nome: m ? m.nome : '' };
+    });
+  }
+  /* Adianta as obras em andamento; devolve quantas foram adiantadas. */
+  function acelerar(estado, ms, agora) {
+    const andando = obras(estado).filter((o) => o.dados.o > agora);
+    andando.forEach((o) => { o.dados.o = Math.max(agora, o.dados.o - ms); });
+    if (andando.length) marcar(estado, agora);
+    return andando.length;
   }
 
   /* ---------- Pedidos dos vizinhos, em inglês ---------- */
@@ -335,7 +442,7 @@
   }
 
   function premioDoPedido(estado, pedido, hoje) {
-    const valor = Object.entries(pedido.itens).reduce((t, [id, n]) => t + PRODUTOS[id].venda * n, 0);
+    const valor = Object.entries(pedido.itens).reduce((t, [id, n]) => t + vendaDe(estado, id) * n, 0);
     const folhas = Math.round(valor * 1.5);
     const feitas = estado.fazenda.entregas.data === hoje ? estado.fazenda.entregas.n : 0;
     return { folhas, moedas: feitas < ENTREGAS_COM_MOEDAS ? Math.max(3, Math.min(15, Math.round(folhas / 60))) : 0, xp: Math.max(5, Math.round(folhas / 12)) };
@@ -366,6 +473,8 @@
 
   const Fazenda = {
     PRODUTOS, CULTURAS, ANIMAIS, ENFEITES, DEFESAS, AREAS, CUSTO_LOTE, MAX_ADUBO, ADUBO_POR_LICAO, limiteDeDefesa, quantasDefesas,
+    MAX_NIVEL, TEMPOS, ACELERA_POR_LICAO, PERSONAGENS, nivelDoItem, fator, aparencia, custoDoNivel, temBicho,
+    tempoDoAnimal, nivelDaCultura, tempoDaCultura, vendaDe, evolucao, evoluir, concluirObras, acelerar,
     xpDoNivel, nivelDe, nivel, area, dentro, situacao, acaoDe, prontos, valorDeVenda,
     criar, plantar, colher, regar, adubar, alimentar, cuidar, construir, mover, remover, vender, expandir, darAdubo,
     atualizarPedidos, textoDoPedido, premioDoPedido, podeEntregar, entregar, dispensar

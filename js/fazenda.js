@@ -8,12 +8,14 @@
   const esc = BL.escapar;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const FERRAMENTAS = [['cuidar', '🖐️', 'Cuidar'], ['plantar', '🌱', 'Plantar'], ['adubar', '🧪', 'Adubar'], ['construir', '🏗️', 'Construir'], ['mover', '↔️', 'Mover']];
-  const PAINEIS = [['pedidos', '📜', 'Pedidos'], ['batalha', '⚔️', 'Batalha'], ['celeiro', '📦', 'Celeiro'], ['vila', '🏘️', 'Vila'], ['premios', '🎁', 'Prêmios']];
+  const FERRAMENTAS = [['cuidar', '🖐️', 'Cuidar'], ['plantar', '🌱', 'Plantar'], ['adubar', '🧪', 'Adubar'], ['construir', '🏗️', 'Construir'], ['evoluir', '⬆️', 'Evoluir'], ['mover', '↔️', 'Mover']];
+  const PAINEIS = [['pedidos', '📜', 'Pedidos'], ['animais', '🐾', 'Animais'], ['batalha', '⚔️', 'Batalha'], ['celeiro', '📦', 'Celeiro'], ['vila', '🏘️', 'Vila'], ['premios', '🎁', 'Prêmios']];
 
   /* Escolhas da tela; não fazem parte do progresso salvo. */
   let ferramenta = 'cuidar', semente = 'cenoura', obra = { tipo: 'solo', id: '' };
   let selecionado = '', foco = '', painel = 'pedidos';
+  /* O que está aberto na ferramenta Evoluir: ['item' | 'cultura' | 'bicho', id]. */
+  let emFoco = null;
   const traduzidos = new Set();
   let gesto = null;
   let ondeCapi = '';
@@ -25,7 +27,36 @@
   function preparar() {
     const agora = Date.now();
     F.criar(BL.estado, agora);
-    if (F.atualizarPedidos(BL.estado, agora)) BL.salvar();
+    const mudou = F.atualizarPedidos(BL.estado, agora);
+    if (concluir(agora, true) || mudou) BL.salvar();
+  }
+
+  /* Aplica as obras encerradas e avisa. Devolve se houve alguma. */
+  function concluir(agora, semRedesenhar) {
+    F.criar(BL.estado, agora);
+    const daFazenda = F.concluirObras(BL.estado, agora);
+    const prontas = daFazenda.concat(BL.vila.concluir(agora));
+    if (!prontas.length) return false;
+    BL.salvar();
+    BL.aviso('🔨 ' + (prontas.length === 1 ? prontas[0].nome + ' agora está no nível ' + prontas[0].nivel + '.' : prontas.length + ' obras concluídas.'));
+    const nova = daFazenda.find((o) => o.tipo === 'bicho' && o.nivel % 5 === 0);
+    if (nova) novaAparencia(nova.id, nova.nivel);
+    if (!semRedesenhar && $('.fazenda')) {
+      refazer();
+      trocar('.painel-fazenda', conteudoDoPainel());
+      BL.vila.atualizar();
+    }
+    return true;
+  }
+
+  async function novaAparencia(id, nivel) {
+    while (document.querySelector('.veu, .entrada, .sessao, .batalha-tela')) await new Promise((r) => setTimeout(r, 500));
+    BL.som('vitoria');
+    BL.confete();
+    await BL.dialogo({
+      titulo: 'Nova aparência!', texto: F.PERSONAGENS[id].nome + ' chegou ao nível ' + nivel + ' e mudou de visual.',
+      conteudo: '<div class="premio-bicho">' + S.personagem(id, nivel, 'surge') + '</div>', botoes: [{ rotulo: 'Continuar', valor: true }]
+    });
   }
 
   function tempo(ms) {
@@ -53,7 +84,15 @@
   }
 
   const estagio = (s) => (s.tipo === 'crescendo' ? (s.parte < 0.35 ? 'muda' : 'broto') : s.tipo);
-  const assinatura = (item, s) => (item ? [item.t, item.c || item.a || item.e, estagio(s), item.a === true].join('|') : '');
+  /* O cão de guarda usa o nível da coleção; os demais itens, o próprio. */
+  const dadosDoNivel = (item) => (item.t === 'defesa' && item.e === 'cao' ? (faz().bichos || {}).cao : item);
+  const assinatura = (item, s) => (item ? [item.t, item.c || item.a || item.e, estagio(s), item.a === true, item.t === 'solo' ? '' : F.nivelDoItem(dadosDoNivel(item)), !!(dadosDoNivel(item) || {}).o].join('|') : '');
+  /* Marca do nível e, durante a obra, do martelo. */
+  function selo(item) {
+    const d = dadosDoNivel(item) || {}, n = F.nivelDoItem(d);
+    return (n > 1 ? '<g class="selo"><circle cx="-31" cy="7" r="10"/><text x="-31" y="11">' + n + '</text></g>' : '') +
+      (d.o ? '<g class="selo-obra"><text x="-27" y="-30">🔨</text></g>' : '');
+  }
   const barra = (parte) => '<rect class="trilho" x="-22" y="18" width="44" height="6" rx="3"/><rect class="avanco" x="-22" y="18" width="' + (44 * parte).toFixed(1) + '" height="6" rx="3"/>';
   const bolha = (id, classe) => '<g class="bolha ' + classe + '"><circle cx="25" cy="-44" r="15"/>' + S.figura('item-' + id, 23, 25, -34) + '</g>';
   const sombra = (rx, ry, y = 7) => '<ellipse class="sombra" cx="0" cy="' + y + '" rx="' + rx + '" ry="' + ry + '"/>';
@@ -62,8 +101,8 @@
 
   function desenhoDoItem(item, s) {
     if (!item) return '';
-    if (item.t === 'enfeite') return sombra(24, 8) + '<g class="enfeite ' + item.e + '">' + S.enfeite(item.e) + '</g>';
-    if (item.t === 'defesa') return sombra(22, 8) + '<g class="defesa ' + item.e + '">' + S.defesa(item.e) + '</g>';
+    if (item.t === 'enfeite') return sombra(24, 8) + '<g class="enfeite ' + item.e + '">' + S.enfeite(item.e) + '</g>' + selo(item);
+    if (item.t === 'defesa') return sombra(22, 8) + '<g class="defesa ' + item.e + '">' + S.defesa(item.e, F.nivelDoItem(dadosDoNivel(item))) + '</g>' + selo(item);
     if (item.t === 'animal') {
       const a = F.ANIMAIS[item.a];
       let extra = '';
@@ -73,7 +112,7 @@
       const corpo = item.a === 'abelha' ? sombra(20, 7) + '<g class="animal ' + s.tipo + '">' + S.colmeia() + '</g>'
         : '<g class="animal ' + s.tipo + '"><g class="ator" data-ator="' + item.a + '" data-situacao="' + s.tipo + '">' + sombra(17, 5, 6) +
           '<g class="ator-corpo">' + S.animal(item.a) + '</g></g></g>';
-      return '<polygon class="cercado" points="' + losango(0, 0, 44, 22) + '"/>' + corpo + extra;
+      return '<polygon class="cercado" points="' + losango(0, 0, 44, 22) + '"/>' + corpo + extra + selo(item);
     }
     let html = '<polygon class="terra' + (item.a ? ' regada' : '') + '" points="' + losango(0, 0, 44, 22) + '"/>' +
       '<path class="sulco" d="M-29,-7L7,11M-18,-13L18,5M-7,-18L29,-1"/>';
@@ -141,17 +180,21 @@
     const de = (id, modelo) => (semMarcacao ? modelo.icone : S.retrato(id));
     if (s.tipo === 'grama') return 'Terreno livre';
     if (s.tipo === 'vazio') return 'Lote vazio: pronto para plantar';
-    if (item.t === 'enfeite') { const e = F.ENFEITES[item.e]; return de(item.e, e) + ' ' + en(e.palavra) + ' (' + e.nome.toLowerCase() + ')'; }
-    if (item.t === 'defesa') { const d = F.DEFESAS[item.e]; return de(item.e, d) + ' ' + en(d.palavra) + ' (' + d.nome.toLowerCase() + ') · ' + d.dica; }
+    const nivelAtual = () => {
+      const d = dadosDoNivel(item) || {};
+      return ' · nível ' + F.nivelDoItem(d) + (d.o ? ' · em obra (' + tempo(d.o - agora) + ')' : '');
+    };
+    if (item.t === 'enfeite') { const e = F.ENFEITES[item.e]; return de(item.e, e) + ' ' + en(e.palavra) + ' (' + e.nome.toLowerCase() + ')' + nivelAtual(); }
+    if (item.t === 'defesa') { const d = F.DEFESAS[item.e]; return de(item.e, d) + ' ' + en(d.palavra) + ' (' + d.nome.toLowerCase() + ') · ' + d.dica + nivelAtual(); }
     if (item.t === 'solo') {
       const p = F.PRODUTOS[item.c];
-      return dos(item.c) + ' ' + en(p.palavra) + ' (' + p.nome.toLowerCase() + ') · ' +
+      return dos(item.c) + ' ' + en(p.palavra) + ' (' + p.nome.toLowerCase() + ') · nível ' + F.nivelDaCultura(BL.estado, item.c) + ' · ' +
         (s.tipo === 'maduro' ? 'hora de colher' : 'colheita em ' + tempo(s.resta) + (item.a ? ' · com água' : ''));
     }
     const a = F.ANIMAIS[item.a], p = F.PRODUTOS[a.produto];
     return de(item.a, a) + ' ' + en(a.palavra) + ' (' + a.nome.toLowerCase() + ') · ' +
       (s.tipo === 'faminto' ? 'precisa comer ' + a.quantidade + ' ' + dos(a.come)
-        : s.tipo === 'pronto' ? dos(a.produto) + ' ' + en(p.palavra) + ' para recolher' : dos(a.produto) + ' em ' + tempo(s.resta));
+        : s.tipo === 'pronto' ? dos(a.produto) + ' ' + en(p.palavra) + ' para recolher' : dos(a.produto) + ' em ' + tempo(s.resta)) + nivelAtual();
   }
 
   /* ---------- Cabeçalho, ferramentas e paleta ---------- */
@@ -180,7 +223,7 @@
     if (ferramenta === 'plantar') {
       return '<div class="cartelas">' + Object.entries(F.CULTURAS).map(([id, c]) => {
         const p = F.PRODUTOS[id];
-        return cartela('semente', id, produto(id), '<span lang="en">' + p.palavra + '</span>', c.custo + ' 🍃 · ' + tempo(c.tempo) + '<br>vende por ' + p.venda, id === semente, bloqueio(c));
+        return cartela('semente', id, produto(id), '<span lang="en">' + p.palavra + '</span>', c.custo + ' 🍃 · ' + tempo(F.tempoDaCultura(BL.estado, id)) + '<br>vende por ' + F.vendaDe(BL.estado, id), id === semente, bloqueio(c));
       }).join('') + '</div><p class="sub">Plantar na grama abre um novo lote (+' + F.CUSTO_LOTE + ' 🍃).</p>';
     }
     if (ferramenta === 'adubar') {
@@ -193,13 +236,20 @@
       const falta = proxima && (n < proxima.nivel ? 'nível ' + proxima.nivel : folhas() < proxima.custo ? 'faltam folhas' : '');
       return '<div class="cartelas">' + cartela('obra', 'solo:', '<i class="ico-lote"></i>', 'Lote', F.CUSTO_LOTE + ' 🍃', marcado('solo', '')) +
         Object.entries(F.DEFESAS).map(([id, d]) => cartela('obra', 'defesa:' + id, S.retrato(id), '<span lang="en">' + d.palavra + '</span>',
-          num(d.custo) + ' 🍃<br>' + F.quantasDefesas(BL.estado, id) + ' de ' + F.limiteDeDefesa(id, n), marcado('defesa', id), bloqueio(d))).join('') +
+          (d.bicho ? 'Seu animal' : num(d.custo) + ' 🍃') + '<br>' + F.quantasDefesas(BL.estado, id) + ' de ' + F.limiteDeDefesa(id, n), marcado('defesa', id),
+          d.bicho && !F.temBicho(BL.estado, id) ? 'Capture-o' : bloqueio(d))).join('') +
         Object.entries(F.ANIMAIS).map(([id, a]) => cartela('obra', 'animal:' + id, S.retrato(id), '<span lang="en">' + a.palavra + '</span>',
           num(a.custo) + ' 🍃<br>' + produto(a.come) + ' → ' + produto(a.produto), marcado('animal', id), bloqueio(a))).join('') +
         Object.entries(F.ENFEITES).map(([id, e]) => cartela('obra', 'enfeite:' + id, S.retrato(id), '<span lang="en">' + e.palavra + '</span>',
           num(e.custo) + ' 🍃', marcado('enfeite', id))).join('') + '</div>' +
         (proxima ? '<button type="button" class="botao contorno pequeno" data-faz="expandir"' + (falta ? ' disabled' : '') + '>🗺️ Ampliar para ' + proxima.colunas + '×' + proxima.linhas +
           ' · ' + num(proxima.custo) + ' 🍃' + (falta ? ' (' + falta + ')' : '') + '</button>' : '<p class="sub">O terreno está no tamanho máximo.</p>');
+    }
+    if (ferramenta === 'evoluir') {
+      const aberta = emFoco ? BL.bichos.ficha(...emFoco) : '';
+      return (aberta || '<p class="sub">Toque em um item do campo para evoluí-lo, ou escolha uma plantação.</p>') +
+        '<div class="cartelas">' + Object.entries(F.CULTURAS).map(([id, c]) => cartela('cultura', id, produto(id), '<span lang="en">' + F.PRODUTOS[id].palavra + '</span>',
+          'nível ' + F.nivelDaCultura(BL.estado, id), !!emFoco && emFoco[0] === 'cultura' && emFoco[1] === id, bloqueio(c))).join('') + '</div>';
     }
     const item = faz().lotes[selecionado];
     if (!item) return '<p class="sub">Toque em um item do campo para movê-lo ou removê-lo.</p>';
@@ -232,15 +282,15 @@
     return '<p class="sub">Venda os produtos ou guarde-os para os pedidos e os animais.</p><div class="cartao">' + guardados.map(([id, n]) => {
       const p = F.PRODUTOS[id];
       return '<div class="item produto-celeiro"><span class="icone">' + produto(id) + '</span><div><strong>' + p.nome + ' × ' + Number(n) + '</strong><small lang="en">' + p.palavra + '</small></div>' +
-        '<button type="button" class="botao pequeno contorno" data-faz="vender" data-id="' + id + '">1 por ' + num(p.venda) + '</button>' +
-        '<button type="button" class="botao pequeno" data-faz="vender-tudo" data-id="' + id + '">Tudo +' + num(p.venda * n) + '</button></div>';
+        '<button type="button" class="botao pequeno contorno" data-faz="vender" data-id="' + id + '">1 por ' + num(F.vendaDe(BL.estado, id)) + '</button>' +
+        '<button type="button" class="botao pequeno" data-faz="vender-tudo" data-id="' + id + '">Tudo +' + num(F.vendaDe(BL.estado, id) * n) + '</button></div>';
     }).join('') + '</div>';
   }
 
-  const conteudoDoPainel = () => ({ pedidos, celeiro, batalha: () => BL.batalha.painel(), vila: () => BL.vila.producao(), premios: () => BL.vila.premios() })[painel]();
+  const conteudoDoPainel = () => ({ pedidos, celeiro, animais: () => BL.bichos.painel(), batalha: () => BL.batalha.painel(), vila: () => BL.vila.producao(), premios: () => BL.vila.premios() })[painel]();
 
   function abas() {
-    const aviso = { pedidos: faz().pedidos.some((p) => F.podeEntregar(BL.estado, p)), vila: BL.vila.armazemCheio(), premios: BL.vila.temPremio() };
+    const aviso = { animais: BL.bichos.haCaptura(), pedidos: faz().pedidos.some((p) => F.podeEntregar(BL.estado, p)), vila: BL.vila.armazemCheio(), premios: BL.vila.temPremio() };
     return PAINEIS.map(([id, icone, nome]) => '<button type="button" role="tab" data-faz="painel" data-id="' + id + '" aria-selected="' + (id === painel) + '"><span>' + icone + '</span>' + nome +
       (aviso[id] ? '<i class="alerta"></i>' : '') + '</button>').join('');
   }
@@ -297,7 +347,7 @@
     trocar('.paleta', paleta());
     trocar('.abas-fazenda', abas());
     /* A vila atualiza os próprios números; redesenhar o painel a cada toque atrapalharia a Capi. */
-    if (['pedidos', 'celeiro', 'batalha'].includes(painel)) trocar('.painel-fazenda', conteudoDoPainel());
+    if (['pedidos', 'celeiro', 'animais', 'batalha'].includes(painel)) trocar('.painel-fazenda', conteudoDoPainel());
     BL.atualizarIndicadores();
   }
 
@@ -399,6 +449,12 @@
     } else if (ferramenta === 'construir') {
       /* Somente lotes e cercas podem ser criados em sequência, arrastando. */
       if (!item && (primeiro || obra.tipo === 'solo' || obra.id === 'cerca')) r = F.construir(BL.estado, chave, obra.tipo, obra.id, agora);
+    } else if (ferramenta === 'evoluir') {
+      if (primeiro && item) {
+        emFoco = item.t === 'solo' ? (item.c ? ['cultura', item.c] : null) : item.t === 'defesa' && item.e === 'cao' ? ['bicho', 'cao'] : ['item', chave];
+        selecionado = emFoco ? chave : '';
+        BL.som('toque');
+      }
     } else if (primeiro) {
       if (item) selecionado = selecionado === chave ? '' : chave;
       else if (selecionado) { r = F.mover(BL.estado, selecionado, chave, agora); selecionado = ''; }
@@ -408,6 +464,7 @@
     atualizarCampo();
     trocar('.status-fazenda', status());
     trocar('.info-lote', info());
+    if (ferramenta === 'evoluir') trocar('.paleta', paleta());
   }
 
   async function celebrar(subiu) {
@@ -466,7 +523,19 @@
 
   async function agir(acao, id) {
     const agora = Date.now(), e = BL.estado;
-    if (acao === 'ferramenta') { ferramenta = id; selecionado = ''; BL.som('toque'); }
+    if (acao === 'ferramenta') { ferramenta = id; selecionado = ''; emFoco = null; BL.som('toque'); }
+    else if (acao === 'cultura') { emFoco = ['cultura', id]; selecionado = ''; BL.som('toque'); BL.falar(F.PRODUTOS[id].palavra); }
+    else if (acao === 'evoluir') {
+      const [tipo, ...resto] = id.split(':');
+      const r = F.evoluir(e, tipo, resto.join(':'), agora);
+      if (resultado(r)) {
+        BL.aviso('Obra iniciada: ' + r.nome + ' fica pronto em ' + tempo(r.tempo) + '.');
+        if (painel === 'animais') trocar('.painel-fazenda', conteudoDoPainel());
+      }
+    } else if (acao === 'procurar') {
+      const r = window.Batalha.procurar(e, BL.dia(), agora);
+      if (resultado(r, 'vitoria')) BL.falar('A wild ' + F.PERSONAGENS[r.selvagem].palavra + ' appeared!');
+    } else if (acao === 'enfrentar') BL.batalha.capturar();
     else if (acao === 'semente') { semente = id; BL.som('toque'); BL.falar(F.PRODUTOS[id].palavra); }
     else if (acao === 'obra') {
       const [tipo, nome] = id.split(':');
@@ -484,7 +553,8 @@
       const valor = F.valorDeVenda(item);
       const ok = await BL.dialogo({
         titulo: 'Remover este item?',
-        texto: valor ? 'Você receberá ' + num(valor) + ' folhas.' : 'O lote e o que estiver plantado serão perdidos.',
+        texto: valor ? 'Você receberá ' + num(valor) + ' folhas. Os níveis do item serão perdidos.'
+          : item.t === 'defesa' ? 'O cão de guarda volta para a sua coleção, com o mesmo nível.' : 'O lote e o que estiver plantado serão perdidos.',
         botoes: [{ rotulo: 'Cancelar', valor: false, classe: 'azul' }, { rotulo: 'Remover', valor: true, classe: 'texto vermelho' }]
       });
       selecionado = '';
@@ -526,7 +596,7 @@
       iniciarGesto();
       aplicar(lote.dataset.lote, true);
       encerrarGesto();
-    } else if (/^[1-5]$/.test(ev.key) && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) {
+    } else if (/^[1-6]$/.test(ev.key) && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) {
       agir('ferramenta', FERRAMENTAS[Number(ev.key) - 1][0]);
     }
   });
@@ -534,6 +604,7 @@
   /* ---------- Relógio ---------- */
   function relogio() {
     if (!BL.estado || document.hidden || document.body.classList.contains('na-entrada')) return;
+    if (!gesto && !document.body.classList.contains('em-sessao')) concluir(Date.now());
     BL.atualizarAlerta();
     if (!$('.fazenda') || document.body.classList.contains('em-sessao')) return;
     const agora = Date.now();
@@ -544,6 +615,7 @@
     atualizarCampo();
     trocar('.status-fazenda', status());
     trocar('.info-lote', info());
+    document.querySelectorAll('.fazenda [data-obra]').forEach((el) => { el.textContent = tempo(Number(el.dataset.obra) - agora); });
     document.querySelectorAll('[data-espera]').forEach((el) => {
       const p = faz().pedidos[Number(el.dataset.espera)];
       if (p) el.textContent = tempo(p.espera - agora);
@@ -562,7 +634,7 @@
       BL.aviso('Escolha uma defesa e toque em um espaço de grama.');
       $('.coluna-campo').scrollIntoView({ block: 'start', behavior: 'smooth' });
     },
-    alerta: () => { F.criar(BL.estado, Date.now()); return F.prontos(BL.estado, Date.now()) > 0; },
+    alerta: () => { F.criar(BL.estado, Date.now()); return F.prontos(BL.estado, Date.now()) > 0 || BL.bichos.haCaptura(); },
     prontos: () => { F.criar(BL.estado, Date.now()); return F.prontos(BL.estado, Date.now()); }
   };
 })();
