@@ -10,7 +10,7 @@ const agora = 1000000000000;
 const novoEstado = (folhas = 5000) => ({
   moedas: 0, vila: { folhas, mexido: 0 },
   fazenda: {
-    criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {}, pedidos: [], entregas: { data: '', n: 0 },
+    criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {},
     guerra: { folego: 3, desde: 0, ultimo: 0, vitorias: 0, rivais: {} }
   }
 });

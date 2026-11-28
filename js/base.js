@@ -117,7 +117,7 @@
       },
       /* Fazenda (ver js/fazenda-regras.js). Os lotes iniciais são criados no primeiro uso. */
       fazenda: {
-        criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {}, pedidos: [], entregas: { data: '', n: 0 },
+        criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {},
         /* "bichos": animais de batalha capturados e os seus níveis. "culturas": níveis das plantações. */
         bichos: {}, culturas: {}, captura: { data: '', usadas: 0, selvagem: '' },
         /* Batalhas (ver js/batalha-regras.js). "ultimo": último ataque recebido já descontado. */

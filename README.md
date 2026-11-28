@@ -10,7 +10,7 @@ Site para aprender inglês com lições curtas, em português.
 - Escolha dos interesses no primeiro acesso, com alteração a qualquer momento.
 - Três níveis de dificuldade: fácil, médio e difícil.
 - Exercícios de vocabulário, pares, tradução, escuta, ditado, lacuna, escrita e fala.
-- Fazenda da Capi: campo interativo, sem barra de ferramentas. Tocar (ou arrastar) em um item pronto faz a colheita; tocar em qualquer outro item ou lote abre um quadro com as opções dele, como plantar, regar, adubar, alimentar, evoluir (com o custo e o tempo), mover, remover, construir e decorar. Há ainda os botões de colher tudo e de ampliar o terreno. Os vizinhos fazem pedidos em inglês, e cada lição concluída rende adubo.
+- Fazenda da Capi: campo interativo, sem barra de ferramentas. Tocar (ou arrastar) em um item pronto faz a colheita; tocar em qualquer outro item ou lote abre um quadro com as opções dele, como plantar, regar, adubar, alimentar, evoluir (com o custo e o tempo), mover, remover, construir e decorar. Há ainda os botões de colher tudo e de ampliar o terreno. Em telas largas, o menu mostra somente os ícones e o campo ocupa a altura disponível. Os produtos do celeiro podem ser vendidos ou usados para alimentar os animais, e cada lição concluída rende adubo.
 - Vila da Capi, dentro da fazenda: modo de progresso passivo, em que as construções produzem folhas mesmo com o site fechado e cada lição concluída acelera a produção. Inclui presente diário e prêmios por níveis construídos.
 - Login com usuário e senha, com o progresso sincronizado entre aparelhos.
 - Personagem personalizável e loja de itens comprados com as moedas do jogo, com 19 conjuntos inspirados em personagens da cultura pop.
@@ -20,7 +20,7 @@ Site para aprender inglês com lições curtas, em português.
 - 21 golpes especiais: cinco conhecidos desde o início (jato d’água, clones, bola de fogo, trilha de gelo e erupção de pedras) e 16 aprendidos no treino (ataque rápido, descarga elétrica, raio elétrico, rolamento, redemoinho, escavação, lança-chamas, salto esmagador, giro de fogo, rajada de orbes, dreno de energia, prisão sombria, raio psíquico, telecinese, tempestade de pedras e transformação).
 - Combate livre: todos os golpes liberados e energia sem fim, contra um boneco ou um animal que reage, sem gastar nada.
 - Batalhas entre fazendas: animais capturados, defesas, quatro rivais controlados pelo jogo, ataques entre contas com saque de folhas, troféus, escudo de proteção e repetição dos ataques.
-- Corações, XP, ofensiva diária, missões, conquistas e ranking semanal simulado.
+- Corações, XP, ofensiva diária, missões e conquistas.
 - Revisão de erros e de palavras fracas.
 - Tema claro e escuro, instalação no celular e funcionamento sem internet.
 - Interface ajustada para celular (em pé e deitado), tablet e computador, com atalhos de teclado.

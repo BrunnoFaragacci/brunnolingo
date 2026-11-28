@@ -221,17 +221,4 @@
     return '<svg class="avatar-svg" viewBox="' + visivel + '" width="' + tamanho + '" height="' + Math.round(tamanho * 7 / 6) + '" role="img" aria-label="' + BL.escapar(opcoes.rotulo || 'Personagem') + '">' +
       (opcoes.semFundo ? '' : peca('fundo', p.fundo) || FUNDOS.ceu()) + elip(60, 135.5, 32, 4.2, 'rgba(0,0,0,.18)') + figura + '</svg>';
   };
-
-  /* Personagem estável a partir de um texto, usado nos competidores simulados. */
-  BL.personagemSorteado = function (texto) {
-    let n = Array.from(texto).reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 11);
-    const de = (lista) => { n = (n * 1103515245 + 12345) >>> 0; return lista[(n >>> 8) % lista.length]; };
-    const chaves = (g) => Object.keys(BL.OPCOES[g].itens);
-    const doTipo = (t) => BL.ITENS.filter((i) => i.tipo === t).map((i) => i.chave);
-    return {
-      tipo: de(['pessoa', 'pessoa', 'capivara']), pelo: de(chaves('pelo')), pele: de(chaves('pele')), cabelo: de(chaves('cabelo')),
-      corCabelo: de(chaves('corCabelo')), chapeu: de(['', '', '', ...doTipo('chapeu')]), oculos: de(['', '', ...doTipo('oculos')]),
-      roupa: de(doTipo('roupa')), fundo: de(doTipo('fundo'))
-    };
-  };
 })();

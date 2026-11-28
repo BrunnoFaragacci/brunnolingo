@@ -1,4 +1,4 @@
-/* Fazenda da Capi: campo interativo, opções por lote, pedidos em inglês e celeiro. As regras ficam em fazenda-regras.js. */
+/* Fazenda da Capi: campo interativo, opções por lote e celeiro. As regras ficam em fazenda-regras.js. */
 (function () {
   'use strict';
 
@@ -10,17 +10,16 @@
 
   /* Painéis ao lado do campo, reunidos por assunto. Cada um: ícone, nome da aba e título. */
   const PAINEIS = {
-    pedidos: ['📜', 'Pedidos', 'Pedidos dos vizinhos'], celeiro: ['📦', 'Celeiro', 'Celeiro'], animais: ['🐾', 'Capturar', 'Capturar animais'],
+    celeiro: ['📦', 'Celeiro', 'Celeiro'], animais: ['🐾', 'Capturar', 'Capturar animais'],
     treino: ['🥋', 'Treinar', 'Campo de treino'], batalha: ['⚔️', 'Atacar', 'Batalhas'], vila: ['🏘️', 'Vila', 'Vila da Capi'], premios: ['🎁', 'Prêmios', 'Prêmios']
   };
-  const GRUPOS = [['Produção', ['pedidos', 'celeiro']], ['Batalhas', ['animais', 'treino', 'batalha']], ['Extras', ['vila', 'premios']]];
+  const GRUPOS = [['Produção', ['celeiro']], ['Batalhas', ['animais', 'treino', 'batalha']], ['Extras', ['vila', 'premios']]];
 
   /* Escolhas da tela; não fazem parte do progresso salvo.
      "aberto": lote com as opções à mostra. "movendo": lote cujo item está sendo mudado de lugar.
      "destaque": os lotes livres aparecem marcados, a pedido do painel de batalhas. */
   let semente = 'cenoura', aberto = '', movendo = '', abaLivre = 'plantar', destaque = false;
-  let foco = '', painel = 'pedidos';
-  const traduzidos = new Set();
+  let foco = '', painel = 'celeiro';
   let gesto = null;
   let ondeCapi = '', quandoCapi = 0;
   /* Tempo, em ms, que a Capi permanece no lote antes de voltar para a beira do terreno. */
@@ -33,8 +32,7 @@
   function preparar() {
     const agora = Date.now();
     F.criar(BL.estado, agora);
-    const mudou = F.atualizarPedidos(BL.estado, agora);
-    if (concluir(agora, true) || mudou) BL.salvar();
+    concluir(agora, true);
   }
 
   /* Aplica as obras encerradas e avisa. Devolve se houve alguma. */
@@ -314,26 +312,10 @@
   }
 
   /* ---------- Painéis ---------- */
-  function pedidos() {
-    return '<p class="sub">Leia ou ouça o pedido em inglês e entregue os produtos do celeiro.</p>' + faz().pedidos.map((p, i) => {
-      if (!p.itens) return '<div class="cartao pedido vazio">⏳ Novo pedido em <span data-espera="' + i + '">' + tempo(p.espera - Date.now()) + '</span></div>';
-      const t = F.textoDoPedido(p), premio = F.premioDoPedido(BL.estado, p, BL.dia()), aberto = traduzidos.has(t.en);
-      return '<div class="cartao pedido"><div class="vizinho"><span>' + t.vizinho[0] + '</span><strong>' + t.vizinho[1] + '</strong></div>' +
-        '<div class="fala-pedido"><button type="button" class="audio mini" data-falar="' + esc(t.en) + '" aria-label="Ouvir o pedido">🔊</button><p lang="en">' + esc(t.en) + '</p></div>' +
-        (aberto ? '<p class="traducao">' + esc(t.pt) + '</p>' : '<button type="button" class="ligacao" data-faz="traduzir" data-id="' + i + '">Ver tradução</button>') +
-        '<div class="itens-pedido">' + Object.entries(p.itens).map(([id, n]) => {
-          const tem = faz().celeiro[id] || 0;
-          return '<span class="' + (tem >= n ? 'tem' : '') + '">' + produto(id) + ' ' + Math.min(tem, n) + '/' + n + '</span>';
-        }).join('') + '</div><p class="recompensa">🍃 ' + num(premio.folhas) + (premio.moedas ? ' · 🪙 ' + premio.moedas : '') + ' · ⭐ ' + premio.xp + '</p><div class="acoes">' +
-        '<button type="button" class="botao pequeno" data-faz="entregar" data-id="' + i + '"' + (F.podeEntregar(BL.estado, p) ? '' : ' disabled') + '>Entregar</button>' +
-        '<button type="button" class="botao texto pequeno" data-faz="dispensar" data-id="' + i + '">Dispensar</button></div></div>';
-    }).join('');
-  }
-
   function celeiro() {
     const guardados = Object.entries(faz().celeiro).filter(([id, n]) => F.PRODUTOS[id] && n > 0);
     if (!guardados.length) return '<div class="cartao centro">O celeiro está vazio. Colha plantações para enchê-lo.</div>';
-    return '<p class="sub">Venda os produtos ou guarde-os para os pedidos e os animais.</p><div class="cartao">' + guardados.map(([id, n]) => {
+    return '<p class="sub">Venda os produtos ou guarde-os para alimentar os animais.</p><div class="cartao">' + guardados.map(([id, n]) => {
       const p = F.PRODUTOS[id];
       return '<div class="item produto-celeiro"><span class="icone">' + produto(id) + '</span><div><strong>' + p.nome + ' × ' + Number(n) + '</strong><small lang="en">' + p.palavra + '</small></div>' +
         '<button type="button" class="botao pequeno contorno" data-faz="vender" data-id="' + id + '">1 por ' + num(F.vendaDe(BL.estado, id)) + '</button>' +
@@ -342,10 +324,10 @@
   }
 
   const conteudoDoPainel = () => '<h2 class="titulo-painel">' + PAINEIS[painel][2] + '</h2>' +
-    ({ pedidos, celeiro, animais: () => BL.bichos.painel(), treino: () => BL.treino.painel(), batalha: () => BL.batalha.painel(), vila: () => BL.vila.producao(), premios: () => BL.vila.premios() })[painel]();
+    ({ celeiro, animais: () => BL.bichos.painel(), treino: () => BL.treino.painel(), batalha: () => BL.batalha.painel(), vila: () => BL.vila.producao(), premios: () => BL.vila.premios() })[painel]();
 
   function abas() {
-    const aviso = { animais: BL.bichos.haCaptura(), pedidos: faz().pedidos.some((p) => F.podeEntregar(BL.estado, p)), vila: BL.vila.armazemCheio(), premios: BL.vila.temPremio() };
+    const aviso = { animais: BL.bichos.haCaptura(), vila: BL.vila.armazemCheio(), premios: BL.vila.temPremio() };
     const aba = (id) => '<button type="button" role="tab" data-faz="painel" data-id="' + id + '" aria-selected="' + (id === painel) + '"><span>' + PAINEIS[id][0] + '</span>' + PAINEIS[id][1] +
       (aviso[id] ? '<i class="alerta"></i>' : '') + '</button>';
     return GRUPOS.map(([nome, ids]) => '<div class="grupo-abas" role="presentation"><small>' + nome + '</small><div role="presentation">' + ids.map(aba).join('') + '</div></div>').join('');
@@ -447,7 +429,7 @@
     trocar('.barra-campo', barraDoCampo());
     trocar('.abas-fazenda', abas());
     /* A vila atualiza os próprios números; redesenhar o painel a cada toque atrapalharia a Capi. */
-    if (['pedidos', 'celeiro', 'animais', 'batalha'].includes(painel)) trocar('.painel-fazenda', conteudoDoPainel());
+    if (['celeiro', 'animais', 'batalha'].includes(painel)) trocar('.painel-fazenda', conteudoDoPainel());
     BL.atualizarIndicadores();
   }
 
@@ -591,7 +573,6 @@
     if (!gesto) return;
     const subiu = gesto.subiu;
     gesto = null;
-    F.atualizarPedidos(BL.estado, Date.now());
     BL.salvar();
     refazer();
     if (subiu) celebrar(subiu);
@@ -717,18 +698,7 @@
       trocar('.painel-fazenda', conteudoDoPainel());
       BL.vila.atualizar();
       return;
-    } else if (acao === 'traduzir') {
-      const p = faz().pedidos[Number(id)];
-      if (p && p.itens) traduzidos.add(F.textoDoPedido(p).en);
-    } else if (acao === 'entregar') {
-      const r = F.entregar(e, Number(id), BL.dia(), agora);
-      if (resultado(r, 'vitoria')) {
-        BL.aviso('Pedido entregue: +' + num(r.premio.folhas) + ' folhas' + (r.premio.moedas ? ' e +' + r.premio.moedas + ' moedas' : '') + '.');
-        BL.falar('Thank you!');
-        if (r.subiu) celebrar(r.subiu);
-      }
-    } else if (acao === 'dispensar') resultado(F.dispensar(e, Number(id), agora), 'toque');
-    else if (acao === 'vender' || acao === 'vender-tudo') {
+    } else if (acao === 'vender' || acao === 'vender-tudo') {
       const r = F.vender(e, id, acao === 'vender' ? 1 : Infinity, agora);
       if (resultado(r)) BL.aviso('Venda: +' + num(r.folhas) + ' folhas.');
     }
@@ -757,20 +727,12 @@
     BL.atualizarAlerta();
     if (!$('.fazenda') || document.body.classList.contains('em-sessao')) return;
     const agora = Date.now();
-    if (!gesto && F.atualizarPedidos(BL.estado, agora)) {
-      BL.salvar();
-      if (painel === 'pedidos') trocar('.painel-fazenda', conteudoDoPainel());
-    }
     atualizarCampo();
     trocar('.status-fazenda', status());
     trocar('.info-lote', info());
     if (!gesto) trocar('.barra-campo', barraDoCampo());
     document.querySelectorAll('.fazenda [data-obra]').forEach((el) => { el.textContent = tempo(Number(el.dataset.obra) - agora); });
     if (painel === 'treino') trocar('.painel-fazenda', conteudoDoPainel());
-    document.querySelectorAll('[data-espera]').forEach((el) => {
-      const p = faz().pedidos[Number(el.dataset.espera)];
-      if (p) el.textContent = tempo(p.espera - agora);
-    });
   }
   setInterval(relogio, 1000);
 

@@ -8,7 +8,7 @@ const MIN = 60000;
 let agora = 1000000000000;
 const novoEstado = (folhas = 40) => ({
   moedas: 0, vila: { folhas, mexido: 0 },
-  fazenda: { criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {}, pedidos: [], entregas: { data: '', n: 0 } }
+  fazenda: { criada: false, area: 0, xp: 0, adubo: 3, lotes: {}, celeiro: {} }
 });
 
 /* Fazenda inicial */
@@ -80,34 +80,6 @@ assert.strictEqual(e.vila.folhas, antes + 45);
 assert(!F.vender(e, 'ovo', 1, agora).ok);
 assert(F.expandir(e, agora).ok);
 assert(F.dentro(e, '4,3'));
-
-/* Pedidos: possíveis de cumprir, com texto completo */
-for (let i = 0; i < 400; i++) {
-  const p = novoEstado();
-  F.criar(p, agora);
-  p.fazenda.xp = i * 7;
-  F.atualizarPedidos(p, agora);
-  assert.strictEqual(p.fazenda.pedidos.length, 3);
-  p.fazenda.pedidos.forEach((pedido) => {
-    const t = F.textoDoPedido(pedido);
-    assert(!/undefined|\{x\}/.test(t.en + t.pt), t.en + ' | ' + t.pt);
-    Object.entries(pedido.itens).forEach(([id, n]) => {
-      assert(F.CULTURAS[id] && F.CULTURAS[id].nivel <= F.nivel(p), 'Produto indisponível: ' + id);
-      assert(n >= 1 && n <= 6);
-    });
-  });
-}
-const p = novoEstado();
-F.criar(p, agora);
-F.atualizarPedidos(p, agora, () => 0);
-assert(!F.entregar(p, 0, '2026-01-01', agora).ok);
-Object.entries(p.fazenda.pedidos[0].itens).forEach(([id, n]) => { p.fazenda.celeiro[id] = n; });
-const entrega = F.entregar(p, 0, '2026-01-01', agora);
-assert(entrega.ok && entrega.premio.folhas > 0 && p.moedas >= entrega.premio.moedas);
-assert(!F.atualizarPedidos(p, agora + MIN));
-assert(F.atualizarPedidos(p, agora + 3 * MIN));
-p.fazenda.entregas.n = 10;
-assert.strictEqual(F.premioDoPedido(p, p.fazenda.pedidos[0], '2026-01-01').moedas, 0, 'Limite diário de moedas');
 
 /* Toda cultura e todo animal têm produto correspondente e lucro positivo */
 Object.entries(F.CULTURAS).forEach(([id, c]) => assert(F.PRODUTOS[id].venda > c.custo + 0, id));

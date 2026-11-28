@@ -145,13 +145,7 @@ h3 { font-size: 1.05rem; font-weight: 900; margin: 0 0 .75rem; }
 .forca u, .forca s { width: 8px; height: 18px; border-radius: 3px; background: var(--verde); }
 .forca s { background: var(--borda); }
 
-/* Ranking, loja e perfil */
-.ranking { list-style: none; padding: 0; margin: 0; }
-.ranking li { display: flex; align-items: center; gap: .9rem; padding: .7rem .8rem; border-radius: 14px; }
-.ranking li.voce { background: var(--verde-claro); }
-.ranking .pos { width: 2rem; text-align: center; font-size: 1.15rem; color: var(--verde-texto); font-weight: 900; }
-.ranking strong { flex: 1; overflow-wrap: anywhere; }
-.avatar { width: 42px; height: 42px; flex: none; border-radius: 50%; background: var(--azul); color: #fff; display: grid; place-items: center; font-weight: 900; }
+/* Loja e perfil */
 .item { display: flex; align-items: center; gap: 1rem; padding: .8rem 0; border-bottom: 2px solid var(--borda); }
 .item:last-child { border-bottom: 0; }
 .item .icone { font-size: 2.4rem; }
@@ -534,29 +528,26 @@ button, a, label { touch-action: manipulation; }
 .cartela[aria-pressed="true"] { border-color: var(--azul); background: var(--azul-claro); }
 .cartela:disabled { opacity: .55; }
 .painel-fazenda h2:first-child { margin-top: 0; }
-.pedido { display: flex; flex-direction: column; gap: .5rem; }
-.pedido.vazio { display: block; color: var(--texto-fraco); text-align: center; }
-.vizinho { display: flex; align-items: center; gap: .6rem; }
-.vizinho span { font-size: 1.9rem; }
-.fala-pedido { display: flex; align-items: flex-start; gap: .7rem; }
-.fala-pedido p { margin: 0; font-size: 1.1rem; }
-.pedido .traducao { text-align: left; }
-.pedido .ligacao { align-self: flex-start; padding: 0; }
-.itens-pedido { display: flex; flex-wrap: wrap; gap: .5rem; }
-.itens-pedido span { border: 2px solid var(--borda); border-radius: 10px; padding: .25rem .6rem; font-weight: 900; }
-.itens-pedido span.tem { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-texto); }
-.recompensa { margin: 0; font-weight: 900; }
 .item.produto-celeiro { gap: .6rem; }
 .produto-celeiro div { min-width: 0; }
 body.na-fazenda .lateral { display: none; }
 body.na-fazenda .centro-pagina { max-width: 640px; }
+/* Nas telas largas, o campo recebe o máximo de espaço: o menu mostra somente os ícones,
+   o título sai de vista e o campo ocupa toda a altura que sobra. */
 @media (min-width: 1100px) {
-  body.na-fazenda .centro-pagina { max-width: 1180px; }
-  body.na-fazenda .fazenda { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 1.6rem; align-items: start; }
-  body.na-fazenda .campo { margin-inline: 0; border: 2px solid var(--borda); border-radius: 18px; overflow: hidden; }
-  body.na-fazenda .coluna-painel { padding-top: 1rem; }
-  /* O campo deixa espaço para as informações na mesma tela. */
-  body.na-fazenda .terreno { max-height: max(300px, calc(100dvh - 250px)); }
+  body.na-fazenda .barra-lateral { width: 84px; padding: .8rem .6rem; overflow-y: auto; }
+  body.na-fazenda .barra-lateral .marca { display: none; }
+  body.na-fazenda #menu a { justify-content: center; padding: .5rem 0; }
+  body.na-fazenda #menu a b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body.na-fazenda #menu .alerta { top: 5px; right: 8px; }
+  body.na-fazenda .pagina { margin-left: 84px; padding: 0 1rem; }
+  body.na-fazenda .centro-pagina { max-width: none; padding-bottom: .5rem; }
+  body.na-fazenda .indicadores { padding-top: .5rem; padding-bottom: .5rem; margin-bottom: .5rem; }
+  body.na-fazenda .fazenda { grid-template-columns: minmax(0, 1fr) 340px; gap: 1rem; align-items: start; }
+  body.na-fazenda .fazenda h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body.na-fazenda .campo { margin: .4rem 0 0; height: max(300px, calc(100dvh - 190px)); border: 2px solid var(--borda); border-radius: 18px; overflow: hidden; }
+  body.na-fazenda .terreno { height: 100%; max-height: none; }
+  body.na-fazenda .info-lote { margin: .3rem 0; min-height: 1.6em; }
 }
 @media (hover: hover) and (pointer: fine) {
   .lote:hover { filter: brightness(1.14); }

@@ -10,7 +10,6 @@
     ['aprender', 'casa', 'Aprender'],
     ['vila', 'celeiro', 'Fazenda'],
     ['praticar', 'haltere', 'Praticar'],
-    ['ranking', 'trofeu', 'Ranking'],
     ['missoes', 'alvo', 'Missões'],
     ['loja', 'carrinho', 'Loja'],
     ['personagem', 'paleta', 'Personagem'],
@@ -128,7 +127,7 @@
       '<a href="#/perfil" class="ind laranja ' + (ativoHoje ? '' : 'apagado') + '" title="Ofensiva em dias">' + BL.icone('chama') + ' ' + Number(e.ofensiva.dias) + '</a>' +
       '<a href="#/loja" class="ind amarelo" title="Moedas">' + BL.icone('moeda') + ' ' + Number(e.moedas) + '</a>' +
       '<a href="#/loja" class="ind vermelho" title="Corações">' + BL.icone('coracao') + ' ' + (e.config.coracoesInfinitos ? '∞' : Number(e.coracoes)) + '</a>' +
-      '<a href="#/ranking" class="ind azul" title="XP total">' + BL.icone('raio') + ' ' + Number(e.xp) + '</a>';
+      '<a href="#/perfil" class="ind azul" title="XP total">' + BL.icone('raio') + ' ' + Number(e.xp) + '</a>';
   }
 
   /* ---------- Temas de interesse ---------- */
@@ -290,30 +289,6 @@
         : '<div class="cartao centro">As palavras aparecerão aqui após a primeira lição deste tema.</div>');
   }
 
-  /* ---------- Ranking semanal com competidores simulados ---------- */
-  const rivais = [['Ana', 62], ['Carlos', 48], ['Mariana', 40], ['João', 31], ['Beatriz', 26], ['Lucas', 19], ['Fernanda', 14], ['Rafael', 9], ['Juliana', 5]];
-  function pontuacoes() {
-    const agora = new Date(), inicio = BL.inicioSemana(agora);
-    const decorrido = Math.min(7, BL.diasEntre(inicio, BL.dia(agora)) + agora.getHours() / 24);
-    let semente = Array.from(inicio).reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
-    const lista = rivais.map(([nome, ritmo]) => {
-      semente = (semente * 1103515245 + 12345) >>> 0;
-      const fator = 0.6 + (semente % 800) / 1000;
-      return { nome, xp: Math.round(ritmo * fator * decorrido / 5) * 5, voce: false, personagem: BL.personagemSorteado(nome) };
-    });
-    let meu = 0;
-    for (let i = 0; i < 7; i++) meu += Number(BL.estado.xpPorDia[BL.somarDias(inicio, i)]) || 0;
-    lista.push({ nome: BL.estado.nome || 'Você', xp: meu, voce: true, personagem: BL.estado.personagem });
-    return lista.sort((a, b) => b.xp - a.xp || (b.voce ? 1 : 0) - (a.voce ? 1 : 0));
-  }
-  function telaRanking() {
-    const restam = 7 - BL.diasEntre(BL.inicioSemana(), BL.dia());
-    return '<h1>Ranking semanal</h1><p class="sub">Competidores simulados para incentivar o estudo. ' +
-      (restam === 1 ? 'Último dia da semana.' : 'Restam ' + restam + ' dias.') + '</p><ol class="ranking">' +
-      pontuacoes().map((p, i) => '<li class="' + (p.voce ? 'voce' : '') + '"><span class="pos">' + (['🥇', '🥈', '🥉'][i] || i + 1) + '</span>' +
-        '<span class="retrato">' + BL.avatar(p.personagem, 42, { rotulo: 'Personagem de ' + p.nome }) + '</span><strong>' + esc(p.nome) + '</strong><span>' + p.xp + ' XP</span></li>').join('') + '</ol>';
-  }
-
   /* ---------- Missões ---------- */
   function telaMissoes() {
     return '<h1>Missões do dia</h1><p class="sub">As missões são renovadas à meia-noite.</p><div class="cartao">' + cartaoMissoes() + '</div>';
@@ -463,7 +438,7 @@
   }
 
   /* ---------- Desenho e eventos ---------- */
-  const telas = { aprender: telaAprender, vila: () => BL.fazenda.tela(), praticar: telaPraticar, ranking: telaRanking, missoes: telaMissoes, loja: telaLoja, personagem: telaPersonagem, perfil: telaPerfil };
+  const telas = { aprender: telaAprender, vila: () => BL.fazenda.tela(), praticar: telaPraticar, missoes: telaMissoes, loja: telaLoja, personagem: telaPersonagem, perfil: telaPerfil };
   const rota = () => { const r = location.hash.replace('#/', ''); return Object.prototype.hasOwnProperty.call(telas, r) ? r : 'aprender'; };
   let rotaDesenhada = '';
 

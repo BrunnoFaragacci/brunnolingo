@@ -6,23 +6,21 @@
   const CUSTO_LOTE = 10;
   const MAX_ADUBO = 30;
   const ADUBO_POR_LICAO = 3;
-  const ENTREGAS_COM_MOEDAS = 10;
-  const ESPERA_PEDIDO = 3 * MIN;
 
-  /* "en" e "pt": singular e plural usados nos pedidos. */
+  /* "pt": singular e plural usados nos avisos. */
   const PRODUTOS = {
-    cenoura: { icone: '🥕', nome: 'Cenoura', palavra: 'carrot', en: ['carrot', 'carrots'], pt: ['cenoura', 'cenouras'], venda: 10, xp: 2 },
-    trigo: { icone: '🌾', nome: 'Trigo', palavra: 'wheat', en: ['bunch of wheat', 'bunches of wheat'], pt: ['feixe de trigo', 'feixes de trigo'], venda: 18, xp: 3 },
-    milho: { icone: '🌽', nome: 'Milho', palavra: 'corn', en: ['ear of corn', 'ears of corn'], pt: ['espiga de milho', 'espigas de milho'], venda: 50, xp: 6 },
-    batata: { icone: '🥔', nome: 'Batata', palavra: 'potato', en: ['potato', 'potatoes'], pt: ['batata', 'batatas'], venda: 100, xp: 10 },
-    tomate: { icone: '🍅', nome: 'Tomate', palavra: 'tomato', en: ['tomato', 'tomatoes'], pt: ['tomate', 'tomates'], venda: 180, xp: 15 },
-    morango: { icone: '🍓', nome: 'Morango', palavra: 'strawberry', en: ['strawberry', 'strawberries'], pt: ['morango', 'morangos'], venda: 380, xp: 22 },
-    girassol: { icone: '🌻', nome: 'Girassol', palavra: 'sunflower', en: ['sunflower', 'sunflowers'], pt: ['girassol', 'girassóis'], venda: 700, xp: 35 },
-    abobora: { icone: '🎃', nome: 'Abóbora', palavra: 'pumpkin', en: ['pumpkin', 'pumpkins'], pt: ['abóbora', 'abóboras'], venda: 1500, xp: 55 },
-    ovo: { icone: '🥚', nome: 'Ovo', palavra: 'egg', en: ['egg', 'eggs'], pt: ['ovo', 'ovos'], venda: 45, xp: 5 },
-    leite: { icone: '🥛', nome: 'Leite', palavra: 'milk', en: ['bottle of milk', 'bottles of milk'], pt: ['garrafa de leite', 'garrafas de leite'], venda: 140, xp: 10 },
-    la: { icone: '🧶', nome: 'Lã', palavra: 'wool', en: ['ball of wool', 'balls of wool'], pt: ['novelo de lã', 'novelos de lã'], venda: 350, xp: 20 },
-    mel: { icone: '🍯', nome: 'Mel', palavra: 'honey', en: ['jar of honey', 'jars of honey'], pt: ['pote de mel', 'potes de mel'], venda: 1600, xp: 40 }
+    cenoura: { icone: '🥕', nome: 'Cenoura', palavra: 'carrot', pt: ['cenoura', 'cenouras'], venda: 10, xp: 2 },
+    trigo: { icone: '🌾', nome: 'Trigo', palavra: 'wheat', pt: ['feixe de trigo', 'feixes de trigo'], venda: 18, xp: 3 },
+    milho: { icone: '🌽', nome: 'Milho', palavra: 'corn', pt: ['espiga de milho', 'espigas de milho'], venda: 50, xp: 6 },
+    batata: { icone: '🥔', nome: 'Batata', palavra: 'potato', pt: ['batata', 'batatas'], venda: 100, xp: 10 },
+    tomate: { icone: '🍅', nome: 'Tomate', palavra: 'tomato', pt: ['tomate', 'tomates'], venda: 180, xp: 15 },
+    morango: { icone: '🍓', nome: 'Morango', palavra: 'strawberry', pt: ['morango', 'morangos'], venda: 380, xp: 22 },
+    girassol: { icone: '🌻', nome: 'Girassol', palavra: 'sunflower', pt: ['girassol', 'girassóis'], venda: 700, xp: 35 },
+    abobora: { icone: '🎃', nome: 'Abóbora', palavra: 'pumpkin', pt: ['abóbora', 'abóboras'], venda: 1500, xp: 55 },
+    ovo: { icone: '🥚', nome: 'Ovo', palavra: 'egg', pt: ['ovo', 'ovos'], venda: 45, xp: 5 },
+    leite: { icone: '🥛', nome: 'Leite', palavra: 'milk', pt: ['garrafa de leite', 'garrafas de leite'], venda: 140, xp: 10 },
+    la: { icone: '🧶', nome: 'Lã', palavra: 'wool', pt: ['novelo de lã', 'novelos de lã'], venda: 350, xp: 20 },
+    mel: { icone: '🍯', nome: 'Mel', palavra: 'honey', pt: ['pote de mel', 'potes de mel'], venda: 1600, xp: 40 }
   };
 
   const CULTURAS = {
@@ -389,95 +387,12 @@
     return andando.length;
   }
 
-  /* ---------- Pedidos dos vizinhos, em inglês ---------- */
-  const VIZINHOS = [['👩‍🌾', 'Emma'], ['👨‍🍳', 'Mr. Baker'], ['👵', 'Grandma Rose'], ['👨‍🏫', 'Teacher Sam'], ['👩‍⚕️', 'Dr. Lucy'], ['👦', 'Tom']];
-  const MODELOS = [
-    ['Hi! I need {x}, please.', 'Olá! Preciso de {x}, por favor.'],
-    ['Hello! Can I have {x}, please?', 'Olá! Pode me dar {x}, por favor?'],
-    ['Good morning! I would like {x}.', 'Bom dia! Eu gostaria de {x}.'],
-    ['Could you bring me {x}, please?', 'Pode me trazer {x}, por favor?']
-  ];
-  const NUMEROS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
-
-  /* Só entram nos pedidos produtos que o usuário já consegue obter. */
-  function disponiveis(estado) {
-    const n = nivel(estado);
-    const lista = Object.keys(CULTURAS).filter((id) => CULTURAS[id].nivel <= n);
-    Object.values(estado.fazenda.lotes || {}).forEach((item) => {
-      if (item.t === 'animal' && !lista.includes(ANIMAIS[item.a].produto)) lista.push(ANIMAIS[item.a].produto);
-    });
-    return lista;
-  }
-
-  function novoPedido(estado, sorteio) {
-    const inteiro = (n) => Math.floor(sorteio() * n);
-    const opcoes = disponiveis(estado), itens = {};
-    const tipos = 1 + (opcoes.length > 1 && sorteio() < 0.5 ? 1 : 0);
-    for (let i = 0; i < tipos; i++) {
-      const restantes = opcoes.filter((id) => !itens[id]);
-      const id = restantes[inteiro(restantes.length)];
-      /* Produtos demorados são pedidos em menor quantidade. */
-      const maximo = PRODUTOS[id].venda >= 300 ? 2 : PRODUTOS[id].venda >= 100 ? 3 : 6;
-      itens[id] = 1 + inteiro(maximo);
-    }
-    return { v: inteiro(VIZINHOS.length), m: inteiro(MODELOS.length), itens, espera: 0 };
-  }
-
-  function atualizarPedidos(estado, agora, sorteio = Math.random) {
-    const f = estado.fazenda;
-    let mudou = false;
-    for (let i = 0; i < 3; i++) {
-      const p = f.pedidos[i];
-      if (!p || (!p.itens && p.espera <= agora)) { f.pedidos[i] = novoPedido(estado, sorteio); mudou = true; }
-    }
-    return mudou;
-  }
-
-  function textoDoPedido(pedido) {
-    const juntar = (partes, e) => partes.join(' ' + e + ' ');
-    const en = Object.entries(pedido.itens).map(([id, n]) => NUMEROS[n] + ' ' + PRODUTOS[id].en[n > 1 ? 1 : 0]);
-    const pt = Object.entries(pedido.itens).map(([id, n]) => n + ' ' + PRODUTOS[id].pt[n > 1 ? 1 : 0]);
-    const modelo = MODELOS[pedido.m] || MODELOS[0];
-    return { en: modelo[0].replace('{x}', juntar(en, 'and')), pt: modelo[1].replace('{x}', juntar(pt, 'e')), vizinho: VIZINHOS[pedido.v] || VIZINHOS[0] };
-  }
-
-  function premioDoPedido(estado, pedido, hoje) {
-    const valor = Object.entries(pedido.itens).reduce((t, [id, n]) => t + vendaDe(estado, id) * n, 0);
-    const folhas = Math.round(valor * 1.5);
-    const feitas = estado.fazenda.entregas.data === hoje ? estado.fazenda.entregas.n : 0;
-    return { folhas, moedas: feitas < ENTREGAS_COM_MOEDAS ? Math.max(3, Math.min(15, Math.round(folhas / 60))) : 0, xp: Math.max(5, Math.round(folhas / 12)) };
-  }
-
-  const podeEntregar = (estado, pedido) => !!pedido && !!pedido.itens &&
-    Object.entries(pedido.itens).every(([id, n]) => (estado.fazenda.celeiro[id] || 0) >= n);
-
-  function entregar(estado, i, hoje, agora) {
-    const f = estado.fazenda, pedido = f.pedidos[i];
-    if (!podeEntregar(estado, pedido)) return falha('Ainda faltam produtos para este pedido.');
-    const premio = premioDoPedido(estado, pedido, hoje);
-    Object.entries(pedido.itens).forEach(([id, n]) => { f.celeiro[id] -= n; });
-    estado.vila.folhas += premio.folhas;
-    estado.moedas += premio.moedas;
-    f.entregas = { data: hoje, n: (f.entregas.data === hoje ? f.entregas.n : 0) + 1 };
-    f.pedidos[i] = { espera: agora + ESPERA_PEDIDO };
-    marcar(estado, agora);
-    return { ok: true, acao: 'entregar', premio, subiu: ganharXp(estado, premio.xp) };
-  }
-
-  function dispensar(estado, i, agora) {
-    if (!estado.fazenda.pedidos[i] || !estado.fazenda.pedidos[i].itens) return falha('');
-    estado.fazenda.pedidos[i] = { espera: agora + ESPERA_PEDIDO };
-    marcar(estado, agora);
-    return { ok: true, acao: 'dispensar' };
-  }
-
   const Fazenda = {
     PRODUTOS, CULTURAS, ANIMAIS, ENFEITES, DEFESAS, AREAS, CUSTO_LOTE, MAX_ADUBO, ADUBO_POR_LICAO, limiteDeDefesa, quantasDefesas,
     MAX_NIVEL, TEMPOS, ACELERA_POR_LICAO, PERSONAGENS, nivelDoItem, fator, aparencia, custoDoNivel, temBicho,
     tempoDoAnimal, nivelDaCultura, tempoDaCultura, vendaDe, evolucao, evoluir, concluirObras, acelerar,
     xpDoNivel, nivelDe, nivel, area, dentro, situacao, acaoDe, prontos, valorDeVenda,
-    criar, plantar, colher, regar, adubar, alimentar, cuidar, construir, mover, remover, vender, expandir, darAdubo,
-    atualizarPedidos, textoDoPedido, premioDoPedido, podeEntregar, entregar, dispensar
+    criar, plantar, colher, regar, adubar, alimentar, cuidar, construir, mover, remover, vender, expandir, darAdubo
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Fazenda;
   else raiz.Fazenda = Fazenda;

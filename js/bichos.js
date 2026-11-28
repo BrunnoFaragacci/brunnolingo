@@ -44,7 +44,7 @@
     if (s.maximo) return '<p class="em-obra">🏆 Nível máximo</p>';
     return '<button type="button" class="botao pequeno" data-faz="evoluir" data-id="' + tipo + ':' + id + '"' + (folhas() < s.custo ? ' disabled' : '') + '>Evoluir para o nível ' + (s.nivel + 1) +
       '<br>' + num(s.custo) + ' 🍃 · ' + tempo(s.tempo) + '</button>' +
-      (folhas() < s.custo ? '<p class="falta-folhas">Faltam ' + num(s.custo - Math.floor(folhas())) + ' 🍃. Colha e entregue pedidos para juntar.</p>' : '');
+      (folhas() < s.custo ? '<p class="falta-folhas">Faltam ' + num(s.custo - Math.floor(folhas())) + ' 🍃. Colha e venda produtos para juntar.</p>' : '');
   }
 
   function comparacao(tipo, id) {
