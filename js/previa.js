@@ -1,11 +1,13 @@
 /* Mostra ampliadas as animações dos personagens: caminhada e golpe, lado a lado. */
 (function () {
   'use strict';
-  const NOMES = { galo: 'Galo', cabra: 'Cabra' };
+  const NOMES = { galo: 'Galo', cabra: 'Cabra', galinha: 'Galinha', vaca: 'Vaca', ovelha: 'Ovelha', capi: 'Capi fazendeira' };
+  /* Nos animais da fazenda e na Capi, o segundo trecho é a ação: comer ou trabalhar. */
+  const FAZENDA = ['galinha', 'vaca', 'ovelha', 'capi'];
   const palco = document.querySelector('main');
   const itens = [];
   Object.entries(window.ANIMACOES).forEach(([tipo, a]) => {
-    [['caminhada', false], ['golpe', true]].forEach(([rotulo, golpe]) => {
+    [['caminhada', false], [FAZENDA.includes(tipo) ? 'ação' : 'golpe', true]].forEach(([rotulo, golpe]) => {
       const caixa = document.createElement('figure');
       caixa.innerHTML = '<svg viewBox="0 0 ' + a.l + ' ' + a.a + '" role="img" aria-label="' + NOMES[tipo] + ': ' + rotulo + '">' +
         '<image href="imagens/' + tipo + '-anim.webp" width="' + a.l * (a.andar + a.golpe) + '" height="' + a.a + '"/></svg><figcaption>' + NOMES[tipo] + ': ' + rotulo + '</figcaption>';
@@ -37,9 +39,9 @@
       imagem.setAttribute('x', -atual[0] * p.l);
     });
     itens.forEach(({ a, golpe, imagem }) => {
-      /* O golpe dura 460 ms e se repete após uma pausa. */
-      const t = agora % 1400;
-      const n = golpe ? (t < 460 ? a.andar + Math.floor(t / 460 * a.golpe) : a.andar) : Math.floor(agora % a.ciclo / a.ciclo * a.andar);
+      /* O golpe dura 460 ms; as ações da fazenda, o tempo do vídeo. Ambos se repetem após uma pausa. */
+      const dura = a.golpe > 12 ? a.duracao : 460, t = agora % (dura + 900);
+      const n = golpe ? (t < dura ? a.andar + Math.floor(t / dura * a.golpe) : a.andar) : Math.floor(agora % a.ciclo / a.ciclo * a.andar);
       imagem.setAttribute('x', -n * a.l);
     });
     requestAnimationFrame(quadro);

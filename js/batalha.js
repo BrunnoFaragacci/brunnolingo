@@ -148,14 +148,14 @@
   function painel() {
     carregar();
     const e = BL.estado, n = B.folego(guerra(), Date.now()), sem = n < 1;
-    const defesas = Object.entries(F.DEFESAS).map(([id, d]) => [d, F.quantasDefesas(e, id)]).filter(([, q]) => q);
+    const defesas = Object.entries(F.DEFESAS).map(([id, d]) => [d, F.quantasDefesas(e, id), id]).filter(([, q]) => q);
     return '<p class="sub">Lance os seus animais contra outras fazendas e leve parte das folhas. Quanto maior a destruição, maior o prêmio.</p>' +
       '<div class="cartao guerra-status"><strong>⚔️ Fôlego ' + n + '/' + B.MAX_FOLEGO + '</strong>' +
       (rede.eu && sessao() ? '<strong>🏆 ' + Number(rede.eu.trofeus) + '</strong>' + (protegida(rede.eu) ? '<strong>🛡️ ' + tempo(Date.parse(rede.eu.escudo_ate) - Date.now()) + '</strong>' : '') : '') +
       '<small data-folego>' + textoFolego() + '</small></div>' +
       '<h3>Fazendas de outras pessoas</h3>' + listaDePessoas(sem) +
       '<h3>Rivais do jogo</h3>' + listaDeRivais(sem) +
-      '<h3>Sua defesa</h3><div class="cartao"><p>' + (defesas.length ? defesas.map(([d, q]) => d.icone + ' ' + q + ' × ' + d.nome.toLowerCase()).join(' · ') : 'A sua fazenda ainda não tem defesas.') +
+      '<h3>Sua defesa</h3><div class="cartao"><p>' + (defesas.length ? defesas.map(([d, q, id]) => BL.sprites.retrato(id) + ' ' + q + ' × ' + d.nome.toLowerCase()).join(' · ') : 'A sua fazenda ainda não tem defesas.') +
       '</p><div class="acoes">' + botao('construir', '', 'Construir defesas', false, 'azul') + botao('treinar', '', 'Testar defesa', false, 'contorno') + '</div></div>' +
       registro();
   }
@@ -224,13 +224,13 @@
 
   function desenhoDoAlvo(a) {
     if (a.t === 'solo') {
-      return '<polygon class="terra" points="' + losango(0, 0, 40, 20) + '"/>' +
-        (a.id ? [[-15, -2], [2, -9], [14, 3]].map(([x, y]) => emoji(F.PRODUTOS[a.id].icone, x, y, 20)).join('') : '');
+      return '<polygon class="terra" points="' + losango(0, 0, 40, 20) + '"/>' + (a.id ? '<g transform="scale(.9)">' + BL.sprites.cultura(a.id, 'maduro') + '</g>' : '');
     }
-    const modelo = a.t === 'animal' ? F.ANIMAIS[a.id] : a.t === 'enfeite' ? F.ENFEITES[a.id] : F.DEFESAS[a.id];
-    const pose = a.t === 'defesa' ? BL.pose(a.id, 50, 11) : '';
-    return '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>' +
-      (pose ? '<g class="bt-flip"><g class="bt-golpe">' + pose + '</g></g>' : emoji(modelo.icone, 0, -12, a.muro ? 34 : 42));
+    const sombra = '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>';
+    if (a.t === 'animal') return sombra + BL.sprites.animal(a.id);
+    if (a.t === 'enfeite') return sombra + BL.sprites.enfeite(a.id);
+    /* As defesas se viram para o alvo e se movem ao atacar. */
+    return sombra + '<g class="bt-flip"><g class="bt-golpe">' + BL.sprites.defesa(a.id) + '</g></g>';
   }
 
   function campoDeBatalha(b) {
@@ -329,10 +329,11 @@
       const [x1, y1] = centro(t.de.x, t.de.y), [x2, y2] = centro(t.para.x, t.para.y);
       const defesa = tela.querySelector('[data-alvo="' + b.alvos.indexOf(t.de) + '"]');
       if (defesa.querySelector('.pose')) { morder(defesa, t.tipo, x2 - x1, y2 - y1, rapidez); return; }
+      if (t.tipo === 'canhao') defesa.querySelector('.bt-flip').setAttribute('transform', x2 < x1 ? 'scale(-1,1)' : '');
       /* A defesa que atirou recua. */
       mover(defesa, passos('none', 'translate(0,-6px) scale(.92,1.12)', 'none'), 260 / rapidez);
       const el = document.createElementNS(SVG, 'g');
-      el.innerHTML = t.tipo === 'canhao' ? emoji('🎃', 0, 0, 30)
+      el.innerHTML = t.tipo === 'canhao' ? BL.sprites.figura('item-abobora', 34, 0, 14)
         : '<line class="bt-tiro ' + t.tipo + '" x1="' + x1 + '" y1="' + (y1 - 20) + '" x2="' + x2 + '" y2="' + (y2 - 12) + '"/>';
       tiros.appendChild(el);
       if (t.tipo === 'canhao') {

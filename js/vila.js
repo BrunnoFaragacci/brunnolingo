@@ -76,7 +76,7 @@
   vila.temPremio = () => presenteDisponivel() || marcosProntos().length > 0;
   vila.armazemCheio = () => ocupacao() >= 0.9;
   vila.alerta = () => vila.temPremio() || vila.armazemCheio();
-  vila.construidas = () => PREDIOS.filter((p) => nivel(p.id) > 0).map((p) => p.icone);
+  vila.construidas = () => PREDIOS.filter((p) => nivel(p.id) > 0).map((p) => p.id);
 
   /* Entrega folhas equivalentes a alguns minutos de produção. */
   vila.bonus = function (minutos) {
@@ -137,7 +137,7 @@
           ' palavras para liberar (' + palavras + ' de ' + p.palavras + ').</small></div></div>';
       }
       const ganho = (producaoDe(p, n + 1) - producaoDe(p, n)) * (1 + bonusOfensiva());
-      return '<div class="item"><span class="icone">' + p.icone + '</span><div><strong>' + p.nome + (n ? ' · nível ' + n : '') + '</strong><small>' +
+      return '<div class="item"><span class="icone">' + BL.sprites.retrato(p.id) + '</span><div><strong>' + p.nome + (n ? ' · nível ' + n : '') + '</strong><small>' +
         (n ? formatar(producaoDe(p, n) * (1 + bonusOfensiva())) + ' por hora · ' : '') + '+' + formatar(ganho) + ' com a melhoria' +
         (n && (n + 1) % 10 === 0 ? ' (produção em dobro!)' : '') + '</small></div>' + botao('construir', p.id, custoDe(p), n ? 'Melhorar' : 'Construir') + '</div>';
     }).join('');

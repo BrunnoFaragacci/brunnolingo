@@ -13,9 +13,16 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
+# Vídeos baixados do Gemini: o fundo sai rosado, com sombra no chão, e pede outro recorte.
+FAZENDA = {'chave': 'rosa', 'corpo': 150, 'quadros_golpe': 24, 'aparar': False}
 VIDEOS = {
     'galo': {'arquivo': 'galo.mkv', 'andar': (5.4, 9.7), 'golpe': (10.2, 11.15)},
     'cabra': {'arquivo': 'cabra.mkv', 'andar': (4.5, 8.9), 'golpe': (9.75, 10.65)},
+    # Fazenda: o segundo trecho é a ação (ciscar, pastar, plantar), mostrada por inteiro.
+    'galinha': {'arquivo': 'galinha.mp4', 'andar': (0.4, 6.5), 'golpe': (7.4, 9.0), **FAZENDA},
+    'vaca': {'arquivo': 'vaca.mp4', 'andar': (0.4, 6.4), 'golpe': (7.0, 9.9), **FAZENDA},
+    'ovelha': {'arquivo': 'ovelha.mp4', 'andar': (0.4, 6.4), 'golpe': (6.9, 9.5), **FAZENDA},
+    'capi': {'arquivo': 'capi.mp4', 'andar': (0.4, 6.6), 'golpe': (7.1, 9.4), **FAZENDA},
 }
 CORPO = 180                 # maior lado do personagem na folha, em pontos
 QUADROS_ANDAR, QUADROS_GOLPE = 16, 12
@@ -35,11 +42,20 @@ def ler(caminho, inicio, fim):
     return np.frombuffer(bruto, np.uint8).reshape(-1, altura, largura, 3)
 
 
-def recortar(quadro):
-    """Troca o fundo magenta por transparência e retira o reflexo das bordas."""
+def recortar(quadro, chave='magenta'):
+    """Troca o fundo magenta por transparência e retira o reflexo das bordas.
+
+    Na chave "rosa", vale a proporção de magenta em relação ao brilho: assim a sombra do chão,
+    que é o mesmo tom mais escuro, sai junto com o fundo. Os contornos escuros permanecem.
+    """
     r, g, b = (quadro[..., i].astype(np.int32) for i in range(3))
     magenta = np.maximum(np.minimum(r, b) - g, 0)
-    alfa = np.clip((VAZIO - magenta) * 255 // (VAZIO - OPACO), 0, 255).astype(np.uint8)
+    if chave == 'rosa':
+        base = np.minimum(r, b)
+        parte = np.where(base < 70, 0, magenta * 100 // np.maximum(base, 1))
+        alfa = np.clip((45 - parte) * 255 // 20, 0, 255).astype(np.uint8)
+    else:
+        alfa = np.clip((VAZIO - magenta) * 255 // (VAZIO - OPACO), 0, 255).astype(np.uint8)
     borda = np.array(Image.fromarray(alfa).filter(ImageFilter.MinFilter(7))) < 250
     r = np.where(borda, r - magenta, r)
     b = np.where(borda, b - magenta, b)
@@ -75,32 +91,36 @@ def montar():
     for nome, v in VIDEOS.items():
         origem = raiz / 'imagens' / 'originais' / v['arquivo']
         caminhada = ler(origem, *v['andar'])
+        chave, corpo = v.get('chave', 'magenta'), v.get('corpo', CORPO)
+        quadros_golpe = v.get('quadros_golpe', QUADROS_GOLPE)
         custo, inicio, tamanho = achar_ciclo(caminhada)
-        andar = [recortar(caminhada[inicio + round(k * tamanho / QUADROS_ANDAR)]) for k in range(QUADROS_ANDAR)]
+        andar = [recortar(caminhada[inicio + round(k * tamanho / QUADROS_ANDAR)], chave) for k in range(QUADROS_ANDAR)]
         base = unir([caixa(q) for q in andar])
         largura_base = base[2] - base[0]
 
-        ataque = [recortar(q) for q in ler(origem, *v['golpe'])]
-        # O risco de velocidade, muito além do corpo, é aparado.
-        limite = base[2] + largura_base // 4
-        for q in ataque:
-            q[:, limite:, 3] = 0
-        golpe = [ataque[round(k * (len(ataque) - 1) / (QUADROS_GOLPE - 1))] for k in range(QUADROS_GOLPE)]
+        ataque = [recortar(q, chave) for q in ler(origem, *v['golpe'])]
+        # No golpe, o risco de velocidade muito além do corpo é aparado.
+        if v.get('aparar', True):
+            limite = base[2] + largura_base // 4
+            for q in ataque:
+                q[:, limite:, 3] = 0
+        golpe = [ataque[round(k * (len(ataque) - 1) / (quadros_golpe - 1))] for k in range(quadros_golpe)]
 
         x0, y0, x1, y1 = unir([base] + [caixa(q) for q in golpe])
         x0, y0, x1, y1 = x0 - 4, max(0, y0 - 4), x1 + 4, y1 + 4
-        escala = CORPO / max(largura_base, base[3] - base[1])
+        escala = corpo / max(largura_base, base[3] - base[1])
         w, h = round((x1 - x0) * escala), round((y1 - y0) * escala)
-        folha = Image.new('RGBA', (w * (QUADROS_ANDAR + QUADROS_GOLPE), h))
+        folha = Image.new('RGBA', (w * (QUADROS_ANDAR + quadros_golpe), h))
         for n, q in enumerate(andar + golpe):
             recorte = Image.fromarray(q).crop((x0, y0, x1, y1)).convert('RGBa')
             folha.paste(recorte.resize((w, h), Image.LANCZOS).convert('RGBA'), (n * w, 0))
         destino = raiz / 'imagens' / (nome + '-anim.webp')
         folha.save(destino, 'WEBP', quality=86, method=6)
         medidas[nome] = {
-            'l': w, 'a': h, 'andar': QUADROS_ANDAR, 'golpe': QUADROS_GOLPE, 'ciclo': round(tamanho * 1000 / FPS),
+            'l': w, 'a': h, 'andar': QUADROS_ANDAR, 'golpe': quadros_golpe, 'ciclo': round(tamanho * 1000 / FPS),
+            'duracao': round((v['golpe'][1] - v['golpe'][0]) * 1000),
             # Centro e pés do personagem dentro de cada quadro, e o tamanho do corpo.
-            'x': round(((base[0] + base[2]) / 2 - x0) * escala), 'y': round((base[3] - y0) * escala), 'corpo': CORPO,
+            'x': round(((base[0] + base[2]) / 2 - x0) * escala), 'y': round((base[3] - y0) * escala), 'corpo': corpo,
         }
         print(nome, 'ciclo de', tamanho, 'quadros, diferença', round(float(custo), 2), '| quadros no golpe', len(ataque),
               '| folha', folha.size, destino.stat().st_size, 'bytes')

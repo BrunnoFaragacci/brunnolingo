@@ -1,0 +1,84 @@
+/* Desenhos da fazenda feitos com as figuras de js/figuras.js e js/animacoes.js: usados no campo, nas batalhas e nas listas. */
+(function () {
+  'use strict';
+
+  const BL = window.BL;
+  const FIGURAS = window.FIGURAS || {};
+  const ANIMACOES = window.ANIMACOES || {};
+  const n = (v) => +v.toFixed(2);
+  const caminho = (id) => 'imagens/fazenda/' + id + '.webp';
+
+  /* Retângulo ocupado por uma figura centralizada em x e apoiada em chao; "escala" é o tamanho de uma célula da folha. */
+  function medida(id, escala, x = 0, chao = 0) {
+    const [l, a] = FIGURAS[id];
+    const w = l * escala / 100, h = a * escala / 100;
+    return { x: x - w / 2, y: chao - h, w, h };
+  }
+  function figura(id, escala, x = 0, chao = 0, classe = '') {
+    if (!FIGURAS[id]) return '';
+    const m = medida(id, escala, x, chao);
+    return '<image class="figura ' + classe + '" href="' + caminho(id) + '" x="' + n(m.x) + '" y="' + n(m.y) + '" width="' + n(m.w) + '" height="' + n(m.h) + '"/>';
+  }
+  const icone = (id, classe = '') => '<img class="ico ' + classe + '" src="' + caminho(id) + '" alt="" draggable="false">';
+
+  /* ---------- Folhas de animação ---------- */
+  /* "corpo": maior lado do personagem, em unidades do campo. O desenho começa parado (primeiro quadro da ação). */
+  function folha(tipo, corpo, chao = 0) {
+    const a = ANIMACOES[tipo], k = corpo / a.corpo;
+    return '<svg class="quadros" data-folha="' + tipo + '" data-quadro="' + a.andar + '" x="' + n(-a.x * k) + '" y="' + n(chao - a.y * k) + '" width="' + n(a.l * k) +
+      '" height="' + n(a.a * k) + '" viewBox="0 0 ' + a.l + ' ' + a.a + '" overflow="hidden" aria-hidden="true"><image href="imagens/' + tipo +
+      '-anim.webp" x="' + -a.andar * a.l + '" width="' + a.l * (a.andar + a.golpe) + '" height="' + a.a + '"/></svg>';
+  }
+  function quadro(el, numero) {
+    if (el.dataset.quadro === String(numero)) return;
+    el.dataset.quadro = numero;
+    el.firstChild.setAttribute('x', -numero * ANIMACOES[el.dataset.folha].l);
+  }
+
+  /* ---------- Itens do campo (o centro do lote fica em 0,0) ---------- */
+  const ENFEITES = { flor: 54, arvore: 80, pinheiro: 80, lanterna: 70, barraca: 64, fonte: 70, estatua: 66, casa: 80 };
+  const DEFESAS = { cerca: 64, torre: 86, canhao: 66 };
+  const ANIMAIS = { galinha: 36, vaca: 52, ovelha: 46 };
+  const BALANCAM = ['arvore', 'pinheiro', 'flor'];
+
+  /* Fumaça de chaminé: três nuvens que sobem em sequência. */
+  function fumaca(x, y) {
+    return [0, 1, 2].map((i) => '<g transform="translate(' + n(x) + ',' + n(y) + ')"><circle class="fumaca" r="3.4" style="animation-delay:' + -i * 1.1 + 's"/></g>').join('');
+  }
+
+  function enfeite(id) {
+    const escala = ENFEITES[id], chao = 13, m = medida(id, escala, 0, chao);
+    let antes = '', depois = '';
+    if (id === 'lanterna') antes = '<circle class="halo" cx="' + n(m.x + m.w * 0.27) + '" cy="' + n(m.y + m.h * 0.5) + '" r="' + n(m.h * 0.27) + '"/>';
+    if (id === 'casa') depois = fumaca(m.x + m.w * 0.68, m.y + m.h * 0.08);
+    if (id === 'fonte') {
+      depois = [-17, -9, 9, 17, -13, 13].map((dx, i) => '<g transform="translate(0,' + n(m.y + m.h * 0.14) + ')"><circle class="gota" r="1.8" style="--dx:' + dx +
+        'px;animation-delay:' + -i * 0.23 + 's"/></g>').join('');
+    }
+    return antes + figura(id, escala, 0, chao, BALANCAM.includes(id) ? 'balanca' : '') + depois;
+  }
+
+  function defesa(id) {
+    if (id === 'cao') return BL.pose('cao', 52, 11);
+    return figura(id, DEFESAS[id], 0, 13);
+  }
+
+  /* Colmeia com três abelhas em voo. */
+  const colmeia = () => figura('colmeia', 66, 0, 12) +
+    [1, 2, 3].map((i) => '<g class="abelha a' + i + '">' + figura('abelhinha', 68, 0, 4) + '</g>').join('');
+
+  const animal = (id) => (id === 'abelha' ? colmeia() : folha(id, ANIMAIS[id], 7));
+
+  /* Quatro pés de uma cultura; estagio: muda, broto ou maduro. */
+  const PES = [[1, -9], [-21, 1], [21, 1], [0, 11]];
+  function cultura(id, estagio) {
+    const nome = estagio === 'maduro' ? 'planta-' + id : estagio === 'broto' ? 'broto-' + id : 'muda';
+    const escala = estagio === 'maduro' ? 40 : estagio === 'broto' ? 34 : 26;
+    return PES.map(([x, y], i) => '<g transform="translate(' + x + ',' + y + ')"><g class="pe pe' + i + '">' + figura(nome, escala, 0, 5) + '</g></g>').join('');
+  }
+
+  /* Imagem parada de um animal, enfeite ou defesa para as listas. */
+  const retrato = (id) => icone(id === 'abelha' ? 'colmeia' : id, 'retrato');
+
+  BL.sprites = { figura, medida, icone, folha, quadro, fumaca, enfeite, defesa, animal, colmeia, cultura, retrato };
+})();
