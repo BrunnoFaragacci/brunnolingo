@@ -106,7 +106,7 @@
       progresso: {}, baus: {}, palavras: {}, erros: [],
       diario: { data: BL.dia(), xp: 0, licoes: 0, perfeitas: 0, resgatadas: {}, partidas: 0, toques: 0 },
       contadores: { licoes: 0, perfeitas: 0, praticas: 0 },
-      /* Estrelas obtidas nos minijogos da trilha. */
+      /* Sem uso desde a retirada dos minijogos; mantido para o progresso já salvo. */
       jogos: {},
       /* Modo idle (ver js/vila.js). "predios" guarda somente os níveis comprados. */
       vila: {

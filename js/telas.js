@@ -24,28 +24,21 @@
     '<rect width="12" height="10" fill="#2b4a8b"/><g fill="#fff"><circle cx="3" cy="3" r="1"/><circle cx="8.5" cy="3" r="1"/><circle cx="5.8" cy="5.5" r="1"/><circle cx="3" cy="8" r="1"/><circle cx="8.5" cy="8" r="1"/></g></svg>';
 
   /* ---------- Progresso na trilha ---------- */
-  const SEQUENCIA_JOGOS = Object.keys(BL.JOGOS);
-  /* Nós de cada unidade, em ordem: lição, minijogo, lição, baú, lição, minijogo, lição, revisão. */
+  /* Nós de cada unidade, em ordem: lição, lição, baú, lição, lição e revisão. */
   function nos() {
     const lista = [];
-    BL.tema().unidades.forEach((u, ui) => {
-      const jogo = (ordem) => ({
-        tipo: 'jogo', id: u.id + '-j' + ordem, unidade: u, ordem,
-        jogo: SEQUENCIA_JOGOS[(ui * 2 + ordem - 1) % SEQUENCIA_JOGOS.length]
-      });
+    BL.tema().unidades.forEach((u) => {
       u.licoes.forEach((l, i) => {
-        if (i === 1) lista.push(jogo(1));
         if (i === 2) lista.push({ tipo: 'bau', id: u.id + '-b', unidade: u });
-        if (i === 3) lista.push(jogo(2));
         lista.push({ tipo: 'licao', id: l.id, unidade: u, licao: l });
       });
       lista.push({ tipo: 'revisao', id: u.id + '-r', unidade: u });
     });
     return lista;
   }
-  /* Baús e minijogos são recompensas: não bloqueiam o avanço. */
-  const recompensa = (n) => n.tipo === 'bau' || n.tipo === 'jogo';
-  const feito = (n) => (n.tipo === 'bau' ? !!BL.estado.baus[n.id] : n.tipo === 'jogo' ? !!BL.estado.jogos[n.id] : !!BL.estado.progresso[n.id]);
+  /* Os baús são recompensas: não bloqueiam o avanço. */
+  const recompensa = (n) => n.tipo === 'bau';
+  const feito = (n) => (n.tipo === 'bau' ? !!BL.estado.baus[n.id] : !!BL.estado.progresso[n.id]);
   /* O nó atual é a primeira lição ou revisão ainda não concluída. */
   const noAtual = (lista) => lista.find((n) => !feito(n) && !recompensa(n));
   function aberto(lista, n) {
@@ -183,10 +176,9 @@
         const concluido = feito(n), eAtual = n === atual, livre = aberto(lista, n);
         const vezes = Number(BL.estado.progresso[n.id]) || 0;
         const icone = n.tipo === 'bau' ? (concluido ? '📭' : '🎁') : !livre ? '🔒'
-          : n.tipo === 'jogo' ? BL.JOGOS[n.jogo].icone : n.tipo === 'revisao' ? '🏆' : concluido ? '👑' : '⭐';
-        const nome = n.tipo === 'bau' ? 'Baú de moedas' : n.tipo === 'jogo' ? 'Minijogo: ' + BL.JOGOS[n.jogo].nome
+          : n.tipo === 'revisao' ? '🏆' : concluido ? '👑' : '⭐';
+        const nome = n.tipo === 'bau' ? 'Baú de moedas'
           : n.tipo === 'revisao' ? 'Revisão da unidade' : n.licao.titulo;
-        const notaJogo = n.tipo === 'jogo' ? Math.min(3, Number(BL.estado.jogos[n.id]) || 0) : 0;
         const x = deslocamentos[posicao++ % deslocamentos.length];
         const lado = x > 0 ? 'lado-esquerdo' : 'lado-direito';
         let figura = '';
@@ -198,7 +190,6 @@
           '<button type="button" class="no ' + (concluido ? 'concluido' : livre ? 'aberto' : 'bloqueado') + (eAtual ? ' atual' : '') + ' ' + n.tipo + '"' +
           ' data-acao="no" data-id="' + n.id + '" aria-label="' + esc(nome + (livre ? '' : ' (bloqueado)')) + '">' + icone + '</button>' +
           (vezes && n.tipo === 'licao' ? '<span class="estrelas">' + '★'.repeat(Math.min(3, vezes)) + '☆'.repeat(3 - Math.min(3, vezes)) + '</span>' : '') +
-          (notaJogo ? '<span class="estrelas">' + '★'.repeat(notaJogo) + '☆'.repeat(3 - notaJogo) + '</span>' : '') +
           figura + '</div>';
       });
       html += '</div></section>';
@@ -230,22 +221,6 @@
       BL.som('vitoria');
       BL.desenhar();
       await BL.dialogo({ titulo: 'Você ganhou ' + premio + ' moedas!', conteudo: '<div class="chama">🪙</div>', botoes: [{ rotulo: 'Continuar', valor: true }] });
-      return;
-    }
-
-    if (n.tipo === 'jogo') {
-      const j = BL.JOGOS[n.jogo];
-      const ok = await BL.dialogo({
-        titulo: j.nome,
-        texto: j.desc + (feito(n) ? ' Você já recebeu o prêmio desta fase; repetir rende um prêmio menor.' : ' Conquiste estrelas para ganhar moedas e folhas.'),
-        conteudo: '<div class="chama">' + j.icone + '</div>',
-        botoes: [{ rotulo: 'Jogar', valor: true }, { rotulo: 'Voltar', valor: false, classe: 'texto' }]
-      });
-      if (ok) {
-        /* O jogo usa as palavras das lições da unidade que antecedem a fase. */
-        const licoes = n.unidade.licoes.slice(0, n.ordem === 1 ? 1 : 3);
-        BL.iniciarJogo({ jogo: n.jogo, fase: n.id, palavras: licoes.flatMap((l) => l.listaPalavras) });
-      }
       return;
     }
 

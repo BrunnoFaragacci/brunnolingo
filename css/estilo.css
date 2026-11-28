@@ -318,44 +318,8 @@ body.na-entrada > .barra-lateral, body.na-entrada > .pagina { visibility: hidden
 .cartao-tema[aria-pressed="true"] { border-color: var(--azul); background: var(--azul-claro); }
 .rodape-interesses { position: sticky; bottom: -1.2rem; background: var(--fundo); padding: .6rem 0 .4rem; display: flex; flex-direction: column; gap: .4rem; }
 
-/* Minijogos */
-.no.jogo.aberto { background: var(--roxo); box-shadow: 0 8px 0 var(--roxo-escuro); }
-.sessao.jogo .sessao-topo { justify-content: space-between; }
-.jogo-nome { flex: 1; }
-.placar { white-space: nowrap; font-weight: 900; }
-.memoria { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; perspective: 700px; }
-.carta { position: relative; height: clamp(82px, 16dvh, 130px); border: 0; background: none; padding: 0; transform-style: preserve-3d; transition: transform .35s ease; }
-.carta span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; padding: .3rem; line-height: 1.2; overflow-wrap: anywhere; }
-.carta .verso { background: var(--roxo); box-shadow: inset 0 -5px 0 var(--roxo-escuro); color: #fff; font-size: 2rem; font-weight: 900; }
-.carta .frente { background: var(--superficie); border: 3px solid var(--borda); transform: rotateY(180deg); }
-.carta em { font-style: normal; font-size: 1.7rem; }
-.carta.virada { transform: rotateY(180deg); }
-.carta.achada .frente { border-color: var(--verde); background: color-mix(in srgb, var(--verde) 18%, var(--superficie)); }
-.baloes { width: 100%; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: .8rem; }
-.alvo { margin: 0; text-align: center; font-size: 1.6rem; font-weight: 900; }
-.ceu { position: relative; flex: 1; min-height: 240px; overflow: hidden; border-radius: 20px; background: linear-gradient(#8fd3ff, #e6f6ff); touch-action: manipulation; }
-.balao-jogo { position: absolute; top: 0; width: min(31%, 124px); height: 112px; border: 0; border-radius: 50% 50% 48% 48%; padding: .4rem; color: #fff; font-size: 1rem; line-height: 1.15; font-weight: 900; text-shadow: 0 1px 3px rgba(0,0,0,.45); overflow-wrap: anywhere; will-change: transform; user-select: none; }
-.balao-jogo::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 22px; background: rgba(0,0,0,.35); }
-.balao-jogo.cor0 { background: #ef476f; } .balao-jogo.cor1 { background: #7b4fd6; } .balao-jogo.cor2 { background: #f08a00; }
-.balao-jogo.certo { background: #3f9f00; box-shadow: 0 0 0 8px rgba(88,204,2,.45); }
-.balao-jogo.errado { background: #5c6b73; opacity: .7; }
-.soletrar { align-items: center; text-align: center; }
-.dica-palavra { display: flex; flex-direction: column; align-items: center; }
-.dica-palavra span { font-size: 4rem; line-height: 1.2; }
-.dica-palavra strong { font-size: 1.4rem; }
-.casas { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: .35rem; }
-.casas small { align-self: center; color: var(--texto-fraco); font-size: 1.1rem; margin-right: .3rem; }
-.casas i { width: 2.1rem; height: 2.8rem; border-bottom: 4px solid var(--borda); font-style: normal; font-size: 1.7rem; font-weight: 900; }
-.casas.completa i { color: var(--verde); border-color: var(--verde); }
-.letras { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
-.ficha.letra { min-width: 50px; font-size: 1.4rem; font-weight: 900; }
 .ficha.errada { animation: tremer .35s ease; border-color: var(--vermelho); }
 @keyframes tremer { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-.estrelas-grandes { font-size: 3rem; letter-spacing: .3rem; color: var(--amarelo); line-height: 1.1; }
-.estrelas-grandes i { color: var(--borda); font-style: normal; }
-.premios { font-size: 1.4rem; font-weight: 900; margin: 0; }
-.acoes-finais { display: flex; flex-direction: column; gap: .7rem; width: 100%; max-width: 320px; }
-
 /* Vila (modo idle) */
 #menu a { position: relative; }
 .alerta { position: absolute; top: 6px; right: calc(50% - 20px); width: 11px; height: 11px; border-radius: 50%; background: var(--vermelho); border: 2px solid var(--fundo); }
@@ -388,7 +352,7 @@ body.na-entrada > .barra-lateral, body.na-entrada > .pagina { visibility: hidden
 
 /* Toque */
 button, a, label { touch-action: manipulation; }
-.botao, .no, .opcao, .ficha, .carta, .audio, .chip, #menu a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.botao, .no, .opcao, .ficha, .audio, .chip, #menu a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* Recortes de tela dos celulares */
 .indicadores { padding-top: calc(1rem + env(safe-area-inset-top)); }
@@ -398,14 +362,12 @@ button, a, label { touch-action: manipulation; }
 .dialogo { max-height: 92dvh; }
 
 /* Computador: mouse e teclado */
-.so-teclado { display: none; margin: 0; text-align: center; }
 @media (hover: hover) and (pointer: fine) {
-  .so-teclado { display: block; }
   #menu a:not(.ativa):hover { background: var(--suave); }
   .opcao:not(.escolhida, .feita, .errada):hover:not(:disabled), .modo:hover:not(:disabled), .termo:hover,
   .chip:not(.ativa):hover, .frase-guia:hover, .cartao-tema[aria-pressed="false"]:hover,
   .ficha:not(.usada, .errada):hover:not(:disabled) { background: var(--suave); }
-  .botao:hover:not(:disabled), .audio:hover, .no:not(.bloqueado):hover, .carta:not(.virada):hover .verso, .balao-jogo:hover { filter: brightness(1.07); }
+  .botao:hover:not(:disabled), .audio:hover, .no:not(.bloqueado):hover { filter: brightness(1.07); }
 }
 
 /* Fazenda */
@@ -615,16 +577,6 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
   .ficha { height: 42px; padding-top: .25rem; padding-bottom: .25rem; }
   textarea { font-size: 1rem; }
   .sessao-rodape { padding-top: .5rem; padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
-  .memoria { grid-template-columns: repeat(4, 1fr); }
-  .carta { height: clamp(56px, 19dvh, 100px); }
-  .carta em { font-size: 1.2rem; }
-  .carta b { font-size: .85rem; }
-  .jogo .sub { margin: 0; }
-  .ceu { min-height: 150px; }
-  .balao-jogo { height: 76px; }
-  .alvo { font-size: 1.2rem; }
-  .baloes { gap: .4rem; }
-  .dica-palavra span { font-size: 2.2rem; }
   .audio.grande { width: 58px; height: 58px; font-size: 1.5rem; border-radius: 16px; }
   .audios .audio:not(.grande) { width: 46px; height: 46px; font-size: 1.2rem; }
   .chama { font-size: 3.5rem; }

@@ -175,11 +175,7 @@
       : '<p class="sub centro">Presente recebido. Volte amanhã para manter a sequência.</p>');
 
     return '<h2>Presente diário</h2><div class="cartao">' + presente + '</div>' +
-      '<h2>Marcos da vila</h2><div class="cartao">' + marco + '</div>' +
-      '<h2>Fliperama</h2><p class="sub">As ' + BL.PARTIDAS_PREMIADAS + ' primeiras partidas do dia rendem prêmios (' +
-      Math.max(0, BL.PARTIDAS_PREMIADAS - e.diario.partidas) + ' restantes).</p><div class="modos">' +
-      Object.entries(BL.JOGOS).map(([id, j]) => '<button type="button" class="modo" data-vila="jogar" data-id="' + id + '"><span class="icone">' + j.icone +
-        '</span><span><strong>' + j.nome + '</strong><small>' + j.desc + '</small></span></button>').join('') + '</div>';
+      '<h2>Marcos da vila</h2><div class="cartao">' + marco + '</div>';
   };
 
   /* Atualiza os números a cada segundo, sem redesenhar a tela. */
@@ -262,9 +258,6 @@
       BL.salvar();
       BL.desenhar();
       BL.dialogo({ titulo: 'Presente do dia ' + p.dias, texto: 'Você recebeu ' + moedas + ' moedas e ' + formatar(folhas) + ' folhas.', conteudo: '<div class="chama">🎁</div>', botoes: [{ rotulo: 'Continuar', valor: true }] });
-      return;
-    } else if (acao === 'jogar') {
-      BL.iniciarJogo({ jogo: id, palavras: BL.licoesConhecidas().flatMap((l) => l.listaPalavras) });
       return;
     }
     BL.salvar();
