@@ -75,13 +75,15 @@
     }
     return { id: tipo, faixa, classe: faixa ? 'brilho-' + faixa : '' };
   }
-  /* Imagem do personagem para as listas: o primeiro quadro parado da aparência atual. */
+  /* Imagem do personagem para as listas: o primeiro quadro parado da aparência atual.
+     Em RECORTE, a largura mostrada quando uma lança comprida deixaria o corpo pequeno. */
+  const RECORTE = { 'galo-1': 215 };
   function personagem(tipo, nivel = 1, classe = '') {
     const a = aparenciaDe(tipo, nivel), folhaDele = ANIMACOES[a.id], pose = POSES[a.id];
     const d = folhaDele || pose;
     if (!d) return icone(tipo, 'retrato ' + classe);
     const x = folhaDele ? -folhaDele.andar * d.l : 0, largura = d.l * (folhaDele ? folhaDele.andar + folhaDele.golpe : pose.n);
-    return '<svg class="personagem ' + a.classe + ' ' + classe + '" viewBox="0 0 ' + d.l + ' ' + d.a + '" overflow="hidden" aria-hidden="true"><image href="imagens/' + a.id +
+    return '<svg class="personagem ' + a.classe + ' ' + classe + '" viewBox="0 0 ' + (RECORTE[a.id] || d.l) + ' ' + d.a + '" overflow="hidden" aria-hidden="true"><image href="imagens/' + a.id +
       (folhaDele ? '-anim' : '-poses') + '.webp" x="' + x + '" width="' + largura + '" height="' + d.a + '"/></svg>';
   }
 

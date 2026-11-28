@@ -48,7 +48,7 @@ As plantações, os enfeites, as defesas, as construções da vila e os ícones 
 
 As aparências dos níveis 5, 10 e 15 usam o nome do animal seguido de 1, 2 ou 3 (por exemplo, `galo-1` em `ferramentas/quadros.py` ou `cao-1` em `ferramentas/poses.py`). O site passa a usá-las assim que constam em `js/animacoes.js` ou `js/poses.js`; enquanto não existem, o animal ganha um brilho na cor da faixa de nível.
 
-O cão de guarda usa uma folha de 4 poses (parado, abanando a cauda, preparando o bote e mordendo), gerada em uma única imagem em grade 2 x 2 com fundo magenta. Salve a imagem em `imagens/originais/` e execute `python ferramentas/poses.py`, que grava `imagens/<nome>-poses.webp` e `js/poses.js`.
+O cão de guarda usa uma folha de 4 poses (parado, abanando a cauda, preparando o bote e mordendo), gerada em uma única imagem em grade 2 x 2 com fundo magenta. Salve a imagem em `imagens/originais/` e execute `python ferramentas/poses.py`, que grava `imagens/<nome>-poses.webp` e `js/poses.js`. No nível 5, o gerador omitiu o capacete na pose agachada; `python ferramentas/capacete.py` faz esse ajuste antes de `poses.py`.
 
 Um arquivo de tema novo deve ser incluído em `index.html`, em `sw.js` e em `testes/validar.js`.
 

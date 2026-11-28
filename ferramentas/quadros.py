@@ -20,6 +20,11 @@ VIDEOS = {
     'cabra': {'arquivo': 'cabra.mkv', 'andar': (4.5, 8.9), 'golpe': (9.75, 10.65)},
     'falcao': {'arquivo': 'falcao.mp4', 'andar': (0.4, 6.4), 'golpe': (7.1, 8.3), 'chave': 'rosa'},
     'touro': {'arquivo': 'touro.mp4', 'andar': (0.4, 5.8), 'golpe': (7.0, 8.3), 'chave': 'rosa'},
+    # Aparências dos níveis 5, 10 e 15: o nome do animal seguido de 1, 2 ou 3.
+    # Com lança na horizontal, o tamanho é medido pela altura, para o corpo não encolher.
+    'galo-1': {'arquivo': 'galo-1.mp4', 'andar': (0.4, 6.4), 'golpe': (6.7, 8.3), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'cabra-1': {'arquivo': 'cabra-1.mp4', 'andar': (0.4, 6.4), 'golpe': (7.8, 9.3), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'falcao-1': {'arquivo': 'falcao-1.mp4', 'andar': (0.4, 6.2), 'golpe': (6.7, 8.1), 'chave': 'rosa', 'aparar': False},
     # Fazenda: o segundo trecho é a ação (ciscar, pastar, plantar), mostrada por inteiro.
     'galinha': {'arquivo': 'galinha.mp4', 'andar': (0.4, 6.5), 'golpe': (7.4, 9.0), **FAZENDA},
     'vaca': {'arquivo': 'vaca.mp4', 'andar': (0.4, 6.4), 'golpe': (7.0, 9.9), **FAZENDA},
@@ -110,7 +115,8 @@ def montar():
 
         x0, y0, x1, y1 = unir([base] + [caixa(q) for q in golpe])
         x0, y0, x1, y1 = x0 - 4, max(0, y0 - 4), x1 + 4, y1 + 4
-        escala = corpo / max(largura_base, base[3] - base[1])
+        altura_base = base[3] - base[1]
+        escala = corpo / (altura_base if v.get('por_altura') else max(largura_base, altura_base))
         w, h = round((x1 - x0) * escala), round((y1 - y0) * escala)
         folha = Image.new('RGBA', (w * (QUADROS_ANDAR + quadros_golpe), h))
         for n, q in enumerate(andar + golpe):

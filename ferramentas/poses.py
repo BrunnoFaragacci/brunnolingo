@@ -16,6 +16,10 @@ from quadros import caixa, recortar, unir
 # avanco: deslocamento à direita, em pontos do original; altura: distância dos pés ao chão.
 FOLHAS = {
     'cao': {'arquivo': 'cao-poses.jpg', 'avanco': [0, None, 0, 30], 'altura': [0, None, 0, 24]},
+    # Nível 5. O arquivo é gerado por ferramentas/capacete.py; a imagem tem o dobro do tamanho.
+    'cao-1': {'arquivo': 'cao-1-poses-ajustada.png', 'avanco': [0, None, 0, 60], 'altura': [0, None, 0, 48],
+              # A cauda da pose 4 passa do meio da imagem: a linha de baixo é dividida mais à esquerda.
+              'divisao': 1004},
 }
 CORPO = 180                 # altura da primeira pose na folha, em pontos
 
@@ -34,7 +38,8 @@ medidas = {}
 for nome, f in FOLHAS.items():
     original = np.array(Image.open(raiz / 'imagens' / 'originais' / f['arquivo']).convert('RGB'))
     lado = original.shape[0] // 2
-    poses = [recortar(original[j * lado:(j + 1) * lado, i * lado:(i + 1) * lado]) for j in range(2) for i in range(2)]
+    cortes = [(0, lado, 2 * lado), (0, f.get('divisao', lado), 2 * lado)]
+    poses = [recortar(original[j * lado:(j + 1) * lado, cortes[j][i]:cortes[j][i + 1]]) for j in range(2) for i in range(2)]
     # Posição de cada pose em um mesmo plano: pés da primeira em y = 0, centro em x = 0.
     x0, _, x1, y1 = caixa(poses[0])
     centro, chao = (x0 + x1) // 2, y1
