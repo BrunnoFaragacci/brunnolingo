@@ -11,9 +11,9 @@
   /* Painéis ao lado do campo, reunidos por assunto. Cada um: ícone, nome da aba e título. */
   const PAINEIS = {
     pedidos: ['📜', 'Pedidos', 'Pedidos dos vizinhos'], celeiro: ['📦', 'Celeiro', 'Celeiro'], animais: ['🐾', 'Capturar', 'Capturar animais'],
-    batalha: ['⚔️', 'Atacar', 'Batalhas'], vila: ['🏘️', 'Vila', 'Vila da Capi'], premios: ['🎁', 'Prêmios', 'Prêmios']
+    treino: ['🥋', 'Treinar', 'Campo de treino'], batalha: ['⚔️', 'Atacar', 'Batalhas'], vila: ['🏘️', 'Vila', 'Vila da Capi'], premios: ['🎁', 'Prêmios', 'Prêmios']
   };
-  const GRUPOS = [['Produção', ['pedidos', 'celeiro']], ['Batalhas', ['animais', 'batalha']], ['Extras', ['vila', 'premios']]];
+  const GRUPOS = [['Produção', ['pedidos', 'celeiro']], ['Batalhas', ['animais', 'treino', 'batalha']], ['Extras', ['vila', 'premios']]];
 
   /* Escolhas da tela; não fazem parte do progresso salvo.
      "aberto": lote com as opções à mostra. "movendo": lote cujo item está sendo mudado de lugar.
@@ -42,11 +42,16 @@
     F.criar(BL.estado, agora);
     const daFazenda = F.concluirObras(BL.estado, agora);
     const prontas = daFazenda.concat(BL.vila.concluir(agora));
-    if (!prontas.length) return false;
+    const treinos = window.Treino.concluir(BL.estado, agora);
+    if (!prontas.length && !treinos.length) return false;
     BL.salvar();
-    BL.aviso('🔨 ' + (prontas.length === 1 ? prontas[0].nome + ' agora está no nível ' + prontas[0].nivel + '.' : prontas.length + ' obras concluídas.'));
-    const nova = daFazenda.find((o) => o.tipo === 'bicho' && o.nivel % 5 === 0);
+    if (prontas.length) BL.aviso('🔨 ' + (prontas.length === 1 ? prontas[0].nome + ' agora está no nível ' + prontas[0].nivel + '.' : prontas.length + ' obras concluídas.'));
+    if (treinos.length) BL.treino.avisar(treinos);
+    /* A aparência muda ao alcançar os níveis 5, 10 e 15, por obra ou por treino. */
+    const nova = daFazenda.find((o) => o.tipo === 'bicho' && o.nivel % 5 === 0) ||
+      treinos.find((t) => t.subiu && F.aparencia(t.nivel) > F.aparencia(t.nivel - t.subiu));
     if (nova) novaAparencia(nova.id, nova.nivel);
+    BL.treino.atualizar();
     if (!semRedesenhar && $('.fazenda')) {
       refazer();
       trocar('.painel-fazenda', conteudoDoPainel());
@@ -230,6 +235,7 @@
     const n = maduros().length, proxima = F.AREAS[faz().area + 1];
     const falta = proxima && (F.nivel(BL.estado) < proxima.nivel ? 'nível ' + proxima.nivel : folhas() < proxima.custo ? 'faltam folhas' : '');
     return (n > 1 ? '<button type="button" class="botao pequeno" data-faz="colher-tudo">🧺 Colher tudo (' + n + ')</button>' : '') +
+      '<button type="button" class="botao azul pequeno" data-faz="treinar">🥋 Campo de treino</button>' +
       (proxima ? '<button type="button" class="botao contorno pequeno" data-faz="expandir"' + (falta ? ' disabled' : '') + '>🗺️ Ampliar para ' + proxima.colunas + '×' + proxima.linhas +
         ' · ' + num(proxima.custo) + ' 🍃' + (falta ? ' (' + falta + ')' : '') + '</button>' : '');
   }
@@ -336,7 +342,7 @@
   }
 
   const conteudoDoPainel = () => '<h2 class="titulo-painel">' + PAINEIS[painel][2] + '</h2>' +
-    ({ pedidos, celeiro, animais: () => BL.bichos.painel(), batalha: () => BL.batalha.painel(), vila: () => BL.vila.producao(), premios: () => BL.vila.premios() })[painel]();
+    ({ pedidos, celeiro, animais: () => BL.bichos.painel(), treino: () => BL.treino.painel(), batalha: () => BL.batalha.painel(), vila: () => BL.vila.producao(), premios: () => BL.vila.premios() })[painel]();
 
   function abas() {
     const aviso = { animais: BL.bichos.haCaptura(), pedidos: faz().pedidos.some((p) => F.podeEntregar(BL.estado, p)), vila: BL.vila.armazemCheio(), premios: BL.vila.temPremio() };
@@ -687,6 +693,7 @@
       const r = window.Batalha.procurar(e, BL.dia(), agora);
       if (resultado(r, 'vitoria')) BL.falar('A wild ' + F.PERSONAGENS[r.selvagem].palavra + ' appeared!');
     } else if (acao === 'enfrentar') BL.duelo.capturar();
+    else if (acao === 'treinar') { BL.treino.abrir(id); return; }
     else if (acao === 'expandir') {
       if (resultado(F.expandir(e, agora), 'vitoria')) { BL.desenhar(); return; }
     } else if (acao === 'remover') {
@@ -759,6 +766,7 @@
     trocar('.info-lote', info());
     if (!gesto) trocar('.barra-campo', barraDoCampo());
     document.querySelectorAll('.fazenda [data-obra]').forEach((el) => { el.textContent = tempo(Number(el.dataset.obra) - agora); });
+    if (painel === 'treino') trocar('.painel-fazenda', conteudoDoPainel());
     document.querySelectorAll('[data-espera]').forEach((el) => {
       const p = faz().pedidos[Number(el.dataset.espera)];
       if (p) el.textContent = tempo(p.espera - agora);

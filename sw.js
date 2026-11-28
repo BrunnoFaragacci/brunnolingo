@@ -1,10 +1,10 @@
 /* Funcionamento sem internet: busca na rede e, se falhar, usa a cópia salva. */
-const CACHE = 'brunnolingo-v18';
+const CACHE = 'brunnolingo-v19';
 const FIGURAS = ['planta-cenoura', 'planta-trigo', 'planta-milho', 'planta-batata', 'planta-tomate', 'planta-morango', 'planta-girassol', 'planta-abobora', 'muda', 'broto-cenoura', 'broto-trigo', 'broto-milho', 'broto-batata', 'broto-tomate', 'broto-morango', 'broto-girassol', 'broto-abobora', 'brotinhos', 'flor', 'arvore', 'pinheiro', 'lanterna', 'barraca', 'fonte', 'estatua', 'casa', 'cerca', 'torre', 'canhao', 'abelhinha', 'colmeia', 'horta', 'quiosque', 'livraria', 'escola', 'museu', 'foguete', 'item-cenoura', 'item-trigo', 'item-milho', 'item-batata', 'item-tomate', 'item-morango', 'item-girassol', 'item-abobora', 'item-ovo', 'item-leite', 'item-la', 'item-mel', 'item-adubo', 'item-agua', 'item-folha', 'item-brilho', 'galinha', 'vaca', 'ovelha', 'cao'];
 const ARQUIVOS = [
   './', 'index.html', 'css/estilo.css', 'manifest.webmanifest',
   'js/curso.js', 'js/temas.js', 'js/temas-bem-estar.js', 'js/temas-diversos.js', 'js/base.js', 'js/audio.js', 'js/avatar.js', 'js/colecoes.js', 'js/correcao.js',
-  'js/licao.js', 'js/fazenda-regras.js', 'js/batalha-regras.js', 'js/duelo-regras.js', 'js/fazenda.js', 'js/animacoes.js', 'js/poses.js', 'js/figuras.js', 'js/sprites.js', 'js/fazenda-vida.js', 'js/bichos.js', 'js/batalha.js', 'js/duelo-efeitos.js', 'js/duelo.js', 'js/vila.js', 'js/interesses.js', 'js/telas.js', 'js/conta.js',
+  'js/licao.js', 'js/fazenda-regras.js', 'js/batalha-regras.js', 'js/duelo-regras.js', 'js/treino-regras.js', 'js/fazenda.js', 'js/animacoes.js', 'js/poses.js', 'js/figuras.js', 'js/sprites.js', 'js/fazenda-vida.js', 'js/bichos.js', 'js/batalha.js', 'js/duelo-efeitos.js', 'js/duelo.js', 'js/treino.js', 'js/vila.js', 'js/interesses.js', 'js/telas.js', 'js/conta.js',
   'imagens/galo.webp', 'imagens/cabra.webp', 'imagens/falcao.webp', 'imagens/touro.webp', 'imagens/galo-anim.webp', 'imagens/cabra-anim.webp', 'imagens/falcao-anim.webp', 'imagens/touro-anim.webp', 'imagens/galinha-anim.webp', 'imagens/vaca-anim.webp', 'imagens/ovelha-anim.webp', 'imagens/capi-anim.webp', 'imagens/cao-poses.webp', 'imagens/galo-1-anim.webp', 'imagens/cabra-1-anim.webp', 'imagens/falcao-1-anim.webp', 'imagens/cao-1-poses.webp',
   'icones/icone.svg', 'icones/icone-192.png', 'icones/icone-512.png',
   ...FIGURAS.map((n) => 'imagens/fazenda/' + n + '.webp')

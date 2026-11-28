@@ -123,6 +123,8 @@
     const obras = F.acelerar(BL.estado, F.ACELERA_POR_LICAO, agora) + acelerar(F.ACELERA_POR_LICAO, agora);
     concluir(agora);
     F.concluirObras(BL.estado, agora);
+    /* Os treinos adiantados são concluídos pelo relógio da fazenda, que também avisa. */
+    const treinos = window.Treino.acelerar(BL.estado, F.ACELERA_POR_LICAO, agora);
     acumular(agora);
     v().mexido = agora;
     v().impulsoAte = Math.min(agora + MAX_IMPULSO, Math.max(agora, v().impulsoAte) + 30 * MINUTO);
@@ -130,7 +132,7 @@
     window.Fazenda.criar(BL.estado, agora);
     const adubo = window.Fazenda.darAdubo(BL.estado, window.Fazenda.ADUBO_POR_LICAO, agora);
     const folego = window.Batalha.darFolego(BL.estado, agora);
-    return { folhas, adubo, folego, obras, impulso: duracao(v().impulsoAte - agora) };
+    return { folhas, adubo, folego, obras, treinos, impulso: duracao(v().impulsoAte - agora) };
   };
 
   function colher() {

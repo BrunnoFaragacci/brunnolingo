@@ -1,4 +1,4 @@
-/* Efeitos desenhados por código para o duelo: cargas, água, fogo, gelo, pedras, fumaça e impactos.
+/* Efeitos desenhados por código para o duelo: cargas, feixes, golpes em área, avanços, prisões e impactos.
    Há dois quadros: o do chão (atrás dos animais) e o da frente. Coordenadas do campo (960 × 560). */
 (function () {
   'use strict';
@@ -17,8 +17,26 @@
     fogo: ['255,255,235', '255,224,130', '255,122,24', '220,38,38'],
     gelo: ['255,255,255', '207,250,254', '103,232,249', '14,116,144'],
     pedras: ['254,243,199', '214,178,120', '161,98,7', '87,52,16'],
-    clones: ['255,255,255', '221,214,254', '139,92,246', '76,29,149']
+    clones: ['255,255,255', '221,214,254', '139,92,246', '76,29,149'],
+    raio: ['255,255,255', '254,249,195', '250,204,21', '202,138,4'],
+    descarga: ['255,255,255', '254,249,195', '250,204,21', '202,138,4'],
+    lancachamas: ['255,255,235', '255,224,130', '255,102,24', '185,28,28'],
+    psiquico: ['255,255,255', '251,207,232', '236,72,153', '157,23,77'],
+    redemoinho: ['255,255,255', '186,236,255', '56,170,255', '30,100,255'],
+    investida: ['255,255,255', '241,245,249', '148,163,184', '71,85,105'],
+    rolamento: ['255,247,237', '253,215,170', '194,112,61', '124,45,18'],
+    escavar: ['254,243,199', '214,178,120', '146,96,42', '87,52,16'],
+    salto: ['255,255,255', '220,252,231', '74,222,128', '22,101,52'],
+    turbilhao: ['255,255,235', '255,224,130', '249,115,22', '154,52,18'],
+    orbes: ['255,255,255', '233,213,255', '168,85,247', '107,33,168'],
+    drenar: ['255,241,242', '254,205,211', '244,63,94', '136,19,55'],
+    esfera: ['196,181,253', '124,58,237', '59,7,100', '15,5,40'],
+    telecinese: ['255,255,255', '245,208,254', '217,70,239', '134,25,143'],
+    tempestade: ['255,255,255', '231,229,228', '168,162,158', '68,64,60'],
+    evolucao: ['255,255,255', '254,240,138', '251,191,36', '180,83,9']
   };
+  /* Efeito de contato de cada golpe que não tem um próprio. */
+  const FAMILIAS = { redemoinho: 'agua', lancachamas: 'fogo', turbilhao: 'fogo', raio: 'eletrico', descarga: 'eletrico', psiquico: 'mente', telecinese: 'mente', esfera: 'mente', orbes: 'leve', drenar: 'leve' };
 
   /* calmo(): verdadeiro quando o aparelho pede menos animação. */
   BL.efeitosDoDuelo = function (chao, frente, calmo) {
@@ -75,7 +93,23 @@
     }
 
     /* O que acontece quando um especial alcança o alvo. */
-    function impacto(tipo, px, py, pes) {
+    function impacto(golpe, px, py, pes) {
+      const tipo = FAMILIAS[golpe] || golpe;
+      if (tipo === 'leve') {
+        anel(px, py, 60, TONS[golpe][1], 0.35);
+        gotas(px, py, 10, 300, null, TAU, TONS[golpe][1]);
+        tremer(5);
+        return;
+      }
+      if (tipo === 'eletrico' || tipo === 'mente') {
+        estrela(px, py);
+        anel(px, py, 120, TONS[golpe][1], 0.45);
+        anel(px, py, 75, TONS[golpe][2], 0.6);
+        gotas(px, py, 30, 560, null, TAU, TONS[golpe][1]);
+        tremer(14);
+        piscar(0.45);
+        return;
+      }
       if (tipo === 'agua') {
         gotas(px, py, 40, 520);
         anel(px, py, 110);
@@ -337,6 +371,252 @@
       });
     }
 
+    /* ---------- Feixes ---------- */
+    function linha(pontos, largura, cor) {
+      x.strokeStyle = cor;
+      x.lineWidth = largura;
+      x.lineCap = 'round';
+      x.lineJoin = 'round';
+      x.beginPath();
+      pontos.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p.x, p.y));
+      x.stroke();
+    }
+    const entre = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+    /* Traçado quebrado entre dois pontos, sorteado a cada quadro. */
+    function zigue(de, para, passos, desvio) {
+      const dx = para.x - de.x, dy = para.y - de.y, n = Math.hypot(dx, dy) || 1;
+      return Array.from({ length: passos + 1 }, (_, i) => {
+        const p = entre(de, para, i / passos), lado = i && i < passos ? sortear(-desvio, desvio) : 0;
+        return { x: p.x - dy / n * lado, y: p.y + dx / n * lado };
+      });
+    }
+    function relampago(de, para, forca, porte = 1) {
+      if (forca <= 0.02) return;
+      const [branco, claro, medio, fundo] = TONS.raio;
+      const tronco = zigue(de, para, 11, calmo() ? 6 : 30 * porte);
+      linha(tronco, 34 * forca * porte, 'rgba(' + fundo + ',.3)');
+      linha(tronco, 17 * forca * porte, 'rgba(' + medio + ',.9)');
+      linha(tronco, 8 * forca * porte, 'rgb(' + claro + ')');
+      linha(tronco, 3 * forca * porte, 'rgb(' + branco + ')');
+      [3, 6, 8].forEach((i) => {
+        const raiz = tronco[i], ponta = { x: raiz.x + sortear(-90, 90), y: raiz.y + sortear(-90, 90) };
+        linha(zigue(raiz, ponta, 4, 16), 4 * forca * porte, 'rgba(' + claro + ',.85)');
+      });
+      esfera(de.x, de.y, 15 * forca * porte, 0, 'raio');
+      esfera(para.x, para.y, 24 * forca * porte, 1, 'raio');
+    }
+    /* Feixe reto com anéis que correm por ele. */
+    function feixe(de, para, tom, largura, forca, tempo, aneis = true) {
+      if (forca <= 0.02) return;
+      const [branco, claro, medio, fundo] = TONS[tom], pulsa = 1 + (calmo() ? 0 : 0.12 * Math.sin(tempo * 50));
+      [[1.9, 'rgba(' + fundo + ',.25)'], [1.15, 'rgba(' + medio + ',.85)'], [0.7, 'rgb(' + claro + ')'], [0.32, 'rgb(' + branco + ')']]
+        .forEach(([k, cor]) => linha([de, para], largura * k * forca * pulsa, cor));
+      const angulo = Math.atan2(para.y - de.y, para.x - de.x), total = Math.hypot(para.x - de.x, para.y - de.y);
+      if (aneis) {
+        x.strokeStyle = 'rgba(' + claro + ',.9)';
+        x.lineWidth = 4 * forca;
+        for (let i = 0; i < Math.floor(total / 55); i++) {
+          const p = entre(de, para, ((i * 55 + tempo * 420) % total) / total);
+          x.beginPath(); x.ellipse(p.x, p.y, largura * 0.35, largura * (0.85 + 0.2 * fixo(i)) * forca, angulo, 0, TAU); x.stroke();
+        }
+      }
+      esfera(de.x, de.y, largura * 0.45 * forca, tempo, tom);
+      esfera(para.x, para.y, largura * 0.55 * forca, -tempo, tom);
+    }
+    /* Torrente de chamas que se alarga até a ponta. */
+    function torrente(de, para, forca, tempo, porte = 1) {
+      if (forca <= 0.02) return;
+      const total = Math.hypot(para.x - de.x, para.y - de.y) || 1, nx = -(para.y - de.y) / total, ny = (para.x - de.x) / total;
+      [[1, 'rgba(185,28,28,.55)'], [0.72, 'rgba(249,115,22,.85)'], [0.42, 'rgba(251,191,36,.95)'], [0.18, 'rgba(255,251,214,.95)']].forEach(([k, cor], camada) => {
+        x.fillStyle = cor;
+        for (let i = 0; i <= 22; i++) {
+          const s = (i / 22 + (calmo() ? 0 : (tempo * 1.7) % (1 / 22))), p = entre(de, para, Math.min(1, s));
+          const treme = calmo() ? 0 : Math.sin(s * 21 - tempo * 34 + camada) * 13 * s;
+          x.beginPath(); x.arc(p.x + nx * treme, p.y + ny * treme, (9 + 38 * s) * k * forca * porte, 0, TAU); x.fill();
+        }
+      });
+      for (let i = 0; i < quantas(3); i++) { const p = entre(de, para, Math.random()); brasa(p.x, p.y, 26); }
+      if (Math.random() < 0.5) vapor(para.x, para.y - 20, 1, 30, '110,90,80');
+    }
+    /* Encontro de dois feixes. */
+    function clarear(px, py, tomA, tomB, forca, tempo) {
+      const raio = 28 + 26 * forca + (calmo() ? 0 : 6 * Math.sin(tempo * 60));
+      esfera(px, py, raio, tempo, tomA);
+      esfera(px, py, raio * 0.7, -tempo * 1.6, tomB);
+      for (let i = 0; i < 5; i++) linha(zigue({ x: px, y: py }, { x: px + sortear(-130, 130), y: py + sortear(-130, 130) }, 4, 18), 3, 'rgba(255,255,255,.85)');
+      gotas(px, py, 4, 520, null, TAU, TONS[Math.random() < 0.5 ? tomA : tomB][1]);
+      if (Math.random() < 0.6) vapor(px, py, 1, 40);
+      tremer(6 + 8 * forca);
+    }
+
+    /* ---------- Golpes em volta ---------- */
+    /* Braços de água em espiral ao redor de quem lança. */
+    function redemoinho(px, py, raio, forca, tempo) {
+      if (forca <= 0.02) return;
+      [[22, 'rgba(37,99,235,.55)'], [13, 'rgba(76,195,255,.9)'], [5, 'rgba(235,250,255,.95)']].forEach(([largura, cor]) => {
+        for (let braco = 0; braco < 5; braco++) {
+          const pontos = Array.from({ length: 16 }, (_, i) => {
+            const s = i / 15, a = braco * TAU / 5 + (calmo() ? 0 : tempo * 11) + s * 2.6, r = raio * s;
+            return { x: px + Math.cos(a) * r, y: py + Math.sin(a) * r * 0.5 - 40 * (1 - s) - Math.sin(s * Math.PI) * 35 };
+          });
+          linha(pontos, largura * forca, cor);
+        }
+      });
+      for (let i = 0; i < quantas(3); i++) { const a = sortear(0, TAU); gotas(px + Math.cos(a) * raio, py + Math.sin(a) * raio * 0.5 - 20, 1, 260); }
+    }
+    /* Anéis e arcos elétricos. */
+    function descarga(px, py, raio, forca, tempo) {
+      if (forca <= 0.02) return;
+      for (let i = 0; i < 3; i++) {
+        const k = calmo() ? (i + 1) / 3 : (tempo * 2.6 + i / 3) % 1;
+        x.strokeStyle = 'rgba(250,204,21,' + forca * (1 - k * 0.6) + ')';
+        x.lineWidth = 9 * (1 - k) + 2;
+        x.beginPath(); x.ellipse(px, py, raio * (0.25 + 0.75 * k), raio * (0.25 + 0.75 * k) * 0.6, 0, 0, TAU); x.stroke();
+      }
+      for (let i = 0; i < 7; i++) {
+        const a = i * TAU / 7 + sortear(-0.3, 0.3), ponta = { x: px + Math.cos(a) * raio, y: py + Math.sin(a) * raio * 0.6 };
+        const raios = zigue({ x: px, y: py }, ponta, 6, 20);
+        linha(raios, 6 * forca, 'rgba(250,204,21,.85)');
+        linha(raios, 2 * forca, '#ffffff');
+      }
+    }
+
+    /* ---------- Avanços ---------- */
+    /* Poeira de quem rola ou investe. */
+    function poeira(px, py) {
+      if (Math.random() < 0.8) vapor(px, py - 12, 1, 18, '214,190,150');
+    }
+    function giro(px, py, raio, tempo) {
+      x.strokeStyle = 'rgba(255,255,255,.8)';
+      x.lineWidth = 5;
+      x.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const a = tempo * 18 + i * TAU / 3;
+        x.beginPath(); x.arc(px, py, raio * (0.85 + i * 0.13), a, a + 1.4); x.stroke();
+      }
+    }
+    /* Terra remexida acima de quem cava. */
+    function monte(px, py, tempo) {
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.2 + tempo * 6;
+        rocha(x, px + Math.cos(a) * (14 + 22 * fixo(i)), py - 4 - Math.abs(Math.sin(a)) * 14, 8 + 9 * fixo(i + 4), i, a, '#8a6a4a');
+      }
+      c.fillStyle = 'rgba(70,45,20,.55)';
+      c.beginPath(); c.ellipse(px, py + 2, 52, 18, 0, 0, TAU); c.fill();
+      if (Math.random() < 0.7) pedacos(px, py - 8, 1, 260, '120,96,72', 'pedra');
+      poeira(px, py);
+    }
+
+    /* ---------- Prisões ---------- */
+    /* Redemoinho de fogo em torno do alvo. */
+    function turbilhao(px, py, raio, forca, tempo, n) {
+      if (forca <= 0.02) return;
+      for (let andar = 0; andar < 6; andar++) {
+        const altura = andar * 30 * forca, r = raio * (0.55 + andar * 0.11);
+        for (let i = 0; i < 9; i++) {
+          const a = i * TAU / 9 + (calmo() ? 0 : tempo * (9 - andar * 0.7)) + andar;
+          const frente = Math.sin(a) > 0, q = 0.55 + 0.45 * fixo(i + andar * 9 + n);
+          x.globalAlpha = (frente ? 0.62 : 0.9) * forca;
+          lingua(px + Math.cos(a) * r, py + Math.sin(a) * r * 0.34 - altura, 12 * q, 38 * q, andar % 2 ? '#fbbf24' : '#ea580c');
+        }
+      }
+      x.globalAlpha = 1;
+      if (Math.random() < 0.6) brasa(px, py - sortear(20, 150), raio);
+    }
+    /* Esfera escura que envolve o alvo erguido. */
+    function prisao(px, py, raio, forca, tempo) {
+      if (forca <= 0.02) return;
+      const r = raio * (0.5 + 0.5 * suave(forca)), g = x.createRadialGradient(px, py, r * 0.2, px, py, r * 1.25);
+      g.addColorStop(0, 'rgba(76,29,149,' + 0.18 * forca + ')');
+      g.addColorStop(0.7, 'rgba(46,16,101,' + 0.62 * forca + ')');
+      g.addColorStop(0.82, 'rgba(167,139,250,' + 0.85 * forca + ')');
+      g.addColorStop(1, 'rgba(15,5,40,0)');
+      x.fillStyle = g;
+      x.beginPath(); x.arc(px, py, r * 1.25, 0, TAU); x.fill();
+      x.strokeStyle = 'rgba(221,214,254,' + 0.8 * forca + ')';
+      x.lineWidth = 2.5;
+      for (let i = 0; i < 4; i++) {
+        const a = (calmo() ? 0 : tempo * (3 + i)) + i * 1.7;
+        x.beginPath(); x.ellipse(px, py, r, r * (0.2 + 0.18 * i), a, 0, TAU * 0.7); x.stroke();
+      }
+    }
+    /* Contorno mental de quem é erguido. */
+    function halo(px, py, raio, tempo) {
+      for (let i = 0; i < 3; i++) {
+        const k = calmo() ? (i + 1) / 3 : (tempo * 1.9 + i / 3) % 1;
+        x.strokeStyle = 'rgba(232,121,249,' + (1 - k) + ')';
+        x.lineWidth = 7 * (1 - k) + 1;
+        x.beginPath(); x.ellipse(px, py + 50 - 100 * k, raio * (1 - 0.3 * k), raio * 0.32, 0, 0, TAU); x.stroke();
+      }
+      esfera(px, py, raio * 0.24, tempo, 'telecinese');
+    }
+    const orbe = (px, py, raio, tempo) => esfera(px, py, raio, tempo, 'orbes');
+
+    /* ---------- Quedas ---------- */
+    /* Rochas que flutuam (k negativo) e desabam sobre a área (k de 0 a 1). */
+    function meteoros(px, py, raio, k, tempo, n) {
+      for (let i = 0; i < 13; i++) {
+        const a = i * 2.4 + n, r = raio * Math.sqrt((i + 0.5) / 13), bx = px + Math.cos(a) * r, by = py + Math.sin(a) * r * 0.55;
+        const alto = 210 + 90 * fixo(i + n), tam = 13 + 17 * fixo(i * 3 + n);
+        let altura;
+        if (k < 0) altura = alto * suave((1 + k) * 1.6) + (calmo() ? 0 : Math.sin(tempo * 9 + i) * 7);
+        else altura = alto * (1 - suave(k * 3.4 - fixo(i * 7) * 0.5));
+        if (k > 0.45) continue;
+        if (k >= 0 && !calmo()) linha([{ x: bx, y: by - altura - tam }, { x: bx, y: by - altura - tam - 55 }], 4, 'rgba(255,255,255,.55)');
+        rocha(x, bx, by - altura, tam, i + n, tempo * (1 + fixo(i)) + i, '#8f7a66');
+      }
+      if (k < 0 || k > 0.8) return;
+      const forte = suave(k * 5) * (1 - suave((k - 0.35) / 0.45));
+      const g = x.createRadialGradient(px, py - 30, 0, px, py - 30, raio * 1.35);
+      g.addColorStop(0, 'rgba(255,255,255,' + forte + ')');
+      g.addColorStop(0.55, 'rgba(255,244,214,' + 0.75 * forte + ')');
+      g.addColorStop(1, 'rgba(255,230,180,0)');
+      x.fillStyle = g;
+      x.beginPath(); x.ellipse(px, py - 30, raio * 1.35, raio, 0, 0, TAU); x.fill();
+    }
+
+    /* ---------- Dreno e transformação ---------- */
+    /* Laço ondulado; os pontos correm do alvo para quem o lançou. */
+    function laco(de, para, tempo, forca) {
+      if (forca <= 0.02) return;
+      const dx = para.x - de.x, dy = para.y - de.y, n = Math.hypot(dx, dy) || 1;
+      [-1, 1].forEach((lado) => {
+        const pontos = Array.from({ length: 25 }, (_, i) => {
+          const s = i / 24, p = entre(de, para, s), onda = Math.sin(s * Math.PI) * (34 * lado + (calmo() ? 0 : Math.sin(s * 14 + tempo * 16 + lado) * 12));
+          return { x: p.x - dy / n * onda, y: p.y + dx / n * onda };
+        });
+        linha(pontos, 11 * forca, 'rgba(136,19,55,.4)');
+        linha(pontos, 4.5 * forca, 'rgba(251,113,133,.95)');
+        for (let i = 0; i < 4; i++) {
+          const p = pontos[Math.floor((1 - ((tempo * 1.5 + i / 4) % 1)) * 24)];
+          esfera(p.x, p.y, 5 * forca, tempo, 'drenar');
+        }
+      });
+    }
+    function poder(pes, altura, tempo) {
+      const g = c.createRadialGradient(pes.x, pes.y, 0, pes.x, pes.y, 90);
+      g.addColorStop(0, 'rgba(254,240,138,.75)');
+      g.addColorStop(1, 'rgba(251,191,36,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.ellipse(pes.x, pes.y, 90, 34, 0, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(253,224,71,.8)';
+      c.lineWidth = 4;
+      for (let i = 0; i < 5; i++) {
+        const k = calmo() ? i / 5 : (tempo * 1.3 + i / 5) % 1, ox = (fixo(i * 7) - 0.5) * 100;
+        c.globalAlpha = 1 - k;
+        c.beginPath(); c.moveTo(pes.x + ox, pes.y - k * altura); c.lineTo(pes.x + ox, pes.y - k * altura - 30); c.stroke();
+        c.globalAlpha = 1;
+      }
+      if (!calmo() && Math.random() < 0.35) nova({ tipo: 'brilho', x: pes.x + sortear(-55, 55), y: pes.y - sortear(0, altura), vy: -90, vida: 0.5, raio: sortear(2, 4), cor: '254,240,138' });
+    }
+    function transformar(px, py) {
+      anel(px, py, 160, '254,240,138', 0.55);
+      anel(px, py, 100, '255,255,255', 0.4);
+      gotas(px, py, 36, 560, null, TAU, '253,224,71');
+      piscar(0.75);
+      tremer(12);
+    }
+
     /* ---------- Chão ---------- */
     function escurecer(quanto) {
       if (quanto <= 0) return;
@@ -507,7 +787,8 @@
 
     return {
       limpar, marcas, escurecer, mira, area, aura, carga, jato, bola, chamas, trilha, bloco, erupcao,
-      impacto, explosao, estouroDePedras, fumaca, gotas, vapor, pedacos, pingar, anel, linhas, numero, estrela, rastro, marca, tremer, piscar, particular
+      impacto, explosao, estouroDePedras, fumaca, gotas, vapor, pedacos, pingar, anel, linhas, numero, estrela, rastro, marca, tremer, piscar, particular,
+      relampago, feixe, torrente, clarear, redemoinho, descarga, poeira, giro, monte, turbilhao, prisao, halo, orbe, meteoros, laco, poder, transformar
     };
   };
 })();

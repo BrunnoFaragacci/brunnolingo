@@ -232,6 +232,13 @@
       if (c.data > minha.data) r.fazenda.captura = Object.assign({}, c);
       else if (c.data === minha.data) minha.usadas = Math.max(minha.usadas, c.usadas);
     });
+    /* O que cada animal aprendeu no treino é somado; o treino em andamento é o do aparelho usado por último. */
+    if (window.Treino) {
+      Object.entries(r.fazenda.bichos || {}).forEach(([id, meu]) => {
+        const copias = comFazenda.map((lado) => (lado.fazenda.bichos || {})[id]).filter(Boolean);
+        if (copias.length) window.Treino.unir(meu, copias, copias[0]);
+      });
+    }
     maiores(r.vila.predios, antiga.predios);
     r.vila.armazem = Math.max(r.vila.armazem, antiga.armazem);
     Object.assign(r.vila.marcos, antiga.marcos);

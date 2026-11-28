@@ -60,10 +60,15 @@ assert(D.especial(d, 0, 'agua') && eu.energia === 100 - D.GOLPES_ESPECIAIS.agua.
 assert(!D.especial(d, 0, 'gelo') && !D.desviar(d, 0), 'Quem carrega não repete nem desvia');
 
 /* Todos os ataques atingem um alvo parado e erram quem desvia depois da mira. */
-TODOS.filter((g) => g !== 'clones').forEach((g) => {
+const ATAQUES = TODOS.filter((g) => D.GOLPES_ESPECIAIS[g].forma !== 'apoio');
+assert.strictEqual(TODOS.length, 21);
+/* Os golpes em volta exigem o rival por perto. */
+const aproximar = (b, g) => { if (D.GOLPES_ESPECIAIS[g].forma === 'volta') b.ele.x = b.eu.x + 150; };
+ATAQUES.forEach((g) => {
   [false, true].forEach((desvia) => {
     const b = bancada();
-    assert(D.especial(b.d, 0, g));
+    aproximar(b, g);
+    assert(D.especial(b.d, 0, g), g);
     const eventos = passar(b.d, 4.5, (agora) => { if (desvia && agora.some((e) => e.tipo === 'trava')) D.desviar(b.d, 1); });
     const dano = danoEm(eventos, 1);
     if (desvia) assert.strictEqual(dano, 0, 'Desviar escapa de ' + g);
@@ -79,14 +84,17 @@ function comClones(golpe) {
   assert.strictEqual(b.eu.clones.length, 2);
   assert.strictEqual(D.impedimento(b.d, 0, 'clones'), 'ativo');
   b.preparar();
+  aproximar(b, golpe);
   D.especial(b.d, 0, golpe);
   const eventos = passar(b.d, 5);
   const lancado = eventos.find((e) => e.tipo === 'lancar' && e.golpe === golpe);
   assert.strictEqual(lancado.copias, 2);
   return danoEm(eventos, 1);
 }
-['agua', 'fogo', 'gelo', 'pedras'].forEach((g) => {
+/* Presos ou erguidos, o rival já sofre o golpe inteiro; os demais ganham força com as cópias. */
+ATAQUES.filter((g) => !['esfera', 'turbilhao', 'telecinese'].includes(g)).forEach((g) => {
   const base = bancada();
+  aproximar(base, g);
   D.especial(base.d, 0, g);
   const sozinho = danoEm(passar(base.d, 5), 1), junto = comClones(g);
   assert(junto > sozinho * 1.25, 'Clones com ' + g + ': ' + sozinho + ' → ' + junto);
@@ -113,19 +121,85 @@ function combinar(primeiro, segundo) {
   const alvo = { x: c.ele.x, y: c.ele.y };
   c.preparar();
   Object.assign(c.ele, alvo);
+  if (D.GOLPES_ESPECIAIS[segundo].forma === 'volta') c.eu.x = alvo.x > 400 ? alvo.x - 150 : alvo.x + 150;
   assert(D.especial(c.d, 0, segundo), segundo);
-  const eventos = passar(c.d, 2);
+  const eventos = passar(c.d, 3.5);
   return { combo: eventos.some((e) => e.tipo === 'combo'), eventos, c };
 }
-const molhadoEGelo = combinar('agua', 'gelo');
-assert(molhadoEGelo.combo, 'Água e depois gelo');
-assert(combinar('gelo', 'pedras').combo, 'Gelo e depois pedras');
-assert(combinar('gelo', 'fogo').combo, 'Gelo e depois fogo');
+/* Cada combinação é possível depois do golpe que a prepara. */
+const PREPARA = { molhado: 'agua', congelado: 'gelo', preso: 'turbilhao' };
+Object.entries(D.COMBOS).forEach(([g, c]) => assert(combinar(PREPARA[c.quando], g).combo, PREPARA[c.quando] + ' e depois ' + g));
 b = bancada();
 D.especial(b.d, 0, 'gelo');
 passar(b.d, 1.2);
 assert.strictEqual(b.ele.estado, 'congelado');
 assert(!D.desviar(b.d, 1) && !D.especial(b.d, 1, 'gelo'), 'Congelado não age');
+
+/* Jatos opostos se chocam, e somente o mais fraco sofre o dano. */
+b = bancada();
+b.ele.energia = 100;
+assert(D.especial(b.d, 0, 'raio') && D.especial(b.d, 1, 'psiquico'));
+let eventos = passar(b.d, 3);
+assert(eventos.some((e) => e.tipo === 'choque'), 'Choque de jatos');
+assert.strictEqual(eventos.find((e) => e.tipo === 'rompeu').de, 1);
+assert(danoEm(eventos, 0) > 0 && danoEm(eventos, 1) === 0);
+assert(danoEm(eventos, 0) < b.ele.forca * D.GOLPES_ESPECIAIS.psiquico.forca);
+
+/* O laço devolve vida a quem o lançou e tira energia do rival. */
+b = bancada();
+b.eu.vida = 100;
+b.ele.energia = 100;
+D.especial(b.d, 0, 'drenar');
+eventos = passar(b.d, 3);
+assert(b.eu.vida > 100 + danoEm(eventos, 1) * 0.7 && b.ele.energia < 100);
+
+/* Transformado, o animal causa mais dano por algum tempo. */
+b = bancada();
+D.especial(b.d, 0, 'evolucao');
+passar(b.d, 1.5);
+assert(b.eu.evoluido > 0);
+assert.strictEqual(D.impedimento(b.d, 0, 'evolucao'), 'ativo');
+b.preparar();
+D.especial(b.d, 0, 'raio');
+assert(Math.abs(danoEm(passar(b.d, 1.5), 1) - b.eu.forca * D.GOLPES_ESPECIAIS.raio.forca * 1.4) < 3);
+passar(b.d, D.GOLPES_ESPECIAIS.evolucao.efeito);
+assert.strictEqual(b.eu.evoluido, 0);
+
+/* O selvagem traz três golpes, ao menos dois de ataque. */
+for (let s = 1; s <= 300; s++) {
+  const golpes = D.criar('galo', 1, 'cao', 1, semente(s)).lutadores[1].golpes;
+  assert.strictEqual(new Set(golpes).size, 3);
+  assert(golpes.filter((g) => ATAQUES.includes(g)).length >= 2);
+}
+
+/* Combate livre: todos os golpes, energia sempre cheia, sem derrota nem limite de tempo. */
+const livre = D.criar('galo', 1, 'cabra', 1, semente(4), [], 'boneco');
+assert.strictEqual(livre.lutadores[0].golpes.length, TODOS.length);
+let reposto = false;
+for (let volta = 0; volta < 12; volta++) {
+  assert(D.especial(livre, 0, ATAQUES[volta % ATAQUES.length]) || livre.lutadores[0].estado !== 'livre');
+  reposto = passar(livre, 8).some((e) => e.tipo === 'reposto') || reposto;
+  assert.strictEqual(livre.lutadores[0].vida, livre.lutadores[0].total, 'O boneco não ataca');
+}
+assert(reposto && !livre.fim && livre.passos * D.PASSO > D.DURACAO);
+dentroDoCampo(livre);
+/* Contra um animal que reage, ninguém é derrotado. */
+const contra = D.criar('galo', 1, 'touro', 1, semente(8), [], 'animal');
+passar(contra, 120, () => dentroDoCampo(contra));
+assert(!contra.fim && contra.lutadores.every((x) => x.vida > 0));
+
+/* Cada golpe resiste a ser usado em sequência, em qualquer posição e com cópias. */
+for (let s = 1; s <= 60; s++) {
+  const caos = D.criar('falcao', 3, 'touro', 3, semente(s), [], 'animal');
+  const sorte = semente(s + 999);
+  passar(caos, 40, () => {
+    if (sorte() < 0.06) D.especial(caos, 0, TODOS[Math.floor(sorte() * TODOS.length)]);
+    if (sorte() < 0.01) D.desviar(caos, 0);
+    dentroDoCampo(caos);
+  });
+  assert(caos.ataques.length < 80, 'Golpes acumulados');
+  caos.lutadores.forEach((x) => assert([x.x, x.y, x.vida, x.energia].every(Number.isFinite)));
+}
 
 /* Níveis: o animal evoluído é mais forte. */
 assert.strictEqual(D.criar('galo', 15, 'galo').lutadores[0].total, Math.round(380 * 2.4));

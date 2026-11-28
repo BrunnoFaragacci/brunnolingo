@@ -50,7 +50,14 @@
     combo: [784, 1047, 1319, 1568].map((f, i) => [f, i * 0.07, 0.25, 'square', 0.1]),
     clone: [[523, 0, 0.1, 'triangle', 0.18], [392, 0.07, 0.14, 'triangle', 0.18]],
     explosao: [[90, 0, 0.45, 'sine', 0.5]],
-    pedras: [[110, 0, 0.3, 'square', 0.12], [82, 0.1, 0.35, 'square', 0.12]]
+    pedras: [[110, 0, 0.3, 'square', 0.12], [82, 0.1, 0.35, 'square', 0.12]],
+    raio: [1760, 440, 1320, 330, 990].map((f, i) => [f, i * 0.045, 0.09, 'sawtooth', 0.12]),
+    mente: [330, 415, 523, 659, 831].map((f, i) => [f, i * 0.08, 0.3, 'sine', 0.16]),
+    orbe: [[880, 0, 0.1, 'sine', 0.16], [1175, 0.05, 0.12, 'sine', 0.12]],
+    dreno: [523, 466, 392, 349, 311].map((f, i) => [f, i * 0.16, 0.22, 'triangle', 0.16]),
+    evolucao: [392, 523, 659, 784, 1047, 1319].map((f, i) => [f, i * 0.09, 0.4, 'triangle', 0.2]),
+    queda: [[70, 0, 0.5, 'sine', 0.55]],
+    choque: [[130, 0, 1, 'sawtooth', 0.1], [196, 0, 1, 'square', 0.07]]
   };
 
   /* Chiado filtrado, para água e movimento: [início, duração, frequência inicial, final, volume]. */
@@ -62,7 +69,12 @@
     explosao: [[0, 0.7, 900, 90, 0.7]],
     gelo: [[0, 0.6, 3200, 1500, 0.22]],
     pedras: [[0, 0.6, 420, 120, 0.5]],
-    clone: [[0, 0.25, 1800, 400, 0.3]]
+    clone: [[0, 0.25, 1800, 400, 0.3]],
+    raio: [[0, 0.35, 3800, 900, 0.4]],
+    vento: [[0, 0.8, 250, 1400, 0.35]],
+    queda: [[0, 0.55, 600, 80, 0.65]],
+    choque: [[0, 1.1, 500, 2200, 0.4]],
+    terra: [[0, 0.8, 220, 110, 0.5]]
   };
   function chiado(c, inicio, duracao, de, para, volume) {
     const amostras = Math.ceil(c.sampleRate * duracao), memoria = c.createBuffer(1, amostras, c.sampleRate), dados = memoria.getChannelData(0);

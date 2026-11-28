@@ -501,8 +501,10 @@ button, a, label { touch-action: manipulation; }
 .abas-fazenda button[aria-selected="true"] { background: var(--azul-claro); border-color: var(--azul); color: var(--azul-texto); }
 /* Ferramentas e as opções da ferramenta escolhida, no mesmo quadro. */
 .instrucao { margin: 0 0 .4rem; border-radius: 12px; background: var(--azul-claro); color: var(--azul-texto); padding: .55rem .75rem; font-weight: 900; font-size: .92rem; }
-.abas-fazenda { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-bottom: .9rem; }
+/* Batalhas, com três abas, ocupa uma linha inteira; os outros dois grupos dividem a primeira. */
+.abas-fazenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: .5rem .7rem; margin-bottom: .9rem; }
 .grupo-abas { display: flex; flex-direction: column; gap: .2rem; }
+.grupo-abas:nth-child(2) { grid-column: 1 / -1; }
 .grupo-abas > small { text-align: center; font-size: .68rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-fraco); }
 .grupo-abas > div { display: flex; gap: .3rem; }
 .titulo-painel { margin: 0 0 .4rem; font-size: 1.25rem; }
@@ -762,6 +764,22 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
 [data-golpe="fogo"] { --cor: #c2410c; --fundo-do-golpe: #f97316; }
 [data-golpe="gelo"] { --cor: #0e7490; --fundo-do-golpe: #06b6d4; }
 [data-golpe="pedras"] { --cor: #713f12; --fundo-do-golpe: #a16207; }
+[data-golpe="raio"] { --cor: #a16207; --fundo-do-golpe: #d99a06; }
+[data-golpe="lancachamas"] { --cor: #b91c1c; --fundo-do-golpe: #ef4444; }
+[data-golpe="psiquico"] { --cor: #be185d; --fundo-do-golpe: #ec4899; }
+[data-golpe="redemoinho"] { --cor: #1d4ed8; --fundo-do-golpe: #3b82f6; }
+[data-golpe="descarga"] { --cor: #854d0e; --fundo-do-golpe: #ca8a04; }
+[data-golpe="investida"] { --cor: #475569; --fundo-do-golpe: #64748b; }
+[data-golpe="rolamento"] { --cor: #9a3412; --fundo-do-golpe: #c2703d; }
+[data-golpe="escavar"] { --cor: #78350f; --fundo-do-golpe: #92602a; }
+[data-golpe="salto"] { --cor: #166534; --fundo-do-golpe: #22a35a; }
+[data-golpe="turbilhao"] { --cor: #9a3412; --fundo-do-golpe: #ea580c; }
+[data-golpe="esfera"] { --cor: #4c1d95; --fundo-do-golpe: #6d28d9; }
+[data-golpe="telecinese"] { --cor: #86198f; --fundo-do-golpe: #c026d3; }
+[data-golpe="orbes"] { --cor: #6b21a8; --fundo-do-golpe: #a855f7; }
+[data-golpe="tempestade"] { --cor: #44403c; --fundo-do-golpe: #78716c; }
+[data-golpe="drenar"] { --cor: #9f1239; --fundo-do-golpe: #e11d48; }
+[data-golpe="evolucao"] { --cor: #b45309; --fundo-do-golpe: #e08a06; }
 .du-carta { position: relative; width: 150px; display: flex; flex-direction: column; align-items: center; gap: .15rem; border: 2px solid var(--borda); border-bottom-width: 5px; border-radius: 16px; background: var(--superficie); color: inherit; font: inherit; padding: .6rem .45rem; line-height: 1.25; cursor: pointer; }
 .du-carta span { font-size: 1.9rem; }
 .du-carta b { font-size: .88rem; }
@@ -793,6 +811,16 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
 .du-lutador.congelado { filter: saturate(.4) brightness(1.2) drop-shadow(0 0 4px #22d3ee); }
 .du-lutador.congelado * { animation-play-state: paused !important; }
 .du-lutador.saltando .du-pose { opacity: .7; }
+.du-lutador.preso { filter: saturate(.8) brightness(1.15) drop-shadow(0 0 6px #d946ef); }
+.du-lutador.evoluido { filter: brightness(1.15) saturate(1.25) drop-shadow(0 0 7px #facc15); }
+.du-livre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.du-rivais { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-weight: 900; font-size: .85rem; }
+.du-livre .du-botao { min-height: 52px; min-width: 170px; }
+.du-paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .45rem; }
+.du-botao.curto { min-height: 58px; padding: .25rem; }
+.du-botao.curto small { font-size: .68rem; line-height: 1.15; text-align: center; opacity: 1; }
+.du-botao.curto span { font-size: 1.25rem; }
+.duelo.livre .du-palco { width: min(100%, max(320px, calc((100dvh - 440px) * 12 / 7))); }
 .du-sombra { fill: rgba(40, 30, 10, .28); }
 .du-grito { position: absolute; left: 0; right: 0; top: 5%; display: flex; justify-content: center; pointer-events: none; }
 .du-grito p { margin: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; color: #fff; text-shadow: 0 2px 0 #0b3a6b, 0 0 14px #0b3a6b; animation: du-surgir .28s ease-out; }
@@ -829,3 +857,41 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
   .du-carta { width: calc(50% - .3rem); }
 }
 @media (prefers-reduced-motion: reduce) { .du-botao.pronto, .du-botao.urgente, .du-grito p, .du-lado.pronto .energia i { animation: none !important; } }
+
+/* ---------- Campo de treino ---------- */
+body.no-treino { overflow: hidden; }
+.treino h3 { margin: .4rem 0 0; text-align: center; }
+.tr-patio svg { display: block; width: 100%; height: auto; border-radius: 18px; }
+.tr-livre { font-size: 20px; font-weight: 900; fill: #5a3b12; }
+.tr-aura { fill: #fde047; opacity: .45; filter: blur(6px); }
+.tr-figura, .tr-boneco, .tr-tiro, .tr-impacto { pointer-events: none; }
+.tr-legendas { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.tr-vaga { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .2rem; text-align: center; line-height: 1.25; }
+.tr-vaga small, .tr-andamento small { color: var(--texto-fraco); font-size: .75rem; }
+.tr-vaga .barra, .ficha-nivel .barra { width: 100%; flex: none; }
+.tr-animais { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.tr-bicho { width: 124px; cursor: pointer; color: inherit; font: inherit; }
+.tr-bicho .personagem { width: 100px; height: 84px; }
+.tr-bicho.ausente { cursor: default; }
+.tr-bicho.ausente .personagem { filter: brightness(0); opacity: .3; }
+.tr-ficha { display: flex; flex-direction: column; gap: .6rem; }
+.tr-topo { display: flex; align-items: center; flex-wrap: wrap; gap: .9rem; }
+.tr-topo > div { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: .3rem; }
+.tr-topo small { color: var(--texto-fraco); }
+.tr-topo .barra { flex: none; }
+.tr-andamento { display: flex; align-items: center; gap: .8rem; border: 2px solid var(--borda); border-radius: 14px; padding: .6rem .8rem; }
+.tr-andamento > div { flex: 1; display: flex; flex-direction: column; gap: .3rem; }
+.tr-andamento .barra { flex: none; }
+.tr-sessoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.tr-sessao { width: 160px; cursor: pointer; color: inherit; font: inherit; }
+.tr-sessao em { font-size: .72rem; font-weight: 800; color: var(--texto-fraco); }
+.treino .sub { margin: 0; text-align: center; font-size: .85rem; }
+.treino .falta-folhas { text-align: center; }
+.tr-golpe { cursor: default; text-align: center; }
+.tr-golpe.sabido { border-color: var(--cor); }
+.tr-golpe.agora { box-shadow: 0 0 0 3px #fde047; }
+.tr-golpe .botao { margin-top: .3rem; }
+.tr-golpe .tr-sabido { color: var(--verde-texto); margin-top: .3rem; }
+.tr-golpe .tr-energia { flex: none; font-weight: 900; }
+.tr-ouvir { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+@media (max-width: 700px) { .tr-legendas { font-size: .85rem; } .tr-golpe { width: calc(50% - .3rem); } }

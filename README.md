@@ -15,7 +15,10 @@ Site para aprender inglês com lições curtas, em português.
 - Login com usuário e senha, com o progresso sincronizado entre aparelhos.
 - Personagem personalizável e loja de itens comprados com as moedas do jogo, com 19 conjuntos inspirados em personagens da cultura pop.
 - Níveis em tudo o que há na fazenda (animais, plantações, enfeites, defesas, construções da vila e animais de batalha), pagos com folhas e com tempo de obra de 1 minuto a 8 horas; cada lição concluída adianta as obras em 30 minutos.
-- Captura diária: três chances por dia de encontrar um animal sorteado, vencê-lo em um duelo de um contra um e capturá-lo. No duelo, os animais se movem e golpeiam sozinhos; antes da luta, o jogador escolhe três golpes especiais para o seu animal (jato d’água, clones, bola de fogo, trilha de gelo e erupção de pedras), decide quando usar cada um e desvia dos golpes do adversário. Os golpes se combinam: os clones repetem o ataque seguinte, a água reforça o gelo, e as pedras e o fogo rendem mais contra um alvo congelado. Os animais de batalha vão do nível 1 ao 15, ficam mais fortes a cada nível e mudam de aparência nos níveis 5, 10 e 15; capturar um repetido sobe um nível.
+- Captura diária: três chances por dia de encontrar um animal sorteado, vencê-lo em um duelo de um contra um e capturá-lo. No duelo, os animais se movem e golpeiam sozinhos; antes da luta, o jogador escolhe três golpes especiais entre os que o seu animal conhece, decide quando usar cada um e desvia dos golpes do adversário. Os golpes se combinam (por exemplo, os clones repetem o ataque seguinte, e um alvo molhado, congelado ou preso fica vulnerável a certos golpes), e dois feixes disparados um contra o outro entram em choque. Os animais de batalha vão do nível 1 ao 15, ficam mais fortes a cada nível e mudam de aparência nos níveis 5, 10 e 15; capturar um repetido sobe um nível.
+- Campo de treino: até três animais treinam ao mesmo tempo, para ganhar experiência e subir de nível (15 minutos, 1 hora ou 4 horas) ou aprender um golpe especial (de 5 minutos a 1 hora); cada lição concluída adianta os treinos em 30 minutos.
+- 21 golpes especiais: cinco conhecidos desde o início (jato d’água, clones, bola de fogo, trilha de gelo e erupção de pedras) e 16 aprendidos no treino (ataque rápido, descarga elétrica, raio elétrico, rolamento, redemoinho, escavação, lança-chamas, salto esmagador, giro de fogo, rajada de orbes, dreno de energia, prisão sombria, raio psíquico, telecinese, tempestade de pedras e transformação).
+- Combate livre: todos os golpes liberados e energia sem fim, contra um boneco ou um animal que reage, sem gastar nada.
 - Batalhas entre fazendas: animais capturados, defesas, quatro rivais controlados pelo jogo, ataques entre contas com saque de folhas, troféus, escudo de proteção e repetição dos ataques.
 - Corações, XP, ofensiva diária, missões, conquistas e ranking semanal simulado.
 - Revisão de erros e de palavras fracas.
@@ -39,6 +42,7 @@ node testes/validar.js
 node testes/fazenda.js
 node testes/batalha.js
 node testes/duelo.js
+node testes/treino.js
 ```
 
 Os sprites dos animais de ataque ficam em `imagens/` e foram gerados com o Gemini. Para criar outros, salve a imagem com fundo magenta em `imagens/originais/`, execute `python ferramentas/recortar.py` e inclua o arquivo em `sw.js`.
