@@ -736,9 +736,6 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
 .em-obra small { display: block; font-weight: 400; }
 .item .em-obra { flex: none; white-space: nowrap; }
 .captura { display: flex; flex-direction: column; gap: .7rem; text-align: center; }
-.chances { display: flex; align-items: center; justify-content: center; gap: .4rem; font-weight: 900; }
-.chances i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--borda); }
-.chances i.cheia { border-color: #333; background: linear-gradient(#ff4b4b 0 42%, #333 42% 58%, #fff 58%); }
 .selvagem { display: flex; flex-direction: column; align-items: center; }
 .selvagem .personagem { width: 150px; height: 130px; }
 .selvagem p { margin: .3rem 0 0; }

@@ -107,26 +107,20 @@ assert.deepStrictEqual(B.validarMapa({ c: 4, l: 4, itens: [[0, 0, 'defesa', 'cao
 assert.deepStrictEqual(B.validarExercito({ galo: 99, dragao: 3 }), { galo: 15 });
 assert.deepStrictEqual(Object.keys(B.validarExercito(undefined)), Object.keys(B.TROPAS), 'Repetições antigas');
 
-/* Captura: três chances por dia, animal sorteado e mantido até o confronto */
+/* Captura: sem limite diário; o animal sorteado é mantido até o confronto */
 const c = novoEstado(0);
 F.criar(c, agora);
 assert.deepStrictEqual(c.fazenda.bichos, { galo: { n: 1 } });
-assert.strictEqual(B.chancesDeCaptura(c, 'd1'), 3);
-assert(!B.gastarChance(c, 'd1', agora), 'Não há animal para enfrentar');
-assert.strictEqual(B.procurar(c, 'd1', agora, () => 0.99).selvagem, 'cao');
-assert.strictEqual(B.procurar(c, 'd1', agora, () => 0).selvagem, 'cao', 'Não se troca o animal sorteado');
-assert(B.gastarChance(c, 'd1', agora));
+assert.strictEqual(B.selvagemDe(c), '', 'Não há animal antes da procura');
+assert.strictEqual(B.procurar(c, agora, () => 0.99).selvagem, 'cao');
+assert.strictEqual(B.procurar(c, agora, () => 0).selvagem, 'cao', 'Não se troca o animal sorteado');
 assert.deepStrictEqual(B.concluirCaptura(c, 'cao', false, agora), { id: 'cao', capturado: false });
-assert(!c.fazenda.bichos.cao && B.selvagemDe(c, 'd1') === '');
-for (let i = 0; i < 2; i++) {
-  B.procurar(c, 'd1', agora, () => 0);
-  assert(B.gastarChance(c, 'd1', agora));
+assert(!c.fazenda.bichos.cao && B.selvagemDe(c) === '');
+for (let i = 0; i < 6; i++) {
+  assert.strictEqual(B.procurar(c, agora, () => 0).selvagem, 'galo');
   B.concluirCaptura(c, 'galo', true, agora);
 }
-assert.strictEqual(c.fazenda.bichos.galo.n, 3, 'Cada repetido sobe um nível');
-assert.strictEqual(B.chancesDeCaptura(c, 'd1'), 0);
-assert(!B.procurar(c, 'd1', agora).ok);
-assert.strictEqual(B.chancesDeCaptura(c, 'd2'), 3, 'No dia seguinte as chances voltam');
+assert.strictEqual(c.fazenda.bichos.galo.n, 7, 'Cada repetido sobe um nível, sem limite no dia');
 assert(B.concluirCaptura(c, 'touro', true, agora).novo);
 c.fazenda.bichos.galo = { n: 14, o: agora + HORA };
 const noMaximo = B.concluirCaptura(c, 'galo', true, agora);

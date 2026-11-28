@@ -1,4 +1,4 @@
-/* Telas dos níveis: coleção de animais de batalha, captura diária e ficha de evolução.
+/* Telas dos níveis: coleção de animais de batalha, captura e ficha de evolução.
    As regras ficam em fazenda-regras.js e batalha-regras.js. */
 (function () {
   'use strict';
@@ -71,17 +71,15 @@
   const nomeDe = (id) => F.PERSONAGENS[id].nome;
 
   function captura() {
-    const hoje = BL.dia(), chances = B.chancesDeCaptura(BL.estado, hoje), selvagem = B.selvagemDe(BL.estado, hoje);
-    const marcas = Array.from({ length: B.CHANCES_POR_DIA }, (_, i) => '<i' + (i < chances ? ' class="cheia"' : '') + '></i>').join('');
+    const selvagem = B.selvagemDe(BL.estado);
     let corpo;
-    if (!chances) corpo = '<p class="sub">As chances de hoje acabaram. Amanhã há outras ' + B.CHANCES_POR_DIA + '.</p>';
-    else if (selvagem) {
+    if (selvagem) {
       const p = F.PERSONAGENS[selvagem], tem = F.temBicho(BL.estado, selvagem);
-      corpo = '<div class="selvagem">' + S.personagem(selvagem, 1, 'surge') + '<p><b lang="en">A wild ' + p.palavra + ' appeared!</b><small>Um ' + p.nome.toLowerCase() + ' selvagem apareceu. ' +
-        (tem ? 'Você já tem esse animal: capturá-lo sobe um nível.' : 'Ele ainda não está na sua coleção.') + '</small></p></div>' +
+      corpo = '<div class="selvagem">' + S.personagem(selvagem, 1, 'surge') + '<p><b lang="en">A wild ' + p.palavra + ' appeared!</b><small>' + (p.fem ? 'Uma ' : 'Um ') + p.nome.toLowerCase() + ' selvagem apareceu. ' +
+        (tem ? 'Você já tem esse animal: ' + (p.fem ? 'capturá-la' : 'capturá-lo') + ' sobe um nível.' : (p.fem ? 'Ela' : 'Ele') + ' ainda não está na sua coleção.') + '</small></p></div>' +
         '<button type="button" class="botao largo vermelho" data-faz="enfrentar">Enfrentar</button>';
     } else corpo = '<div class="selvagem"><span class="moita" aria-hidden="true">🌿</span></div><button type="button" class="botao largo" data-faz="procurar">Procurar um animal</button>';
-    return '<div class="cartao captura"><div class="chances" aria-label="' + chances + ' de ' + B.CHANCES_POR_DIA + ' chances"><span>Chances de hoje</span>' + marcas + '</div>' + corpo + '</div>';
+    return '<div class="cartao captura">' + corpo + '</div>';
   }
 
   function colecao() {
@@ -101,5 +99,5 @@
   const painel = () => '<p class="sub">Vença um animal selvagem em um duelo de um contra um para capturá-lo. Capturar um animal repetido faz o seu subir um nível.</p>' +
     captura() + '<h3>Sua coleção</h3>' + colecao();
 
-  BL.bichos = { painel, ficha, tempo, nomeDe, haCaptura: () => B.chancesDeCaptura(BL.estado, BL.dia()) > 0 };
+  BL.bichos = { painel, ficha, tempo, nomeDe };
 })();

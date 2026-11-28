@@ -327,7 +327,7 @@
     ({ celeiro, animais: () => BL.bichos.painel(), treino: () => BL.treino.painel(), batalha: () => BL.batalha.painel(), vila: () => BL.vila.producao(), premios: () => BL.vila.premios() })[painel]();
 
   function abas() {
-    const aviso = { animais: BL.bichos.haCaptura(), vila: BL.vila.armazemCheio(), premios: BL.vila.temPremio() };
+    const aviso = { vila: BL.vila.armazemCheio(), premios: BL.vila.temPremio() };
     const aba = (id) => '<button type="button" role="tab" data-faz="painel" data-id="' + id + '" aria-selected="' + (id === painel) + '"><span>' + PAINEIS[id][0] + '</span>' + PAINEIS[id][1] +
       (aviso[id] ? '<i class="alerta"></i>' : '') + '</button>';
     return GRUPOS.map(([nome, ids]) => '<div class="grupo-abas" role="presentation"><small>' + nome + '</small><div role="presentation">' + ids.map(aba).join('') + '</div></div>').join('');
@@ -671,7 +671,7 @@
         if (painel === 'animais') trocar('.painel-fazenda', conteudoDoPainel());
       }
     } else if (acao === 'procurar') {
-      const r = window.Batalha.procurar(e, BL.dia(), agora);
+      const r = window.Batalha.procurar(e, agora);
       if (resultado(r, 'vitoria')) BL.falar('A wild ' + F.PERSONAGENS[r.selvagem].palavra + ' appeared!');
     } else if (acao === 'enfrentar') BL.duelo.capturar();
     else if (acao === 'treinar') { BL.treino.abrir(id); return; }
@@ -747,7 +747,7 @@
       refazer();
       $('.coluna-campo').scrollIntoView({ block: 'start', behavior: 'smooth' });
     },
-    alerta: () => { F.criar(BL.estado, Date.now()); return F.prontos(BL.estado, Date.now()) > 0 || BL.bichos.haCaptura(); },
+    alerta: () => { F.criar(BL.estado, Date.now()); return F.prontos(BL.estado, Date.now()) > 0; },
     prontos: () => { F.criar(BL.estado, Date.now()); return F.prontos(BL.estado, Date.now()); }
   };
 })();

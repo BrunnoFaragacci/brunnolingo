@@ -272,37 +272,22 @@
     return eventos;
   }
 
-  /* ---------- Captura diária ---------- */
-  const CHANCES_POR_DIA = 3;
+  /* ---------- Captura ---------- */
   /* Folhas entregues quando se captura um animal que já está no nível máximo. */
   const PREMIO_REPETIDO = 500;
 
-  function chancesDeCaptura(estado, hoje) {
+  const selvagemDe = (estado) => {
     const c = estado.fazenda.captura;
-    return c && c.data === hoje ? Math.max(0, CHANCES_POR_DIA - c.usadas) : CHANCES_POR_DIA;
-  }
-  const selvagemDe = (estado, hoje) => {
-    const c = estado.fazenda.captura;
-    return c && c.data === hoje && tem(F.PERSONAGENS, c.selvagem) ? c.selvagem : '';
+    return c && tem(F.PERSONAGENS, c.selvagem) ? c.selvagem : '';
   };
   /* Sorteia o animal que aparece. Ele permanece até ser enfrentado, para que não se escolha. */
-  function procurar(estado, hoje, agora, sorteio = Math.random) {
-    if (!chancesDeCaptura(estado, hoje)) return { ok: false, motivo: 'As chances de hoje acabaram. Volte amanhã.' };
-    const f = estado.fazenda;
-    if (!f.captura || f.captura.data !== hoje) f.captura = { data: hoje, usadas: 0, selvagem: '' };
-    if (!selvagemDe(estado, hoje)) {
+  function procurar(estado, agora, sorteio = Math.random) {
+    if (!selvagemDe(estado)) {
       const ids = Object.keys(F.PERSONAGENS);
-      f.captura.selvagem = ids[Math.floor(sorteio() * ids.length)];
+      estado.fazenda.captura = { selvagem: ids[Math.floor(sorteio() * ids.length)] };
       estado.vila.mexido = agora;
     }
-    return { ok: true, selvagem: f.captura.selvagem };
-  }
-  /* A chance é gasta quando o duelo começa. */
-  function gastarChance(estado, hoje, agora) {
-    if (!selvagemDe(estado, hoje) || !chancesDeCaptura(estado, hoje)) return false;
-    estado.fazenda.captura.usadas++;
-    estado.vila.mexido = agora;
-    return true;
+    return { ok: true, selvagem: estado.fazenda.captura.selvagem };
   }
   /* Encerra o confronto. Vencido, o animal é capturado: se já estiver na coleção, sobe um nível. */
   function concluirCaptura(estado, id, venceu, agora) {
@@ -345,7 +330,7 @@
 
   const Batalha = {
     PASSO, DURACAO, MARGEM, MAX_FOLEGO, MS_FOLEGO, TROPAS, RIVAIS, capacidade, exercitoDe, validarExercito, pote, estrelasDe,
-    CHANCES_POR_DIA, PREMIO_REPETIDO, chancesDeCaptura, selvagemDe, procurar, gastarChance, concluirCaptura,
+    PREMIO_REPETIDO, selvagemDe, procurar, concluirCaptura,
     folego, proximoFolego, gastarFolego, darFolego, mapaDe, validarMapa, criar, podeLancarEm, lancar, avancar, repetir, simular,
     ataqueDeTreino, aplicarAtaques
   };

@@ -60,7 +60,7 @@
   /* Animais de batalha: conseguidos somente por captura (ver js/batalha-regras.js). "base": custo da primeira evolução. */
   const PERSONAGENS = {
     galo: { nome: 'Galo', palavra: 'rooster', base: 80 },
-    cabra: { nome: 'Cabra', palavra: 'goat', base: 120 },
+    cabra: { nome: 'Cabra', fem: true, palavra: 'goat', base: 120 },
     falcao: { nome: 'Falcão', palavra: 'hawk', base: 160 },
     touro: { nome: 'Touro', palavra: 'bull', base: 240 },
     cao: { nome: 'Cão de guarda', palavra: 'guard dog', base: 120 }

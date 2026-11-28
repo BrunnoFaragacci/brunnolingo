@@ -78,7 +78,7 @@
       (faltam ? '<p class="sub">Aprenda outros ' + faltam + ' golpes no Campo de treino.</p>' : '') +
       '<p class="du-combos"><b>Combinações:</b> 👥 e depois um ataque · 💧 ou 🌊 e depois ❄️, ⚡ ou 🔆 · ❄️ e depois 🪨, 🔥, ♨️, 🦘 ou 🛞 · 🌪️, 🔮 ou ✋ e depois 🌀, ☄️ ou 🟣</p>' +
       '<button type="button" class="botao du-lutar" data-duelo="lutar"' + (golpes.length < 3 ? ' disabled' : '') + '>Lutar</button>' +
-      '<p class="sub">O duelo é de um contra um. A chance só é gasta quando a luta começar.</p></div>';
+      '<p class="sub">O duelo é de um contra um.</p></div>';
   }
 
   function mostrarEscolha() {
@@ -121,11 +121,11 @@
     return tela;
   }
 
-  function abrir(selvagem, hoje) {
-    const tela = criarTela('Duelo de captura', F.PERSONAGENS[selvagem].nome + ' selvagem', 'Vença-o para capturá-lo.');
+  function abrir(selvagem) {
+    const tela = criarTela('Duelo de captura', F.PERSONAGENS[selvagem].nome + ' selvagem', F.PERSONAGENS[selvagem].fem ? 'Vença-a para capturá-la.' : 'Vença-o para capturá-lo.');
     /* Começa com o animal de nível mais alto já selecionado. */
     const animal = meus().sort((a, b) => nivelDe(b) - nivelDe(a))[0];
-    duelo = { tela, selvagem, hoje, animal, golpes: golpesDe(animal), d: null };
+    duelo = { tela, selvagem, animal, golpes: golpesDe(animal), d: null };
     mostrarEscolha();
   }
 
@@ -195,7 +195,8 @@
   function lutar() {
     if (!duelo || duelo.d || duelo.golpes.length !== 3 || !F.temBicho(BL.estado, duelo.animal)) return;
     const id = duelo.animal, golpes = duelo.golpes.slice();
-    if (!B.gastarChance(BL.estado, duelo.hoje, Date.now())) { fechar(); return; }
+    /* O animal pode ter sido enfrentado em outro aparelho enquanto a escolha estava aberta. */
+    if (B.selvagemDe(BL.estado) !== duelo.selvagem) { fechar(); return; }
     /* A escolha fica guardada para o próximo duelo deste animal. */
     BL.estado.fazenda.bichos[id].g = golpes;
     BL.salvar();
@@ -737,19 +738,17 @@
     BL.atualizarIndicadores();
     BL.fazenda.refazer();
     BL.fazenda.atualizarPainel('animais');
-    const restam = B.chancesDeCaptura(BL.estado, BL.dia());
-    const chances = restam ? 'Restam ' + restam + (restam === 1 ? ' chance' : ' chances') + ' hoje.' : 'As chances de hoje acabaram.';
     if (!r.capturado) {
       BL.som('errado');
       BL.falar('It ran away!');
       await BL.dialogo({
-        titulo: 'O ' + p.nome.toLowerCase() + ' fugiu', texto: chances + ' Desvie nos avisos vermelhos e combine os golpes: os clones antes de um ataque causam muito mais dano.',
-        corpo: '<p><b lang="en">It ran away!</b> (Ele fugiu!)</p>', botoes: [{ rotulo: 'Continuar', valor: true }]
+        titulo: (p.fem ? 'A ' : 'O ') + p.nome.toLowerCase() + ' fugiu', texto: 'Desvie nos avisos vermelhos e combine os golpes: os clones antes de um ataque causam muito mais dano.',
+        corpo: '<p><b lang="en">It ran away!</b> (' + (p.fem ? 'Ela' : 'Ele') + ' fugiu!)</p>', botoes: [{ rotulo: 'Continuar', valor: true }]
       });
       return;
     }
     await BL.dialogo({
-      titulo: 'Você venceu!', texto: 'O ' + p.nome.toLowerCase() + ' selvagem está tonto. É a hora da captura.',
+      titulo: 'Você venceu!', texto: (p.fem ? 'A ' : 'O ') + p.nome.toLowerCase() + ' selvagem está ' + (p.fem ? 'tonta' : 'tonto') + '. É a hora da captura.',
       conteudo: '<div class="premio-bicho">' + S.personagem(id, 1, 'tonto') + '</div>', botoes: [{ rotulo: 'Capturar 🧺', valor: true }]
     });
     BL.som('vitoria');
@@ -758,17 +757,17 @@
     const texto = r.novo ? p.nome + ' entrou na sua coleção.'
       : r.folhas ? p.nome + ' já estava no nível máximo da coleção ou chegou a ele: +' + num(r.folhas) + ' folhas.' : p.nome + ' subiu para o nível ' + r.nivel + '.';
     await BL.dialogo({
-      titulo: 'Capturado!', texto: texto + ' ' + chances,
+      titulo: 'Capturado!', texto,
       conteudo: '<div class="premio-bicho">' + S.personagem(id, r.nivel, 'surge') + '</div>',
-      corpo: '<p><b lang="en">Gotcha! You caught the ' + p.palavra + '.</b> (Peguei! Você capturou o ' + p.nome.toLowerCase() + '.)</p>',
+      corpo: '<p><b lang="en">Gotcha! You caught the ' + p.palavra + '.</b> (Peguei! Você capturou ' + (p.fem ? 'a ' : 'o ') + p.nome.toLowerCase() + '.)</p>',
       botoes: [{ rotulo: 'Continuar', valor: true }]
     });
   }
 
   function capturar() {
-    const hoje = BL.dia(), id = B.selvagemDe(BL.estado, hoje);
-    if (duelo || !id || !B.chancesDeCaptura(BL.estado, hoje) || !meus().length) return;
-    abrir(id, hoje);
+    const id = B.selvagemDe(BL.estado);
+    if (duelo || !id || !meus().length) return;
+    abrir(id);
   }
 
   document.addEventListener('click', (ev) => {
