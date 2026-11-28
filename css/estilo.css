@@ -505,6 +505,7 @@ button, a, label { touch-action: manipulation; }
 .chama .ic { width: 1.15em; height: 1.15em; }
 .cartao-tema span .ic { width: 1.5em; height: 1.5em; }
 .av-cabeca { animation: acenar 2.8s ease-in-out infinite; }
+.av-traje { transform-origin: 60px 137px; animation: arfar-leve 2.8s ease-in-out infinite; }
 @keyframes arfar-leve { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, .97); } }
 @keyframes piscada { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
 @keyframes orelhada { 0%, 86%, 100% { transform: rotate(0); } 89% { transform: rotate(-14deg); } 92% { transform: rotate(8deg); } 95% { transform: rotate(-6deg); } }

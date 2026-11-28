@@ -3,7 +3,9 @@
   'use strict';
 
   const BL = window.BL;
-  const TRACO = '#2b1a10';
+  const TRACO = '#3a1a0e';
+  /* Contorno das formas maiores, no mesmo estilo das figuras prontas. */
+  const BORDA = 'stroke="' + TRACO + '" stroke-width="1.8" stroke-linejoin="round"';
 
   /* Opções gratuitas. Cada uma: id → [nome, cor]. */
   BL.OPCOES = {
@@ -33,6 +35,8 @@
   const elip = (x, y, a, b, cor) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '" fill="' + cor + '"/>';
   const linha = (d, cor, l) => '<path d="' + d + '" fill="none" stroke="' + cor + '" stroke-width="' + l + '" stroke-linecap="round" stroke-linejoin="round"/>';
 
+  const texto = (x, y, t, tamanho, cor) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="' + tamanho + '" fill="' + cor + '">' + t + '</text>';
+
   /* Tronco comum às roupas: ocupa a parte inferior do quadro. */
   const TRONCO = 'M24 140V121Q27 99 48 95L60 93L72 95Q93 99 96 121V140Z';
   const gola = (cor) => caminho('M47 95Q60 108 73 95L66 93H54Z', cor);
@@ -60,15 +64,18 @@
     listrada: () => caminho(TRONCO, '#ffffff') + linha('M28 112H92M25 124H95M25 135H95', '#1e5aa8', 5) + gola('#1e5aa8'),
     moletom: () => caminho(TRONCO, '#8e5bd6') + gola('#6c3fae') + linha('M53 103V118M67 103V118', '#ffffff', 2.5) + ret(44, 124, 32, 12, 5, '#7a49c0'),
     jaqueta: () => caminho(TRONCO, '#5d4037') + caminho('M50 95L60 140L70 95L60 93Z', '#eceff1') + linha('M50 95L60 140L70 95', '#3e2723', 3),
-    esporte: () => caminho(TRONCO, '#ffc800') + gola('#1e7d32') + '<text x="60" y="130" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="22" fill="#1e7d32">10</text>',
+    esporte: () => caminho(TRONCO, '#ffc800') + gola('#1e7d32') + texto(60, 130, '10', 22, '#1e7d32'),
     terno: () => caminho(TRONCO, '#263248') + caminho('M48 95L60 122L72 95L60 93Z', '#ffffff') + caminho('M57 101H63L66 119L60 128L54 119Z', '#c62828') + linha('M48 95L56 124M72 95L64 124', '#151d2e', 3),
     heroi: () => caminho('M32 100L12 140H108L88 100Z', '#d32f2f') + caminho(TRONCO, '#1565c0') + caminho('M60 108L73 119L60 134L47 119Z', '#ffc800') + gola('#0d47a1')
   };
-  const quadro = (cor) => ret(0, 0, 120, 140, 18, cor);
+  /* Todo cenário recebe um clarão central, que destaca o personagem. */
+  const quadro = (cor) => ret(0, 0, 120, 140, 18, cor) + circ(60, 66, 54, 'rgba(255,255,255,.1)') + circ(60, 66, 36, 'rgba(255,255,255,.1)');
+  const nuvem = (x, y, s) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')" fill="#fff"><circle cx="-9" cy="2" r="7"/><circle cx="0" cy="-3" r="10"/><circle cx="10" cy="2" r="7"/><rect x="-9" y="2" width="19" height="7"/></g>';
+  const chao = (cor) => caminho('M0 112Q60 102 120 112V122Q120 140 102 140H18Q0 140 0 122Z', cor);
   const FUNDOS = {
-    ceu: () => quadro('#cdeeff') + elip(22, 26, 15, 8, '#fff') + elip(100, 52, 13, 7, '#fff'),
-    cinza: () => quadro('#e4e7ea'),
-    praia: () => quadro('#aee4ff') + circ(97, 24, 12, '#ffd54f') + caminho('M0 88Q30 78 60 88T120 88V108H0Z', '#29a9e0') + caminho('M0 104Q60 92 120 104V122Q120 140 102 140H18Q0 140 0 122Z', '#f4d58d'),
+    ceu: () => quadro('#bfe6ff') + nuvem(21, 28, 1) + nuvem(100, 52, .8) + caminho('M0 104Q28 84 58 106T120 98V122Q120 140 102 140H18Q0 140 0 122Z', '#a6dd7e') + chao('#86cc5e'),
+    cinza: () => quadro('#e4e7ea') + chao('#d2d8df'),
+    praia: () => quadro('#aee4ff') + circ(97, 24, 12, '#ffd54f') + caminho('M0 88Q30 78 60 88T120 88V108H0Z', '#29a9e0') + caminho('M0 104Q60 92 120 104V122Q120 140 102 140H18Q0 140 0 122Z', '#f4d58d') + linha('M3 103Q60 91 117 103', '#ffffff', 2.5) + nuvem(26, 24, .7),
     floresta: () => quadro('#d9f2d0') + caminho('M-4 104L18 44L40 104ZM80 104L102 38L124 104Z', '#4c9a54') + caminho('M10 108L28 70L46 108ZM72 108L90 66L108 108Z', '#2e7d4f') + caminho('M0 104H120V122Q120 140 102 140H18Q0 140 0 122Z', '#7cb668'),
     cidade: () => quadro('#ffd9c2') + ret(6, 58, 20, 82, 2, '#6d6f8f') + ret(28, 78, 16, 62, 2, '#8b8dab') + ret(78, 70, 18, 70, 2, '#8b8dab') + ret(98, 46, 17, 94, 2, '#575a7c') +
       [64, 76, 88].map((y) => ret(11, y, 4, 5, 0, '#ffe58a') + ret(103, y - 10, 4, 5, 0, '#ffe58a')).join(''),
@@ -92,7 +99,6 @@
   const DESENHOS = { chapeu: CHAPEUS, oculos: OCULOS, roupa: ROUPAS, fundo: FUNDOS };
   /* Usados por colecoes.js para acrescentar peças. */
   BL.DESENHOS = DESENHOS;
-  const texto = (x, y, t, tamanho, cor) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="' + tamanho + '" fill="' + cor + '">' + t + '</text>';
   BL.formas = { caminho, ret, circ, elip, linha, texto, TRONCO, gola, quadro };
 
   BL.personagemPadrao = () => ({
@@ -110,61 +116,110 @@
   }
   const peca = (tipo, chave) => (tem(DESENHOS[tipo], chave) ? DESENHOS[tipo][chave]() : '');
 
+  const contorno = (forma) => forma.replace('/>', ' ' + BORDA + '/>');
+  const olho = (x, y) => elip(x, y, 5.6, 6.8, '#2b120a') + elip(x, y + 2.4, 3.8, 3.4, '#6e3518') +
+    circ(x - 1.9, y - 2.6, 2.3, '#fff') + circ(x + 2.2, y + 2.8, 1.1, '#fff');
+  const olhosDe = (a, b, y, humor) => '<g class="olhos">' + (humor === 'feliz'
+    ? linha('M' + (a - 6) + ' ' + (y + 2) + 'q6-9 12 0M' + (b - 6) + ' ' + (y + 2) + 'q6-9 12 0', TRACO, 3.2)
+    : olho(a, y) + olho(b, y)) + '</g>';
+  const bochechas = (a, b, y) => [a, b].map((x) => elip(x, y, 5.6, 3.8, 'rgba(255,92,84,.42)')).join('');
+
   function rostoPessoa(pele, humor) {
-    const olhos = humor === 'feliz'
-      ? linha('M43 62q6-8 12 0M65 62q6-8 12 0', TRACO, 3.2)
-      : circ(49, 61, 4, TRACO) + circ(71, 61, 4, TRACO) + circ(50.5, 59.5, 1.3, '#fff') + circ(72.5, 59.5, 1.3, '#fff');
-    return circ(30, 63, 6, pele) + circ(90, 63, 6, pele) + elip(60, 62, 30, 33, pele) + '<g class="olhos">' + olhos + '</g>' +
-      linha('M43 51q6-3 12-1M65 50q6-2 12 1', TRACO, 2.2) + linha('M59 66q-2 6 2 6', 'rgba(0,0,0,.28)', 2) +
-      (humor === 'feliz' ? caminho('M49 78q11 15 22 0z', '#7a2e24') : linha('M51 79q9 8 18 0', TRACO, 2.8)) +
-      circ(41, 72, 4.5, '#ff6f61', 'opacity=".35"') + circ(79, 72, 4.5, '#ff6f61', 'opacity=".35"');
+    return [30, 90].map((x) => circ(x, 64, 7, pele, BORDA) + circ(x, 65, 3, 'rgba(150,60,30,.28)')).join('') +
+      contorno(elip(60, 62, 31, 33, pele)) +
+      caminho('M79 37Q94 52 90 70Q85 90 64 94Q83 82 84 62Q85 48 79 37Z', 'rgba(150,50,20,.14)') +
+      olhosDe(48, 72, 62, humor) + linha('M41 51q7-5 13-1M66 50q6-4 13 1', '#5a2e18', 2.3) +
+      linha('M58 72q2 2 4 0', 'rgba(140,60,30,.6)', 1.8) +
+      (humor === 'feliz' ? caminho('M50 77Q60 93 70 77Q60 80 50 77Z', '#8a2a22', BORDA) : linha('M52 79q8 7 16 0', TRACO, 2.4)) +
+      bochechas(39, 81, 73);
   }
 
   function cabelos(estilo, cor) {
-    const franja = caminho('M29 60Q25 27 60 26Q95 27 91 60Q86 43 76 40Q58 50 36 42Q31 48 29 60Z', cor);
+    const forma = (d) => caminho(d, cor, BORDA);
+    const brilho = (d) => linha(d, 'rgba(255,255,255,.32)', 3);
+    const franja = forma('M28 62Q21 24 60 23Q99 24 92 62Q89 50 81 42Q79 50 68 50Q73 45 71 39Q56 53 39 45Q31 51 28 62Z') + brilho('M38 35Q47 28 59 29');
     if (estilo === 'curto') return { atras: '', frente: franja };
-    if (estilo === 'longo') return { atras: caminho('M26 58Q24 22 60 22Q96 22 94 58L99 104Q82 112 76 94H44Q38 112 21 104Z', cor), frente: franja };
-    if (estilo === 'coque') return { atras: circ(60, 22, 13, cor), frente: franja };
+    if (estilo === 'longo') return { atras: forma('M25 58Q22 19 60 19Q98 19 95 58Q95 82 103 100Q91 113 77 102L75 90H45L43 102Q29 113 17 100Q25 82 25 58Z'), frente: franja };
+    if (estilo === 'coque') return { atras: circ(60, 21, 14, cor, BORDA) + brilho('M52 17Q58 11 66 14'), frente: franja };
     if (estilo === 'cacheado') {
-      return {
-        atras: [[31, 62], [89, 62], [30, 48], [90, 48]].map(([x, y]) => circ(x, y, 10, cor)).join(''),
-        frente: [[34, 40], [43, 31], [55, 27], [67, 27], [78, 31], [86, 40]].map(([x, y]) => circ(x, y, 11, cor)).join('')
-      };
+      const cachos = (pontos, r) => pontos.map(([x, y]) => circ(x, y, r, cor, BORDA) + linha('M' + (x - 5) + ' ' + (y - 3) + 'q3-5 8-3', 'rgba(255,255,255,.28)', 2)).join('');
+      return { atras: cachos([[29, 70], [91, 70], [27, 55], [93, 55], [30, 43], [90, 43]], 10), frente: cachos([[35, 39], [85, 39], [44, 30], [76, 30], [55, 26], [66, 26]], 11) };
     }
-    if (estilo === 'moicano') return { atras: '', frente: caminho('M50 40Q46 14 60 12Q74 14 70 40Q60 34 50 40Z', cor) };
+    if (estilo === 'moicano') return { atras: '', frente: forma('M49 41Q40 9 62 8Q81 12 71 41Q60 33 49 41Z') + brilho('M52 24Q53 15 61 13') };
     return { atras: '', frente: '' };
   }
 
   function rostoCapivara(pelo, humor) {
-    const olhos = humor === 'feliz'
-      ? linha('M41 57q6-8 12 0M67 57q6-8 12 0', TRACO, 3.4)
-      : circ(47, 55, 4.3, TRACO) + circ(73, 55, 4.3, TRACO) + circ(48.5, 53.5, 1.4, '#fff') + circ(74.5, 53.5, 1.4, '#fff');
-    return elip(36, 35, 9, 11, pelo) + elip(84, 35, 9, 11, pelo) + elip(36, 37, 4, 6, 'rgba(0,0,0,.35)') + elip(84, 37, 4, 6, 'rgba(0,0,0,.35)') +
-      ret(29, 29, 62, 70, 29, pelo) + ret(39, 63, 42, 33, 16, pelo) + ret(39, 63, 42, 33, 16, 'rgba(255,255,255,.32)') +
-      '<g class="olhos">' + olhos + '</g>' + elip(52, 71, 3.2, 2.5, TRACO) + elip(68, 71, 3.2, 2.5, TRACO) +
-      (humor === 'feliz' ? caminho('M51 81q9 12 18 0z', '#7a2e24') : linha('M52 82q8 7 16 0', TRACO, 2.6)) +
-      circ(37, 68, 4.5, '#ff6f61', 'opacity=".4"') + circ(83, 68, 4.5, '#ff6f61', 'opacity=".4"');
+    const orelha = (x) => contorno(elip(x, 32, 8, 9.5, pelo)) + elip(x, 33, 3.6, 5, 'rgba(95,30,15,.5)');
+    return orelha(35) + orelha(85) +
+      caminho('M60 28Q87 28 89 47Q92 62 92 77Q91 100 60 100Q29 100 28 77Q28 62 31 47Q33 28 60 28Z', pelo, BORDA) +
+      caminho('M79 33Q89 40 89 52Q93 68 91 82Q87 98 66 99Q85 88 84 68Q85 46 79 33Z', 'rgba(70,20,0,.15)') +
+      elip(46, 39, 12, 5.5, 'rgba(255,255,255,.2)') + linha('M54 29q1-7 6-4q3-5 7 2', TRACO, 1.8) +
+      caminho('M60 60Q81 60 83 78Q84 96 60 96Q36 96 37 78Q39 60 60 60Z', 'rgba(255,238,210,.55)', 'stroke="rgba(58,26,14,.35)" stroke-width="1.2"') +
+      olhosDe(45, 75, 54, humor) +
+      caminho('M49 68Q60 63 71 68Q69 75 60 75Q51 75 49 68Z', '#8a5138', BORDA) + elip(54.5, 69.5, 2.4, 1.8, '#2b120a') + elip(65.5, 69.5, 2.4, 1.8, '#2b120a') +
+      (humor === 'feliz' ? caminho('M51 82Q60 97 69 82Q60 85 51 82Z', '#8a2a22', BORDA) : linha('M60 75V82M52 83q4 5 8-1q4 6 8 1', TRACO, 2)) +
+      bochechas(36, 84, 68);
+  }
+
+  /* Cores da manga e da parte de baixo de cada roupa; nos vestidos, a terceira cor é a da saia. */
+  const CORPO = {
+    verde: ['#58cc02', '#3f4a5c'], azul: ['#1cb0f6', '#3f4a5c'], listrada: ['#ffffff', '#1e5aa8'], moletom: ['#8e5bd6', '#4a4560'],
+    jaqueta: ['#5d4037', '#3f4a5c'], esporte: ['#ffc800', '#1e7d32'], terno: ['#263248', '#1f2a3d'], heroi: ['#1565c0', '#0d47a1'],
+    teia: ['#1e4fa3', '#1e4fa3'], noite: ['#4a4e57', '#2d3038'], armadura: ['#b3261e', '#b3261e'], macacao: ['#e53935', '#1e5ab8'],
+    tunica: ['#3f8f46', '#6d4c33'], veste: ['#1d1b26', '#1d1b26'], ninja: ['#f57c1f', '#1e3f7a'], quimono: ['#f57c1f', '#f57c1f'],
+    colete: ['#d32f2f', '#3b6ea8'], manto: ['#6b4a2f', '#4a3524'], negra: ['#1c1d22', '#1c1d22'], gelo: ['#59b7e0', '', '#59b7e0'],
+    marinheira: ['#ffffff', '', '#2454a6'], perolas: ['#17171c', '', '#17171c'], sombria: ['#1b1b20', '', '#1b1b20'], agasalho: ['#127a6b', '#127a6b'],
+    rosa: ['#ff5fa8', '', '#ff5fa8'], aventura: ['#8a5a35', '#b29a73'], plantao: ['#2f9c95', '#25807a']
+  };
+  /* A cabeça é desenhada em um quadro próprio e reduzida sobre o corpo; o tronco das roupas é ajustado ao corpo. */
+  const NA_CABECA = 'matrix(.85 0 0 .85 9 6)';
+  const NO_TRONCO = 'translate(60 86) scale(.64 .68) translate(-60 -93)';
+
+  function corpo(chave, pele, sombraDaMao) {
+    const [manga, calca, saia] = CORPO[chave];
+    const perna = (x) => contorno(ret(x, 111, 11, 23, 4, saia ? pele : calca));
+    const sapato = (x) => contorno(elip(x, 133.5, 9, 4.8, '#4a2c20')) + elip(x - 3, 131.8, 3.4, 1.4, 'rgba(255,255,255,.35)');
+    const braco = (d, x) => linha(d, TRACO, 11.6) + linha(d, manga, 8.4) + circ(x, 111, 5.2, pele) + circ(x, 111, 5.2, sombraDaMao, BORDA);
+    return perna(46) + perna(63) + sapato(50) + sapato(70) +
+      '<g transform="' + NO_TRONCO + '">' + ROUPAS[chave]() + caminho('M96 140V121Q93 99 72 95Q86 112 82 140Z', 'rgba(0,0,0,.14)') +
+      linha(TRONCO, TRACO, 2.7) + '</g>' +
+      (saia ? caminho('M42 108L33 125Q60 133 87 125L78 108Z', saia, BORDA) + linha('M50 112L46 126M70 112L74 126', 'rgba(0,0,0,.18)', 2) : '') +
+      braco('M43.5 94Q35 99 33 109', 33) + braco('M76.5 94Q85 99 87 109', 87);
   }
 
   /* opcoes: { humor, semFundo, rotulo } */
   BL.avatar = function (p, tamanho = 100, opcoes = {}) {
-    const pessoa = opcao('tipo', p.tipo) === 'pessoa';
+    const tipo = opcao('tipo', p.tipo);
+    const pessoa = tipo === 'pessoa';
     const cor = (grupo) => BL.OPCOES[grupo].itens[opcao(grupo, p[grupo])][1];
-    /* O pescoço e a parte de trás do cabelo ficam sob a roupa; a cabeça, sobre a gola. */
-    let cabeca, atras = '';
-    if (pessoa) {
-      const pele = cor('pele');
-      const cabelo = cabelos(opcao('cabelo', p.cabelo), cor('corCabelo'));
-      atras = cabelo.atras + ret(51, 84, 18, 16, 6, pele);
-      cabeca = rostoPessoa(pele, opcoes.humor) + cabelo.frente;
+    /* Um conjunto completo usa a ilustração pronta (imagens/trajes); o cenário continua o escolhido. */
+    const conjunto = BL.colecao && BL.colecao.vestida(p);
+    let figura;
+    if (conjunto) {
+      figura = '<image class="av-traje" href="imagens/trajes/' + tipo + '-' + conjunto.id + '.webp" width="120" height="140"/>';
     } else {
-      cabeca = rostoCapivara(cor('pelo'), opcoes.humor);
+      /* O pescoço e a parte de trás do cabelo ficam sob o corpo; a cabeça, sobre a gola. */
+      let cabeca, atras = '', pele, sombraDaMao = 'rgba(0,0,0,0)';
+      if (pessoa) {
+        pele = cor('pele');
+        const cabelo = cabelos(opcao('cabelo', p.cabelo), cor('corCabelo'));
+        atras = cabelo.atras + ret(51, 84, 18, 16, 6, pele);
+        cabeca = rostoPessoa(pele, opcoes.humor) + cabelo.frente;
+      } else {
+        pele = cor('pelo');
+        sombraDaMao = 'rgba(0,0,0,.22)';
+        cabeca = rostoCapivara(pele, opcoes.humor);
+      }
+      const naCabeca = (conteudo) => '<g transform="' + NA_CABECA + '"><g class="av-cabeca">' + conteudo + '</g></g>';
+      figura = naCabeca(atras) + corpo(tem(CORPO, p.roupa) ? p.roupa : 'verde', pele, sombraDaMao) + naCabeca(cabeca +
+        (p.oculos ? '<g transform="translate(60 ' + (pessoa ? 61 : 55) + ')">' + peca('oculos', p.oculos) + '</g>' : '') +
+        (p.chapeu ? '<g transform="translate(60 ' + (pessoa ? 31 : 32) + ')" ' + BORDA + '>' + peca('chapeu', p.chapeu) + '</g>' : ''));
     }
-    return '<svg class="avatar-svg" viewBox="0 0 120 140" width="' + tamanho + '" height="' + Math.round(tamanho * 7 / 6) + '" role="img" aria-label="' + BL.escapar(opcoes.rotulo || 'Personagem') + '">' +
-      (opcoes.semFundo ? '' : peca('fundo', p.fundo) || FUNDOS.ceu()) + '<g class="av-cabeca">' + atras + '</g>' + (peca('roupa', p.roupa) || ROUPAS.verde()) + '<g class="av-cabeca">' + cabeca +
-      (p.oculos ? '<g transform="translate(60 ' + (pessoa ? 61 : 55) + ')">' + peca('oculos', p.oculos) + '</g>' : '') +
-      (p.chapeu ? '<g transform="translate(60 ' + (pessoa ? 31 : 32) + ')">' + peca('chapeu', p.chapeu) + '</g>' : '') +
-      '</g></svg>';
+    /* Em tamanhos pequenos, o quadro se aproxima do rosto. */
+    const visivel = tamanho > 50 ? '0 0 120 140' : conjunto ? '16 0 88 102.7' : '16 18 88 102.7';
+    return '<svg class="avatar-svg" viewBox="' + visivel + '" width="' + tamanho + '" height="' + Math.round(tamanho * 7 / 6) + '" role="img" aria-label="' + BL.escapar(opcoes.rotulo || 'Personagem') + '">' +
+      (opcoes.semFundo ? '' : peca('fundo', p.fundo) || FUNDOS.ceu()) + elip(60, 135.5, 32, 4.2, 'rgba(0,0,0,.18)') + figura + '</svg>';
   };
 
   /* Personagem estável a partir de um texto, usado nos competidores simulados. */

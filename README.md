@@ -57,6 +57,8 @@ O cão de guarda usa uma folha de 4 poses (parado, abanando a cauda, preparando 
 
 A mascote Capi (9 poses, grade 3 x 3) e os ícones do menu, do topo, da trilha e dos temas (duas grades 4 x 4) também vêm de folhas do Gemini com fundo magenta: salve `folha-capi.png`, `folha-menu.png` e `folha-temas.png` em `imagens/originais/` e execute `python ferramentas/icones.py`, que grava `imagens/capi/` e `imagens/icones/`. No código, use `BL.mascote(pose)` e `BL.icone(nome)`. O aplicativo Gemini do computador cancela o download; a imagem é obtida pelo botão de copiar.
 
+Cada conjunto da loja tem uma ilustração pronta para a capivara e outra para a pessoa, usada quando o personagem veste o conjunto inteiro (`BL.colecao.vestida`); o cenário continua o escolhido. As ilustrações vêm de folhas 2 x 2 do Gemini com fundo magenta: salve `trajes-capivara-1.png` a `trajes-capivara-5.png` e `trajes-pessoa-1.png` a `trajes-pessoa-5.png` em `imagens/originais/` e execute `python ferramentas/trajes.py` (a ordem das figuras está no próprio arquivo, que também retira dois emblemas desenhados pelo gerador). Fora dos conjuntos completos, o personagem é desenhado em SVG por `js/avatar.js`; uma roupa nova precisa das cores de manga e calça em `CORPO`.
+
 Um arquivo de conteúdo novo deve ser incluído em `index.html`, em `sw.js` e em `testes/validar.js`.
 
 O resultado de cada batalha é calculado no aparelho de quem ataca; o servidor confere o escudo e o limite por hora e calcula o saque.

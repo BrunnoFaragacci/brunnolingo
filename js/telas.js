@@ -376,6 +376,7 @@
     const meus = categoriaLoja === 'colecoes' ? BL.COLECOES.filter((c) => !BL.colecao.faltam(c).length).map(cartaoColecao)
       : BL.ITENS.filter((i) => i.tipo === categoriaLoja && BL.temItem(i)).map(cartaoItem);
     return '<h1>Meu personagem</h1><div class="palco">' + BL.avatar(p, 190, { rotulo: 'Seu personagem' }) + '</div>' +
+      (BL.colecao.vestida(p) ? '<p class="sub centro">Com um conjunto completo, o personagem usa uma ilustração própria. As cores e o cabelo escolhidos voltam a aparecer quando uma das peças é trocada ou retirada.</p>' : '') +
       '<div class="cartao">' + grupos + '</div>' +
       '<h2>Meus itens</h2>' + chipsCategoria() +
       (meus.length ? '<div class="vitrine">' + meus.join('') + '</div>' : '<div class="cartao centro">Você ainda não tem itens nesta categoria.</div>') +

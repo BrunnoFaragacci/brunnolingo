@@ -12,8 +12,8 @@
 
   const ROUPAS = {
     teia: () => caminho(TRONCO, '#d32f2f') + caminho('M24 140V121Q27 104 40 99L44 140ZM96 140V121Q93 104 80 99L76 140Z', '#1e4fa3') +
-      traco('M60 96V140M60 96L45 140M60 96L75 140M50 108Q60 114 70 108M47 120Q60 127 73 120M45 132Q60 139 75 132', '#5c0d0d', 1.3) + circ(60, 115, 4, '#161616') + traco('M54 108L66 122M66 108L54 122', '#161616', 1.5),
-    noite: () => capa('#17171c') + caminho(TRONCO, '#4a4e57') + elip(60, 112, 14, 8, '#f6c945') + caminho('M49 112Q54 106 57 111L60 107L63 111Q66 106 71 112Q65 112 63 116L60 113L57 116Q55 112 49 112Z', '#17171c') + ret(30, 129, 60, 8, 2, '#f6c945') + gola('#2d3038'),
+      traco('M60 96V140M60 96L45 140M60 96L75 140M50 108Q60 114 70 108M47 120Q60 127 73 120M45 132Q60 139 75 132', '#5c0d0d', 1.3),
+    noite: () => capa('#17171c') + caminho(TRONCO, '#4a4e57') + circ(60, 113, 8, '#f6c945') + circ(63.5, 110.5, 6.5, '#4a4e57') + ret(30, 129, 60, 8, 2, '#f6c945') + gola('#2d3038'),
     armadura: () => caminho(TRONCO, '#b3261e') + caminho('M38 100L60 106L82 100L76 140H44Z', '#e8a81c') + caminho('M44 104L60 110L76 104L70 130H50Z', '#b3261e') + circ(60, 118, 8, '#e8fbff', 'stroke="#58d5ff" stroke-width="3"') + gola('#7d1a15'),
     macacao: () => caminho(TRONCO, '#e53935') + caminho('M42 140V112H78V140Z', '#1e5ab8') + traco('M44 114L38 99M76 114L82 99', '#1e5ab8', 7) + circ(46, 117, 4, '#ffd54f') + circ(74, 117, 4, '#ffd54f') + gola('#b71c1c'),
     tunica: () => caminho(TRONCO, '#3f8f46') + caminho('M48 95L60 112L72 95L66 93H54Z', '#f1e6c8') + traco('M42 102L82 134', '#6d4c33', 6) + ret(28, 129, 64, 8, 2, '#6d4c33') + ret(54, 128, 12, 10, 2, '#e6b93c'),
@@ -121,6 +121,14 @@
   BL.colecao = {
     itens: itensDe,
     faltam: (c) => itensDe(c).filter((i) => !BL.temItem(i)),
+    /* Conjunto que o personagem veste por inteiro: mesma roupa, chapéu e óculos. O cenário é livre. */
+    vestida: (p) => BL.COLECOES.find((c) => {
+      const pecas = itensDe(c);
+      return ['roupa', 'chapeu', 'oculos'].every((tipo) => {
+        const peca = pecas.find((i) => i.tipo === tipo);
+        return peca ? p[tipo] === peca.chave : !p[tipo];
+      });
+    }),
     preco: (c) => Math.round(BL.colecao.faltam(c).reduce((t, i) => t + i.preco, 0) * (1 - DESCONTO) / 10) * 10,
     /* Peças fora do conjunto, como um chapéu anterior, são retiradas ao vesti-lo. */
     personagem: (c, base) => itensDe(c).reduce((p, i) => Object.assign(p, { [i.tipo]: i.chave }), Object.assign({}, base, { chapeu: '', oculos: '' }))
