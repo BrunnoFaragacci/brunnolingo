@@ -7,14 +7,14 @@
   const TEMAS = window.TEMAS;
 
   const abas = [
-    ['aprender', '🏠', 'Aprender'],
-    ['vila', '🚜', 'Fazenda'],
-    ['praticar', '🏋️', 'Praticar'],
-    ['ranking', '🏆', 'Ranking'],
-    ['missoes', '🎯', 'Missões'],
-    ['loja', '🛒', 'Loja'],
-    ['personagem', '🎨', 'Personagem'],
-    ['perfil', '👤', 'Perfil']
+    ['aprender', 'casa', 'Aprender'],
+    ['vila', 'celeiro', 'Fazenda'],
+    ['praticar', 'haltere', 'Praticar'],
+    ['ranking', 'trofeu', 'Ranking'],
+    ['missoes', 'alvo', 'Missões'],
+    ['loja', 'carrinho', 'Loja'],
+    ['personagem', 'paleta', 'Personagem'],
+    ['perfil', 'perfil', 'Perfil']
   ];
 
   /* Desenhada em SVG porque o Windows não exibe emojis de bandeira. */
@@ -58,20 +58,20 @@
   function missoes() {
     const d = BL.estado.diario, meta = BL.estado.config.meta;
     return [
-      { id: 'xp', icone: '⚡', nome: 'Ganhe ' + meta + ' XP', atual: d.xp, alvo: meta, premio: 20 },
-      { id: 'licoes', icone: '📘', nome: 'Conclua 3 lições', atual: d.licoes, alvo: 3, premio: 15 },
-      { id: 'perfeita', icone: '🎯', nome: 'Conclua 1 lição sem erros', atual: d.perfeitas, alvo: 1, premio: 25 }
+      { id: 'xp', icone: 'raio', nome: 'Ganhe ' + meta + ' XP', atual: d.xp, alvo: meta, premio: 20 },
+      { id: 'licoes', icone: 'livro', nome: 'Conclua 3 lições', atual: d.licoes, alvo: 3, premio: 15 },
+      { id: 'perfeita', icone: 'alvo', nome: 'Conclua 1 lição sem erros', atual: d.perfeitas, alvo: 1, premio: 25 }
     ];
   }
   function cartaoMissoes() {
     return '<div class="lista-missoes">' + missoes().map((m) => {
       const pronto = m.atual >= m.alvo, resgatada = BL.estado.diario.resgatadas[m.id];
-      return '<div class="missao"><span class="icone">' + m.icone + '</span><div class="missao-meio"><strong>' + esc(m.nome) + '</strong>' +
+      return '<div class="missao"><span class="icone">' + BL.icone(m.icone) + '</span><div class="missao-meio"><strong>' + esc(m.nome) + '</strong>' +
         '<div class="barra amarela"><div class="barra-cheia" style="width:' + Math.min(100, 100 * m.atual / m.alvo) + '%"></div><em>' +
         Math.min(Number(m.atual), m.alvo) + ' / ' + m.alvo + '</em></div></div>' +
         (resgatada ? '<span class="premio">✅</span>'
-          : pronto ? '<button type="button" class="botao pequeno" data-acao="resgatar" data-id="' + m.id + '">+' + m.premio + ' 🪙</button>'
-            : '<span class="premio">🎁</span>') + '</div>';
+          : pronto ? '<button type="button" class="botao pequeno" data-acao="resgatar" data-id="' + m.id + '">+' + m.premio + ' ' + BL.icone('moeda') + '</button>'
+            : '<span class="premio">' + BL.icone('bau') + '</span>') + '</div>';
     }).join('') + '</div>';
   }
 
@@ -101,8 +101,8 @@
       texto: 'O próximo coração chega em ' + tempoCoracao() + '. Recupere todos com moedas, faça uma prática para ganhar um ou use o nível fácil, que não gasta corações.',
       conteudo: BL.mascote('triste', 110),
       botoes: [
-        { rotulo: 'Recarregar (' + PRECO_CORACOES + ' 🪙)', valor: 'comprar', classe: 'azul', desativado: BL.estado.moedas < PRECO_CORACOES },
-        { rotulo: 'Praticar para ganhar ❤️', valor: 'praticar', classe: 'contorno' },
+        { icone: 'coracao', rotulo: 'Recarregar (' + PRECO_CORACOES + ' moedas)', valor: 'comprar', classe: 'azul', desativado: BL.estado.moedas < PRECO_CORACOES },
+        { rotulo: 'Praticar para ganhar um coração', valor: 'praticar', classe: 'contorno' },
         { rotulo: 'Agora não', valor: '', classe: 'texto' }
       ]
     });
@@ -121,14 +121,14 @@
   };
 
   /* ---------- Barra de indicadores ---------- */
-  const iconeTema = (t) => (t.id === 'geral' ? BANDEIRA : '<span class="icone-tema">' + t.icone + '</span>');
+  const iconeTema = (t) => (t.id === 'geral' ? BANDEIRA : BL.icone('tema-' + t.id));
   function indicadores() {
     const e = BL.estado, ativoHoje = e.ofensiva.ultimo === BL.dia(), tema = BL.tema();
     return '<button type="button" class="ind tema-atual" data-acao="temas" title="Tema: ' + esc(tema.nome) + '" aria-label="Trocar de tema. Atual: ' + esc(tema.nome) + '">' + iconeTema(tema) + '</button>' +
-      '<a href="#/perfil" class="ind laranja ' + (ativoHoje ? '' : 'apagado') + '" title="Ofensiva em dias">🔥 ' + Number(e.ofensiva.dias) + '</a>' +
-      '<a href="#/loja" class="ind amarelo" title="Moedas">🪙 ' + Number(e.moedas) + '</a>' +
-      '<a href="#/loja" class="ind vermelho" title="Corações">❤️ ' + (e.config.coracoesInfinitos ? '∞' : Number(e.coracoes)) + '</a>' +
-      '<a href="#/ranking" class="ind azul" title="XP total">⚡ ' + Number(e.xp) + '</a>';
+      '<a href="#/perfil" class="ind laranja ' + (ativoHoje ? '' : 'apagado') + '" title="Ofensiva em dias">' + BL.icone('chama') + ' ' + Number(e.ofensiva.dias) + '</a>' +
+      '<a href="#/loja" class="ind amarelo" title="Moedas">' + BL.icone('moeda') + ' ' + Number(e.moedas) + '</a>' +
+      '<a href="#/loja" class="ind vermelho" title="Corações">' + BL.icone('coracao') + ' ' + (e.config.coracoesInfinitos ? '∞' : Number(e.coracoes)) + '</a>' +
+      '<a href="#/ranking" class="ind azul" title="XP total">' + BL.icone('raio') + ' ' + Number(e.xp) + '</a>';
   }
 
   /* ---------- Temas de interesse ---------- */
@@ -148,7 +148,7 @@
       botoes: [
         ...BL.meusTemas().map((t) => {
           const p = progressoDoTema(t);
-          return { rotulo: t.icone + ' ' + t.nome + ' · ' + p.feitas + '/' + p.total, valor: t.id, classe: t.id === BL.tema().id ? 'azul' : 'contorno' };
+          return { icone: 'tema-' + t.id, rotulo: t.nome + ' · ' + p.feitas + '/' + p.total, valor: t.id, classe: t.id === BL.tema().id ? 'azul' : 'contorno' };
         }),
         { rotulo: '✏️ Alterar interesses', valor: 'interesses', classe: 'texto' },
         { rotulo: 'Fechar', valor: '', classe: 'texto' }
@@ -160,7 +160,7 @@
   function seletorTemas() {
     return '<div class="chips" role="group" aria-label="Temas de interesse">' + BL.meusTemas().map((t) =>
       '<button type="button" class="chip' + (t.id === BL.tema().id ? ' ativa' : '') + '" data-acao="tema" data-id="' + t.id + '" aria-pressed="' + (t.id === BL.tema().id) + '">' +
-      t.icone + ' ' + esc(t.nome) + '</button>').join('') +
+      BL.icone('tema-' + t.id) + ' ' + esc(t.nome) + '</button>').join('') +
       '<button type="button" class="chip adicionar" data-acao="interesses">✏️ Interesses</button></div><p class="sub descricao-tema">' + esc(BL.tema().descricao) + '</p>';
   }
 
@@ -175,14 +175,14 @@
       const unidadeAtual = !!atual && atual.unidade === u;
       const alcancada = daUnidade.some(feito) || unidadeAtual || !atual || daUnidade.some((n) => !recompensa(n) && aberto(lista, n));
       html += '<section class="unidade cor-' + u.cor + '"><header class="faixa"><div><span>Unidade ' + u.numero + ' · ' + u.nivel + '</span>' +
-        '<h2>' + esc(u.titulo) + '</h2></div><button type="button" class="botao-guia" data-acao="guia" data-id="' + ui + '">📖 Guia</button></header>';
+        '<h2>' + esc(u.titulo) + '</h2></div><button type="button" class="botao-guia" data-acao="guia" data-id="' + ui + '">' + BL.icone('livro') + ' Guia</button></header>';
       if (!alcancada) html += '<button type="button" class="botao contorno pular-para" data-acao="teste" data-id="' + ui + '">⏩ Fazer teste e começar aqui</button>';
       html += '<div class="trilha">';
       daUnidade.forEach((n, i) => {
         const concluido = feito(n), eAtual = n === atual, livre = aberto(lista, n);
         const vezes = Number(BL.estado.progresso[n.id]) || 0;
-        const icone = n.tipo === 'bau' ? (concluido ? '📭' : '🎁') : !livre ? '🔒'
-          : n.tipo === 'revisao' ? '🏆' : concluido ? '👑' : '⭐';
+        const icone = BL.icone(n.tipo === 'bau' ? (concluido ? 'bau-aberto' : 'bau') : !livre ? 'cadeado'
+          : n.tipo === 'revisao' ? 'trofeu' : concluido ? 'coroa' : 'estrela');
         const nome = n.tipo === 'bau' ? 'Baú de moedas'
           : n.tipo === 'revisao' ? 'Revisão da unidade' : n.licao.titulo;
         const x = deslocamentos[posicao++ % deslocamentos.length];
@@ -190,7 +190,7 @@
         let figura = '';
         /* O personagem do usuário marca a posição atual; a Capi acompanha as demais unidades. */
         if (eAtual) figura = '<span class="figura voce ' + lado + '">' + BL.avatar(BL.estado.personagem, 70, { rotulo: 'Seu personagem' }) + '</span>';
-        else if (!unidadeAtual && i === 1) figura = '<span class="figura ' + lado + '">' + BL.mascote(concluido ? 'feliz' : 'normal', 90) + '</span>';
+        else if (!unidadeAtual && i === 1) figura = '<span class="figura ' + lado + '">' + BL.mascote(concluido ? 'comemorando' : 'lendo', 100) + '</span>';
         html += '<div class="passo" style="--x:' + x + 'px">' +
           (eAtual ? '<span class="comecar">Começar</span>' : '') +
           '<button type="button" class="no ' + (concluido ? 'concluido' : livre ? 'aberto' : 'bloqueado') + (eAtual ? ' atual' : '') + ' ' + n.tipo + '"' +
@@ -200,7 +200,7 @@
       });
       html += '</div></section>';
     });
-    if (!atual) html = '<div class="cartao centro">' + BL.mascote('feliz', 120) + '<h2>Tema concluído!</h2><p>Escolha outro tema ou continue praticando.</p></div>' + html;
+    if (!atual) html = '<div class="cartao centro">' + BL.mascote('comemorando', 130) + '<h2>Tema concluído!</h2><p>Escolha outro tema ou continue praticando.</p></div>' + html;
     const semAudio = BL.navegadorEmbutido || !BL.temVoz
       ? '<div class="cartao centro">🔇 Este navegador pode não reproduzir áudio. Abra o site no Chrome ou no Safari.</div>' : '';
     return semAudio + seletorTemas() + html;
@@ -210,7 +210,7 @@
     const atual = BL.estado.config.dificuldade;
     return '<fieldset class="dificuldades"><legend>Nível de dificuldade</legend>' + Object.entries(BL.DIFICULDADES).map(([id, d]) =>
       '<label><input type="radio" name="dificuldade" data-config="dificuldade" value="' + id + '"' + (id === atual ? ' checked' : '') + '>' +
-      '<span><strong>' + d.icone + ' ' + d.nome + '</strong><small>' + d.desc + '</small></span><em>' + d.xp + ' XP<br>' + d.moedas + ' 🪙</em></label>').join('') + '</fieldset>';
+      '<span><strong>' + d.icone + ' ' + d.nome + '</strong><small>' + d.desc + '</small></span><em>' + d.xp + ' XP<br>' + d.moedas + ' ' + BL.icone('moeda') + '</em></label>').join('') + '</fieldset>';
   }
 
   async function abrirNo(id) {
@@ -226,7 +226,7 @@
       BL.salvar();
       BL.som('vitoria');
       BL.desenhar();
-      await BL.dialogo({ titulo: 'Você ganhou ' + premio + ' moedas!', conteudo: '<div class="chama">🪙</div>', botoes: [{ rotulo: 'Continuar', valor: true }] });
+      await BL.dialogo({ titulo: 'Você ganhou ' + premio + ' moedas!', conteudo: '<div class="chama">' + BL.icone('moeda') + '</div>', botoes: [{ rotulo: 'Continuar', valor: true }] });
       return;
     }
 
@@ -329,7 +329,7 @@
     let botao;
     if (!BL.temItem(it)) {
       botao = '<button type="button" class="botao pequeno contorno" data-acao="comprar-item" data-id="' + it.id + '"' +
-        (BL.estado.moedas < it.preco ? ' disabled' : '') + '>' + it.preco + ' 🪙</button>';
+        (BL.estado.moedas < it.preco ? ' disabled' : '') + '>' + it.preco + ' ' + BL.icone('moeda') + '</button>';
     } else if (emUso(it)) {
       botao = removivel(it.tipo) ? '<button type="button" class="botao pequeno azul" data-acao="retirar" data-id="' + it.tipo + '">Retirar</button>'
         : '<button type="button" class="botao pequeno" disabled>Em uso</button>';
@@ -343,7 +343,7 @@
     const faltam = BL.colecao.faltam(c), vestido = BL.colecao.itens(c).every(emUso);
     const botao = faltam.length
       ? '<button type="button" class="botao pequeno contorno" data-acao="comprar-colecao" data-id="' + c.id + '"' +
-        (BL.estado.moedas < BL.colecao.preco(c) ? ' disabled' : '') + '>' + BL.colecao.preco(c) + ' 🪙</button>'
+        (BL.estado.moedas < BL.colecao.preco(c) ? ' disabled' : '') + '>' + BL.colecao.preco(c) + ' ' + BL.icone('moeda') + '</button>'
       : '<button type="button" class="botao pequeno" data-acao="vestir-colecao" data-id="' + c.id + '"' + (vestido ? ' disabled' : '') + '>' + (vestido ? 'Em uso' : 'Vestir') + '</button>';
     return '<div class="produto' + (vestido ? ' em-uso' : '') + '">' + BL.avatar(BL.colecao.personagem(c, BL.estado.personagem), 104, { rotulo: c.nome }) +
       '<strong>' + esc(c.nome) + '</strong><small>' + esc(c.referencia) + '</small>' + botao + '</div>';
@@ -356,13 +356,13 @@
     const e = BL.estado, cheio = e.coracoes >= BL.MAX_CORACOES || e.config.coracoesInfinitos;
     const poder = (icone, nome, desc, botao) => '<div class="item"><span class="icone">' + icone + '</span><div><strong>' + nome + '</strong><small>' + desc + '</small></div>' + botao + '</div>';
     const comprar = (id, preco, bloqueio) => '<button type="button" class="botao pequeno contorno" data-acao="comprar" data-id="' + id + '"' +
-      (bloqueio || e.moedas < preco ? ' disabled' : '') + '>' + (bloqueio || preco + ' 🪙') + '</button>';
+      (bloqueio || e.moedas < preco ? ' disabled' : '') + '>' + (bloqueio || preco + ' ' + BL.icone('moeda')) + '</button>';
     return '<h1>Loja</h1><p class="sub">Você tem <b>' + Number(e.moedas) + ' moedas</b>. Elas são obtidas ao concluir lições, missões e baús.</p>' +
       '<h2>Para o seu personagem</h2>' + chipsCategoria() +
       (categoriaLoja === 'colecoes' ? '<p class="sub">Conjuntos inspirados na cultura pop, com 15% de desconto sobre as peças que faltam.</p>' : '') + '<div class="vitrine">' +
       (categoriaLoja === 'colecoes' ? BL.COLECOES.map(cartaoColecao).join('') : BL.ITENS.filter((i) => i.tipo === categoriaLoja && i.preco > 0).map(cartaoItem).join('')) + '</div>' +
       '<h2>Ajuda nos estudos</h2><div class="cartao">' +
-      poder('❤️', 'Recarregar corações', cheio ? 'Seus corações estão completos.' : 'Próximo coração gratuito em ' + tempoCoracao() + '.', comprar('coracoes', PRECO_CORACOES, cheio ? 'Cheio' : '')) +
+      poder(BL.icone('coracao'), 'Recarregar corações', cheio ? 'Seus corações estão completos.' : 'Próximo coração gratuito em ' + tempoCoracao() + '.', comprar('coracoes', PRECO_CORACOES, cheio ? 'Cheio' : '')) +
       poder('🧊', 'Proteção de ofensiva', 'Preserva a ofensiva em um dia sem estudo. Você tem ' + Number(e.ofensiva.protecoes) + ' de 2.', comprar('protecao', PRECO_PROTECAO, e.ofensiva.protecoes >= 2 ? 'Máximo' : '')) +
       '</div>';
   }
@@ -379,7 +379,7 @@
       '<div class="cartao">' + grupos + '</div>' +
       '<h2>Meus itens</h2>' + chipsCategoria() +
       (meus.length ? '<div class="vitrine">' + meus.join('') + '</div>' : '<div class="cartao centro">Você ainda não tem itens nesta categoria.</div>') +
-      '<a class="botao azul largo" href="#/loja">🛒 Ir para a loja</a>';
+      '<a class="botao azul largo" href="#/loja">' + BL.icone('carrinho') + ' Ir para a loja</a>';
   }
 
   /* ---------- Perfil ---------- */
@@ -387,11 +387,11 @@
     const e = BL.estado;
     const palavras = Object.keys(e.palavras).length;
     return [
-      ['🔥', 'Constância', e.ofensiva.recorde, [3, 7, 30, 100], 'dias de ofensiva'],
-      ['⚡', 'Experiência', e.xp, [100, 500, 1500, 5000], 'XP'],
-      ['📚', 'Vocabulário', palavras, [25, 100, 250, 450], 'palavras'],
-      ['🎯', 'Precisão', e.contadores.perfeitas, [1, 10, 30, 100], 'lições sem erros'],
-      ['🏋️', 'Dedicação', e.contadores.praticas, [1, 10, 30, 100], 'práticas']
+      [BL.icone('chama'), 'Constância', e.ofensiva.recorde, [3, 7, 30, 100], 'dias de ofensiva'],
+      [BL.icone('raio'), 'Experiência', e.xp, [100, 500, 1500, 5000], 'XP'],
+      [BL.icone('livro'), 'Vocabulário', palavras, [25, 100, 250, 450], 'palavras'],
+      [BL.icone('alvo'), 'Precisão', e.contadores.perfeitas, [1, 10, 30, 100], 'lições sem erros'],
+      [BL.icone('haltere'), 'Dedicação', e.contadores.praticas, [1, 10, 30, 100], 'práticas']
     ];
   }
   function graficoSemana() {
@@ -437,8 +437,8 @@
       (c.interesses.length ? esc(TEMAS.filter((t) => c.interesses.includes(t.id)).map((t) => t.nome).join(', ')) : 'Nenhum tema escolhido.') +
       '</p><button type="button" class="botao contorno" data-acao="interesses">Alterar interesses</button></div>' +
       cartaoSom() +
-      '<h2>Estatísticas</h2><div class="stats">' + stat('🔥', e.ofensiva.dias, 'Ofensiva atual') + stat('🏅', e.ofensiva.recorde, 'Maior ofensiva') +
-      stat('⚡', e.xp, 'XP total') + stat('📘', e.contadores.licoes, 'Lições concluídas') + '</div>' +
+      '<h2>Estatísticas</h2><div class="stats">' + stat(BL.icone('chama'), e.ofensiva.dias, 'Ofensiva atual') + stat(BL.icone('medalha'), e.ofensiva.recorde, 'Maior ofensiva') +
+      stat(BL.icone('raio'), e.xp, 'XP total') + stat(BL.icone('livro'), e.contadores.licoes, 'Lições concluídas') + '</div>' +
       '<h2>Esta semana</h2><div class="cartao">' + BL.semanaOfensiva() + graficoSemana() + '</div>' +
       '<h2>Conquistas</h2><div class="cartao">' + conquistas().map(([icone, nome, valor, metas, un]) => {
         const nivel = metas.filter((m) => valor >= m).length;
@@ -491,7 +491,7 @@
     const r = rota(), mudou = doInicio || r !== rotaDesenhada, rolagem = window.scrollY;
     aplicarAparencia();
     document.getElementById('menu').innerHTML = abas.map(([id, icone, nome]) =>
-      '<a href="#/' + id + '"' + (id === r ? ' class="ativa" aria-current="page"' : '') + '><span>' + icone + '</span><b>' + nome + '</b></a>').join('');
+      '<a href="#/' + id + '"' + (id === r ? ' class="ativa" aria-current="page"' : '') + '><span>' + BL.icone(icone) + '</span><b>' + nome + '</b></a>').join('');
     BL.atualizarAlerta();
     /* A fazenda ocupa também a coluna lateral nas telas largas. */
     document.body.classList.toggle('na-fazenda', r === 'vila');
@@ -502,7 +502,7 @@
     document.getElementById('lateral').innerHTML =
       '<div class="cartao"><h3>Meta diária</h3><div class="barra amarela"><div class="barra-cheia" style="width:' + Math.min(100, 100 * hoje / meta) + '%"></div><em>' + hoje + ' / ' + meta + ' XP</em></div></div>' +
       (r === 'missoes' ? '' : '<div class="cartao"><h3>Missões do dia</h3>' + cartaoMissoes() + '</div>') +
-      '<div class="cartao centro">' + BL.mascote(hoje >= meta ? 'feliz' : 'normal', 90) + '<p>' +
+      '<div class="cartao centro">' + BL.mascote(hoje >= meta ? 'comemorando' : 'normal', 100) + '<p>' +
       (hoje >= meta ? 'Meta de hoje alcançada. Excelente!' : 'Faça uma lição hoje para avançar em direção à sua meta.') + '</p></div>';
     if (mudou) {
       rotaDesenhada = r;

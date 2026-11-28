@@ -245,7 +245,7 @@
     document.body.classList.add('na-entrada');
     let criando = false;
     const tela = BL.el(
-      '<div class="entrada"><div class="entrada-caixa">' + BL.mascote('feliz', 110) +
+      '<div class="entrada"><div class="entrada-caixa">' + BL.mascote('acenando', 130) +
       '<h1 class="marca">brunnolingo</h1>' +
       '<div class="alternar" role="tablist"><button type="button" role="tab" data-modo="entrar">Entrar</button><button type="button" role="tab" data-modo="criar">Criar conta</button></div>' +
       '<form novalidate>' +
@@ -309,7 +309,7 @@
     if (s) {
       BL.carregar(s.id);
       document.body.classList.add('na-entrada');
-      const espera = BL.el('<div class="entrada"><div class="entrada-caixa">' + BL.mascote('normal', 120) + '<p class="sub">Carregando o seu progresso...</p></div></div>');
+      const espera = BL.el('<div class="entrada"><div class="entrada-caixa">' + BL.mascote('pensando', 130) + '<p class="sub">Carregando o seu progresso...</p></div></div>');
       document.body.appendChild(espera);
       await Promise.race([conta.sincronizar(), new Promise((r) => setTimeout(r, 5000))]);
       if (!conta.sessao()) return;

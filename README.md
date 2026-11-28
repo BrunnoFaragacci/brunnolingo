@@ -55,6 +55,8 @@ As aparências dos níveis 5, 10 e 15 usam o nome do animal seguido de 1, 2 ou 3
 
 O cão de guarda usa uma folha de 4 poses (parado, abanando a cauda, preparando o bote e mordendo), gerada em uma única imagem em grade 2 x 2 com fundo magenta. Salve a imagem em `imagens/originais/` e execute `python ferramentas/poses.py`, que grava `imagens/<nome>-poses.webp` e `js/poses.js`. No nível 5, o gerador omitiu o capacete na pose agachada; `python ferramentas/capacete.py` faz esse ajuste antes de `poses.py`.
 
+A mascote Capi (9 poses, grade 3 x 3) e os ícones do menu, do topo, da trilha e dos temas (duas grades 4 x 4) também vêm de folhas do Gemini com fundo magenta: salve `folha-capi.png`, `folha-menu.png` e `folha-temas.png` em `imagens/originais/` e execute `python ferramentas/icones.py`, que grava `imagens/capi/` e `imagens/icones/`. No código, use `BL.mascote(pose)` e `BL.icone(nome)`. O aplicativo Gemini do computador cancela o download; a imagem é obtida pelo botão de copiar.
+
 Um arquivo de conteúdo novo deve ser incluído em `index.html`, em `sw.js` e em `testes/validar.js`.
 
 O resultado de cada batalha é calculado no aparelho de quem ataca; o servidor confere o escudo e o limite por hora e calcula o saque.

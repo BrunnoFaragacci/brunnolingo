@@ -222,7 +222,7 @@
     s.raiz.querySelector('.barra-cheia').style.width = (100 * s.feitos / s.total) + '%';
     const v = s.raiz.querySelector('.vidas');
     if (s.tipo === 'teste') v.textContent = '🛡️ ' + s.vidas;
-    else if (s.usaCoracoes) v.textContent = '❤️ ' + (BL.estado.config.coracoesInfinitos ? '∞' : BL.estado.coracoes);
+    else if (s.usaCoracoes) v.innerHTML = BL.icone('coracao') + ' ' + (BL.estado.config.coracoesInfinitos ? '∞' : Number(BL.estado.coracoes));
     else v.textContent = '';
   }
 
@@ -264,7 +264,7 @@
     lento.addEventListener('click', () => BL.falar(texto, true));
     setTimeout(() => { if (s && caixa.isConnected) BL.falar(texto); }, 350);
   }
-  const balao = (html) => '<div class="fala-mascote">' + BL.mascote('normal', 104) + '<div class="balao">' + html + '</div></div>';
+  const balao = (html) => '<div class="fala-mascote">' + BL.mascote('falando', 110) + '<div class="balao">' + html + '</div></div>';
 
   /* Escolha única entre cartões ou linhas. */
   function escolhas(caixa, itens, classe, conteudo, aoEscolher, conferir) {
@@ -651,9 +651,9 @@
     telaFinal(
       BL.avatar(e.personagem, 150, { humor: 'feliz', rotulo: 'Seu personagem' }) +
       '<h1 class="dourado">' + (s.tipo === 'teste' ? 'Teste concluído!' : s.tipo === 'pratica' ? 'Prática concluída!' : 'Lição concluída!') + '</h1>' +
-      '<div class="resumos">' + cartao('amarelo', 'XP ganho', '⚡ ' + xp) + cartao('verde', perfeita ? 'Sem erros' : 'Precisão', '🎯 ' + precisao + '%') +
+      '<div class="resumos">' + cartao('amarelo', 'XP ganho', BL.icone('raio') + ' ' + xp) + cartao('verde', perfeita ? 'Sem erros' : 'Precisão', BL.icone('alvo') + ' ' + precisao + '%') +
       cartao('azul', 'Tempo', '⏱️ ' + tempo) + '</div>' +
-      '<p class="traducao">🪙 +' + moedas + ' &nbsp; 🍃 +' + BL.vila.formatar(vila.folhas) + (coracao ? ' &nbsp; ❤️ +1' : '') + ' &nbsp; ' + dif.icone + ' Nível ' + dif.nome.toLowerCase() + '</p>' +
+      '<p class="traducao">' + BL.icone('moeda') + ' +' + moedas + ' &nbsp; 🍃 +' + BL.vila.formatar(vila.folhas) + (coracao ? ' &nbsp; ' + BL.icone('coracao') + ' +1' : '') + ' &nbsp; ' + dif.icone + ' Nível ' + dif.nome.toLowerCase() + '</p>' +
       '<p class="sub">' + (vila.adubo ? '🧪 +' + vila.adubo + ' de adubo para a fazenda. ' : '') + (vila.folego ? '⚔️ +1 fôlego de batalha. ' : '') + (vila.obras ? '🔨 Obras adiantadas em 30 minutos. ' : '') + (vila.treinos ? '🥋 Treinos adiantados em 30 minutos. ' : '') + '⚡ A vila produz em dobro pelos próximos ' + vila.impulso + '.</p>',
       aumentou ? telaOfensiva : encerrar);
   }
@@ -673,7 +673,7 @@
     const dias = BL.estado.ofensiva.dias;
     BL.som('vitoria');
     telaFinal(
-      '<div class="chama">🔥</div><h1 class="laranja">' + dias + (dias === 1 ? ' dia de ofensiva!' : ' dias de ofensiva!') + '</h1>' +
+      '<div class="chama">' + BL.icone('chama') + '</div><h1 class="laranja">' + dias + (dias === 1 ? ' dia de ofensiva!' : ' dias de ofensiva!') + '</h1>' +
       BL.semanaOfensiva() +
       '<p class="traducao">Pratique todos os dias para manter a sua ofensiva.</p>', encerrar);
   }

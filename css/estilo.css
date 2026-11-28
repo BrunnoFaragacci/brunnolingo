@@ -482,12 +482,28 @@ button, a, label { touch-action: manipulation; }
 @keyframes brisa { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes arfar { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.05, .94); } }
 
-/* Personagens: respiração, piscar de olhos e orelhas */
+/* Personagens: respiração e piscar de olhos */
 .mascote { transform-origin: 50% 100%; animation: arfar-leve 2.8s ease-in-out infinite; }
-:is(.mascote, .avatar-svg) .olhos { transform-box: fill-box; transform-origin: 50% 50%; animation: piscada 4.3s infinite; }
-.mascote .orelha { transform-box: fill-box; transform-origin: 50% 90%; animation: orelhada 5.7s ease-in-out infinite; }
-.mascote .orelha.direita { animation-delay: -2.4s; }
-.mascote .folha { transform-box: fill-box; transform-origin: 50% 100%; animation: brisa 3.4s ease-in-out infinite; }
+.avatar-svg .olhos { transform-box: fill-box; transform-origin: 50% 50%; animation: piscada 4.3s infinite; }
+.mascote .fechado { opacity: 0; animation: capi-fechado 4.3s infinite; }
+.mascote .aberto { animation: capi-aberto 4.3s infinite; }
+@keyframes capi-fechado { 0%, 94.9% { opacity: 0; } 95%, 98% { opacity: 1; } 98.1%, 100% { opacity: 0; } }
+@keyframes capi-aberto { 0%, 94.9% { opacity: 1; } 95%, 98% { opacity: 0; } 98.1%, 100% { opacity: 1; } }
+.mascote.capi-comemorando { animation: capi-salto 1.5s ease-in-out infinite; }
+.mascote.capi-acenando { animation: capi-aceno 1.8s ease-in-out infinite; }
+@keyframes capi-salto { 0%, 55%, 100% { transform: translateY(0) scale(1); } 10% { transform: scale(1.05, .93); } 30% { transform: translateY(-12%) scale(.97, 1.04); } 45% { transform: scale(1.04, .95); } }
+@keyframes capi-aceno { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+
+/* Ícones da interface (imagens/icones) */
+.ic { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -.32em; object-fit: contain; }
+.ind .ic { width: 1.55em; height: 1.55em; vertical-align: -.42em; }
+.ind.tema-atual .ic { display: block; width: 1.9em; height: 1.9em; }
+#menu a span .ic { display: block; width: 1.4em; height: 1.4em; }
+.no .ic { width: 46px; height: 46px; vertical-align: middle; }
+.no.bloqueado .ic { opacity: .65; }
+.missao > .icone .ic, .premio .ic { display: block; }
+.chama .ic { width: 1.15em; height: 1.15em; }
+.cartao-tema span .ic { width: 1.5em; height: 1.5em; }
 .av-cabeca { animation: acenar 2.8s ease-in-out infinite; }
 @keyframes arfar-leve { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, .97); } }
 @keyframes piscada { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }

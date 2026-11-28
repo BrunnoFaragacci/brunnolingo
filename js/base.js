@@ -350,23 +350,17 @@
   BL.Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
   /* ---------- Mascote: Capi, a capivara ---------- */
+  /* Figuras em imagens/capi, geradas por ferramentas/icones.py. Na pose normal, a figura de olhos fechados alterna para piscar. */
+  const POSES_CAPI = ['normal', 'feliz', 'triste', 'comemorando', 'acenando', 'falando', 'pensando', 'lendo'];
   BL.mascote = function (humor = 'normal', tamanho = 96) {
-    const olhos = {
-      normal: '<circle cx="43" cy="50" r="5"/><circle cx="77" cy="50" r="5"/><circle cx="45" cy="48" r="1.6" fill="#fff"/><circle cx="79" cy="48" r="1.6" fill="#fff"/>',
-      feliz: '<path d="M36 52q7-10 14 0M70 52q7-10 14 0" fill="none" stroke="#2b1a10" stroke-width="4" stroke-linecap="round"/>',
-      triste: '<circle cx="43" cy="53" r="4.5"/><circle cx="77" cy="53" r="4.5"/><path d="M35 44l13-5M85 44l-13-5" stroke="#2b1a10" stroke-width="3" stroke-linecap="round"/>'
-    }[humor] || '';
-    const boca = humor === 'triste' ? 'M51 93q9-8 18 0' : humor === 'feliz' ? 'M49 87q11 15 22 0z' : 'M51 88q9 8 18 0';
-    return '<svg class="mascote" viewBox="0 0 120 120" width="' + tamanho + '" height="' + tamanho + '" role="img" aria-label="Capi, a capivara">' +
-      '<g class="orelha"><ellipse cx="28" cy="27" rx="11" ry="13" fill="#8a5a34"/><ellipse cx="28" cy="29" rx="5" ry="7" fill="#5e3a20"/></g>' +
-      '<g class="orelha direita"><ellipse cx="92" cy="27" rx="11" ry="13" fill="#8a5a34"/><ellipse cx="92" cy="29" rx="5" ry="7" fill="#5e3a20"/></g>' +
-      '<rect x="18" y="20" width="84" height="92" rx="40" fill="#b57a47"/>' +
-      '<rect x="32" y="62" width="56" height="43" rx="21" fill="#d6a06b"/>' +
-      '<g fill="#2b1a10"><g class="olhos">' + olhos + '</g><ellipse cx="50" cy="73" rx="4" ry="3"/><ellipse cx="70" cy="73" rx="4" ry="3"/></g>' +
-      '<path d="' + boca + '" fill="' + (humor === 'feliz' ? '#7a2e24' : 'none') + '" stroke="#2b1a10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="31" cy="67" r="6" fill="#ff8a80" opacity=".55"/><circle cx="89" cy="67" r="6" fill="#ff8a80" opacity=".55"/>' +
-      '<path class="folha" d="M44 21q16-17 32 0q-16 8-32 0z" fill="#58cc02"/></svg>';
+    const pose = POSES_CAPI.includes(humor) ? humor : 'normal';
+    const figura = (nome, classe) => '<image class="' + classe + '" href="imagens/capi/' + nome + '.webp" width="120" height="120"/>';
+    return '<svg class="mascote capi-' + pose + '" viewBox="0 0 120 120" width="' + tamanho + '" height="' + tamanho + '" role="img" aria-label="Capi, a capivara">' +
+      (pose === 'normal' ? figura('normal', 'aberto') + figura('piscando', 'fechado') : figura(pose, 'inteira')) + '</svg>';
   };
+
+  /* Ícones da interface (imagens/icones). São decorativos: o texto ao redor informa o sentido. */
+  BL.icone = (nome) => '<img class="ic" src="imagens/icones/' + nome + '.webp" alt="" draggable="false">';
 
   /* ---------- Personagens com folha de poses (js/poses.js) ---------- */
   /* O personagem fica com "altura" unidades, centralizado em x = 0 e com os pés em y = chao. Sem folha, retorna vazio. */
@@ -417,6 +411,7 @@
       botoes.forEach((b) => {
         const botao = BL.el('<button type="button" class="botao ' + (b.classe || '') + '"></button>');
         botao.textContent = b.rotulo;
+        if (b.icone) botao.insertAdjacentHTML('afterbegin', BL.icone(b.icone) + ' ');
         botao.disabled = !!b.desativado;
         botao.addEventListener('click', () => { d.remove(); if (antes && antes.focus) antes.focus(); resolver(b.valor); });
         d.querySelector('.dialogo-botoes').appendChild(botao);

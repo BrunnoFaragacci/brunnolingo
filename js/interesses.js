@@ -13,11 +13,11 @@
       const escolhidos = primeiraVez ? [] : BL.estado.config.interesses.filter((id) => window.TEMAS.some((t) => t.id === id));
       const nome = BL.estado.nome;
       const tela = BL.el(
-        '<div class="entrada interesses"><div class="entrada-caixa">' + BL.mascote('feliz', 90) +
+        '<div class="entrada interesses"><div class="entrada-caixa">' + BL.mascote('acenando', 110) +
         '<h1>' + (primeiraVez ? 'Do que você gosta' + (nome ? ', ' + esc(nome) : '') + '?' : 'Meus interesses') + '</h1>' +
         '<p class="sub">Escolha um ou mais temas. É possível alterar a escolha depois.</p>' +
         '<div class="grade-temas">' + window.TEMAS.map((t) =>
-          '<button type="button" class="cartao-tema" data-tema-id="' + t.id + '" aria-pressed="false"><span>' + t.icone + '</span><strong>' + esc(t.nome) +
+          '<button type="button" class="cartao-tema" data-tema-id="' + t.id + '" aria-pressed="false"><span>' + BL.icone('tema-' + t.id) + '</span><strong>' + esc(t.nome) +
           '</strong><small>' + esc(t.descricao) + '</small></button>').join('') + '</div>' +
         '<div class="rodape-interesses"><button type="button" class="botao largo confirmar"></button>' +
         (primeiraVez ? '' : '<button type="button" class="botao texto cancelar">Cancelar</button>') + '</div>' +
