@@ -1,4 +1,4 @@
-/* Efeitos desenhados por código para o duelo: carga, jato de água, impacto, gotas e vapor.
+/* Efeitos desenhados por código para o duelo: cargas, água, fogo, gelo, pedras, fumaça e impactos.
    Há dois quadros: o do chão (atrás dos animais) e o da frente. Coordenadas do campo (960 × 560). */
 (function () {
   'use strict';
@@ -8,92 +8,169 @@
   const sortear = (a, b) => a + Math.random() * (b - a);
   const limitar = (v) => Math.max(0, Math.min(1, v));
   const suave = (v) => { const t = limitar(v); return t * t * (3 - 2 * t); };
+  /* Número entre 0 e 1 que se repete para o mesmo índice: dá forma fixa a pedras, chamas e espinhos. */
+  const fixo = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+
+  /* Cores de cada golpe, do centro para a borda do brilho. */
+  const TONS = {
+    agua: ['255,255,255', '186,236,255', '56,170,255', '30,100,255'],
+    fogo: ['255,255,235', '255,224,130', '255,122,24', '220,38,38'],
+    gelo: ['255,255,255', '207,250,254', '103,232,249', '14,116,144'],
+    pedras: ['254,243,199', '214,178,120', '161,98,7', '87,52,16'],
+    clones: ['255,255,255', '221,214,254', '139,92,246', '76,29,149']
+  };
 
   /* calmo(): verdadeiro quando o aparelho pede menos animação. */
   BL.efeitosDoDuelo = function (chao, frente, calmo) {
     const c = chao.getContext('2d'), x = frente.getContext('2d');
     const escala = Math.min(2, window.devicePixelRatio || 1);
     [chao, frente].forEach((q) => { q.width = 960 * escala; q.height = 560 * escala; });
-    let particulas = [], pocas = [], tremor = 0, clarao = 0;
+    let particulas = [], marcasNoChao = [], tremor = 0, clarao = 0;
 
     const quantas = (n) => (calmo() ? Math.ceil(n / 4) : n);
-    const nova = (p) => { if (particulas.length < 600) particulas.push(Object.assign({ vx: 0, vy: 0, g: 0, idade: 0, vida: 0.6, raio: 4 }, p)); };
+    const nova = (p) => { if (particulas.length < 700) particulas.push(Object.assign({ vx: 0, vy: 0, g: 0, idade: 0, vida: 0.6, raio: 4 }, p)); };
 
     /* ---------- Partículas ---------- */
-    function gotas(px, py, n, forca, dir = null, abertura = TAU) {
+    function gotas(px, py, n, forca, dir = null, abertura = TAU, cor = '186,232,255') {
       for (let i = 0; i < quantas(n); i++) {
         const a = dir === null ? sortear(0, TAU) : dir + sortear(-abertura, abertura) / 2, v = sortear(0.3, 1) * forca;
-        nova({ tipo: 'gota', x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - forca * 0.25, g: 900, vida: sortear(0.35, 0.75), raio: sortear(2, 6) });
+        nova({ tipo: 'gota', x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - forca * 0.25, g: 900, vida: sortear(0.35, 0.75), raio: sortear(2, 6), cor });
       }
     }
-    function vapor(px, py, n, espalhar = 40) {
+    function vapor(px, py, n, espalhar = 40, cor = '245,250,255') {
       for (let i = 0; i < quantas(n); i++) {
-        nova({ tipo: 'vapor', x: px + sortear(-espalhar, espalhar), y: py + sortear(-espalhar, espalhar) / 2, vx: sortear(-25, 25), vy: sortear(-75, -25), vida: sortear(0.8, 1.5), raio: sortear(12, 26) });
+        nova({ tipo: 'vapor', x: px + sortear(-espalhar, espalhar), y: py + sortear(-espalhar, espalhar) / 2, vx: sortear(-25, 25), vy: sortear(-75, -25), vida: sortear(0.8, 1.5), raio: sortear(12, 26), cor });
       }
     }
+    /* Estilhaços (gelo) ou pedaços de rocha, que caem com a gravidade. */
+    function pedacos(px, py, n, forca, cor, tipo = 'lasca') {
+      for (let i = 0; i < quantas(n); i++) {
+        const a = sortear(-Math.PI, 0), v = sortear(0.35, 1) * forca;
+        nova({ tipo, x: px + sortear(-25, 25), y: py + sortear(-15, 15), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1000, vida: sortear(0.5, 0.9), raio: sortear(4, 11), giro: sortear(0, TAU), volta: sortear(-12, 12), cor });
+      }
+    }
+    const brasa = (px, py, espalhar) => nova({ tipo: 'brasa', x: px + sortear(-espalhar, espalhar), y: py + sortear(-espalhar, espalhar) * 0.4, vx: sortear(-30, 30), vy: sortear(-130, -50), vida: sortear(0.35, 0.8), raio: sortear(1.5, 4) });
     const anel = (px, py, raio, cor = '255,255,255', vida = 0.45) => nova({ tipo: 'anel', x: px, y: py, raio, cor, vida });
+    /* Riscos que partem do centro, no instante em que um especial é lançado. */
+    const linhas = (px, py, cor) => { if (!calmo()) nova({ tipo: 'linhas', x: px, y: py, cor, vida: 0.3, giro: sortear(0, TAU) }); };
     /* Com "chave", o número que ainda está na tela é atualizado no lugar. */
-    function numero(px, py, texto, grande, chave) {
+    function numero(px, py, texto, grande, chave, cor) {
       const antes = chave && particulas.find((p) => p.chave === chave);
-      if (antes) Object.assign(antes, { texto, x: px, y: py, vy: -40, idade: 0 });
-      else nova({ tipo: 'numero', x: chave ? px : px + sortear(-14, 14), y: py, vy: -70, vida: 0.9, texto, grande, chave });
+      if (antes) Object.assign(antes, { texto, x: px, y: py, vy: -40, idade: 0, cor });
+      else nova({ tipo: 'numero', x: chave ? px : px + sortear(-14, 14), y: py, vy: -70, vida: 0.9, texto, grande, chave, cor });
     }
     const estrela = (px, py) => nova({ tipo: 'estrela', x: px, y: py, vida: 0.22, raio: 34, giro: sortear(0, TAU) });
     const rastro = (px, py, dx, dy) => {
       for (let i = 0; i < quantas(9); i++) nova({ tipo: 'risco', x: px + sortear(-45, 45), y: py + sortear(-45, 45), vx: dx, vy: dy, vida: sortear(0.18, 0.32) });
     };
-    const poca = (px, py) => pocas.push({ x: px, y: py, idade: 0, vida: 4, raio: sortear(48, 70) });
+    /* tipo: "poca", "queimado", "cratera" ou "gelo". */
+    const marca = (tipo, px, py) => marcasNoChao.push({ tipo, x: px, y: py, idade: 0, vida: 4.5, raio: sortear(52, 72), n: Math.floor(sortear(1, 999)) });
     const tremer = (forca) => { if (!calmo()) tremor = Math.max(tremor, forca); };
     const piscar = (forca) => { if (!calmo()) clarao = Math.max(clarao, forca); };
 
-    function impacto(px, py, pes) {
-      gotas(px, py, 46, 520);
-      anel(px, py, 110);
-      anel(px, py, 70, '125,211,252', 0.6);
+    /* Fumaça do surgimento ou do sumiço de uma cópia. */
+    function fumaca(px, py) {
+      vapor(px, py - 45, 14, 38, '237,233,254');
+      anel(px, py, 75, '167,139,250', 0.4);
+    }
+
+    /* O que acontece quando um especial alcança o alvo. */
+    function impacto(tipo, px, py, pes) {
+      if (tipo === 'agua') {
+        gotas(px, py, 40, 520);
+        anel(px, py, 110);
+        anel(px, py, 70, '125,211,252', 0.6);
+        vapor(px, py, 7);
+        marca('poca', pes.x, pes.y);
+      } else if (tipo === 'gelo') {
+        pedacos(px, py, 20, 420, '207,250,254');
+        anel(px, py, 90, '165,243,252', 0.5);
+        vapor(px, py, 6, 40, '224,255,255');
+      } else {
+        estrela(px, py);
+        anel(px, py, 100, tipo === 'fogo' ? '253,186,116' : '253,230,138', 0.4);
+      }
       anel(pes.x, pes.y, 90, '255,255,255', 0.5);
-      vapor(px, py, 9);
-      poca(pes.x, pes.y);
-      tremer(15);
-      piscar(0.5);
+      tremer(14);
+      piscar(0.4);
+    }
+    function explosao(px, py) {
+      nova({ tipo: 'bola', x: px, y: py - 45, raio: 150, vida: 0.45 });
+      anel(px, py, 170, '255,237,213', 0.5);
+      anel(px, py - 40, 120, '251,146,60', 0.4);
+      for (let i = 0; i < quantas(34); i++) brasa(px, py - 30, 80);
+      gotas(px, py - 30, 26, 520, null, TAU, '255,176,59');
+      vapor(px, py - 50, 12, 60, '87,70,60');
+      marca('queimado', px, py);
+      tremer(18);
+      piscar(0.65);
+    }
+    function estouroDePedras(px, py) {
+      pedacos(px, py, 22, 620, '120,96,72', 'pedra');
+      vapor(px, py, 14, 80, '214,190,150');
+      anel(px, py, 150, '253,230,138', 0.45);
+      marca('cratera', px, py);
+      tremer(18);
+      piscar(0.3);
     }
 
     /* ---------- Carga ---------- */
-    function esfera(px, py, raio, tempo) {
+    function esfera(px, py, raio, tempo, tom = 'agua') {
+      const [a, b, m, f] = TONS[tom];
       const brilho = x.createRadialGradient(px, py, 0, px, py, raio * 2.6);
-      brilho.addColorStop(0, 'rgba(255,255,255,.95)');
-      brilho.addColorStop(0.25, 'rgba(186,236,255,.95)');
-      brilho.addColorStop(0.45, 'rgba(56,170,255,.75)');
-      brilho.addColorStop(1, 'rgba(30,100,255,0)');
+      brilho.addColorStop(0, 'rgba(' + a + ',.95)');
+      brilho.addColorStop(0.25, 'rgba(' + b + ',.95)');
+      brilho.addColorStop(0.45, 'rgba(' + m + ',.75)');
+      brilho.addColorStop(1, 'rgba(' + f + ',0)');
       x.fillStyle = brilho;
       x.beginPath(); x.arc(px, py, raio * 2.6, 0, TAU); x.fill();
-      x.strokeStyle = 'rgba(224,247,255,.85)';
+      x.strokeStyle = 'rgba(' + b + ',.85)';
       x.lineWidth = 2.5;
       for (let i = 0; i < 3; i++) {
-        const a = tempo * (7 + i * 2) + i * 2.1;
-        x.beginPath(); x.arc(px, py, raio * (1.25 + i * 0.22), a, a + 1.7); x.stroke();
+        const g = tempo * (7 + i * 2) + i * 2.1;
+        x.beginPath(); x.arc(px, py, raio * (1.25 + i * 0.22), g, g + 1.7); x.stroke();
       }
     }
-    /* Duas esferas que crescem ao lado do animal, atraindo gotas. p: avanço da carga, de 0 a 1. */
-    function carga(bocas, p, pes, tempo) {
-      c.strokeStyle = 'rgba(224,247,255,' + (0.35 + 0.5 * p) + ')';
+    /* Energia que se junta nos pontos informados. p: avanço da carga, de 0 a 1. */
+    function carga(tipo, pontos, p, pes, tempo) {
+      const [, claro, medio] = TONS[tipo];
       c.lineWidth = 4;
       for (let i = 0; i < 3; i++) {
         const k = (tempo * 1.8 + i / 3) % 1, raio = 125 * (1 - k) + 30;
-        c.globalAlpha = k;
+        c.strokeStyle = 'rgba(' + claro + ',' + k * (0.35 + 0.5 * p) + ')';
         c.beginPath(); c.ellipse(pes.x, pes.y, raio, raio * 0.38, 0, 0, TAU); c.stroke();
       }
-      c.globalAlpha = 1;
-      bocas.forEach((b) => {
-        const raio = 4 + 17 * suave(p) + Math.sin(tempo * 34) * 1.6;
-        esfera(b.x, b.y, raio, tempo);
+      pontos.forEach((b, n) => {
+        const raio = 4 + (tipo === 'fogo' ? 24 : 16) * suave(p) + Math.sin(tempo * 34) * 1.6;
+        esfera(b.x, b.y, raio, tempo, tipo);
         if (Math.random() < (calmo() ? 0.15 : 0.7)) {
           const a = sortear(0, TAU), d = sortear(55, 100), vida = sortear(0.22, 0.34);
-          nova({ tipo: 'brilho', x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, vx: -Math.cos(a) * d / vida, vy: -Math.sin(a) * d / vida, vida, raio: sortear(2, 4.5) });
+          nova({ tipo: 'brilho', x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, vx: -Math.cos(a) * d / vida, vy: -Math.sin(a) * d / vida, vida, raio: sortear(2, 4.5), cor: claro });
+        }
+        if (tipo === 'fogo' && Math.random() < 0.5) brasa(b.x, b.y, raio);
+        if (tipo === 'pedras') {
+          /* Seixos que sobem do chão e giram em volta. */
+          for (let i = 0; i < 5; i++) {
+            const a = tempo * (2.5 + i * 0.4) + i * 1.3 + n * 2, r = 34 + i * 7;
+            rocha(x, b.x + Math.cos(a) * r, b.y + Math.sin(a) * r * 0.35 - 26 * p * fixo(i + n * 9), 5 + 5 * fixo(i), i + n * 5, a, 'rgb(' + medio + ')');
+          }
         }
       });
     }
 
-    /* ---------- Jato ---------- */
+    function rocha(q, px, py, raio, n, giro, cor) {
+      q.fillStyle = cor;
+      q.strokeStyle = 'rgba(40,24,10,.6)';
+      q.lineWidth = 2;
+      q.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = giro + i * TAU / 6, r = raio * (0.65 + 0.5 * fixo(n * 7 + i));
+        q[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * r, py + Math.sin(a) * r);
+      }
+      q.closePath(); q.fill(); q.stroke();
+    }
+
+    /* ---------- Água ---------- */
     /* Pontos da curva de um jato, com a ondulação da água, até a fração "ate". */
     function curva(de, meio, para, ate, tempo, fase) {
       const pontos = [], passos = 26;
@@ -116,8 +193,8 @@
       [pontos[0], pontos[pontos.length - 1]].forEach((p) => { x.beginPath(); x.arc(p.x, p.y, meia(p), 0, TAU); x.fill(); });
     }
     /* Jatos gêmeos que partem das bocas e convergem no destino.
-       avanco: fração percorrida; força: 0 a 1, usada para afinar o jato no fim. */
-    function jato(bocas, destino, avanco, forca, tempo) {
+       avanco: fração percorrida; forca: 0 a 1, usada para afinar o jato no fim; porte: menor nas cópias. */
+    function jato(bocas, destino, avanco, forca, tempo, porte = 1) {
       if (forca <= 0.02) return;
       const jatos = bocas.map((b, i) => {
         const centro = { x: (bocas[0].x + bocas[1].x) / 2, y: (bocas[0].y + bocas[1].y) / 2 };
@@ -126,22 +203,141 @@
       });
       /* As camadas são desenhadas para os dois jatos de cada vez, para que se fundam ao convergir. */
       [[62, 'rgba(37,99,235,.28)'], [42, 'rgba(14,132,255,.85)'], [29, '#4cc3ff'], [17, '#bfeaff'], [9, '#ffffff']].forEach(([largura, cor]) => {
-        jatos.forEach((j) => fita(j.pontos, largura * forca, cor, tempo, j.fase));
+        jatos.forEach((j) => fita(j.pontos, largura * forca * porte, cor, tempo, j.fase));
       });
       jatos.forEach((j) => {
-        esfera(j.boca.x, j.boca.y, 13 * forca, tempo);
-        for (let i = 0; i < quantas(3); i++) {
+        esfera(j.boca.x, j.boca.y, 13 * forca * porte, tempo);
+        for (let i = 0; i < quantas(porte < 1 ? 1 : 3); i++) {
           const k = Math.floor(sortear(2, j.pontos.length)), p = j.pontos[k], antes = j.pontos[k - 1];
           const a = Math.atan2(p.y - antes.y, p.x - antes.x), v = sortear(250, 520), lado = sortear(-1, 1) * 150;
           nova({ tipo: 'gota', x: p.x + p.nx * lado * 0.15, y: p.y + p.ny * lado * 0.15, vx: Math.cos(a) * v + p.nx * lado, vy: Math.sin(a) * v + p.ny * lado, g: 500, vida: sortear(0.18, 0.4), raio: sortear(1.5, 4) });
         }
       });
       const ponta = jatos[0].pontos[jatos[0].pontos.length - 1];
-      esfera(ponta.x, ponta.y, 22 * forca * (1 + 0.15 * Math.sin(tempo * 45)), -tempo);
-      gotas(ponta.x, ponta.y, 4, 380);
+      esfera(ponta.x, ponta.y, 22 * forca * porte * (1 + 0.15 * Math.sin(tempo * 45)), -tempo);
+      gotas(ponta.x, ponta.y, porte < 1 ? 2 : 4, 380);
     }
 
-    /* ---------- Marcas no chão ---------- */
+    /* ---------- Fogo ---------- */
+    /* Bola em voo. (dx, dy): direção do voo, para a cauda. */
+    function bola(px, py, raio, tempo, dx, dy) {
+      const n = Math.hypot(dx, dy) || 1;
+      for (let i = 5; i >= 1; i--) {
+        const r = raio * (1 - i * 0.13), vai = calmo() ? 0 : Math.sin(tempo * 30 + i * 2) * 6;
+        esfera(px - dx / n * i * raio * 0.75 - dy / n * vai, py - dy / n * i * raio * 0.75 + dx / n * vai, r * 0.55, tempo, 'fogo');
+      }
+      esfera(px, py, raio, tempo, 'fogo');
+      for (let i = 0; i < quantas(3); i++) brasa(px, py, raio);
+      if (Math.random() < 0.35) vapor(px - dx / n * raio * 3, py - dy / n * raio * 3, 1, 10, '110,90,80');
+    }
+    function lingua(px, py, largura, altura, cor) {
+      x.fillStyle = cor;
+      x.beginPath();
+      x.moveTo(px - largura, py);
+      x.quadraticCurveTo(px - largura * 0.9, py - altura * 0.5, px, py - altura);
+      x.quadraticCurveTo(px + largura * 0.9, py - altura * 0.5, px + largura, py);
+      x.quadraticCurveTo(px, py + largura * 0.7, px - largura, py);
+      x.fill();
+    }
+    /* Chão em chamas. forca: de 0 a 1. */
+    function chamas(px, py, raio, forca, tempo, n) {
+      if (forca <= 0.02) return;
+      const g = c.createRadialGradient(px, py, 0, px, py, raio * 1.5);
+      g.addColorStop(0, 'rgba(255,170,40,' + 0.6 * forca + ')');
+      g.addColorStop(1, 'rgba(255,90,20,0)');
+      c.fillStyle = g;
+      c.save(); c.translate(px, py); c.scale(1, 0.42); c.translate(-px, -py);
+      c.beginPath(); c.arc(px, py, raio * 1.5, 0, TAU); c.fill(); c.restore();
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.4, r = raio * Math.sqrt((i + 0.5) / 11), fx = px + Math.cos(a) * r, fy = py + Math.sin(a) * r * 0.42;
+        const treme = calmo() ? 1 : 0.72 + 0.28 * Math.sin(tempo * (13 + fixo(i + n) * 9) + i * 1.7);
+        const altura = (30 + 45 * fixo(i * 3 + n)) * forca * treme;
+        lingua(fx, fy, 13 * forca, altura, 'rgba(234,88,12,.82)');
+        lingua(fx, fy, 8 * forca, altura * 0.7, 'rgba(251,191,36,.9)');
+        lingua(fx, fy, 4 * forca, altura * 0.4, 'rgba(255,251,214,.95)');
+      }
+      if (Math.random() < 0.5 * forca) brasa(px, py - 20, raio * 0.7);
+    }
+
+    /* ---------- Gelo ---------- */
+    function espinho(px, py, largura, altura, inclinar) {
+      x.fillStyle = 'rgba(165,243,252,.88)';
+      x.beginPath(); x.moveTo(px - largura, py); x.lineTo(px + inclinar, py - altura); x.lineTo(px + largura, py); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.9)';
+      x.beginPath(); x.moveTo(px - largura * 0.35, py); x.lineTo(px + inclinar, py - altura); x.lineTo(px + largura * 0.1, py); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(14,116,144,.7)';
+      x.lineWidth = 1.5;
+      x.beginPath(); x.moveTo(px - largura, py); x.lineTo(px + inclinar, py - altura); x.lineTo(px + largura, py); x.stroke();
+    }
+    /* Espinhos que surgem ao longo da linha, no chão. percorrido: distância já alcançada. */
+    function trilha(de, para, percorrido, forca, n, porte = 1) {
+      if (forca <= 0.02) return;
+      const dx = para.x - de.x, dy = para.y - de.y, total = Math.hypot(dx, dy) || 1, ux = dx / total, uy = dy / total;
+      c.strokeStyle = 'rgba(207,250,254,' + 0.7 * forca + ')';
+      c.lineWidth = 46 * porte;
+      c.lineCap = 'round';
+      c.beginPath(); c.moveTo(de.x + ux * 40, de.y + uy * 40); c.lineTo(de.x + ux * Math.max(40, percorrido), de.y + uy * Math.max(40, percorrido)); c.stroke();
+      for (let i = 0, ao = 55; ao <= percorrido; i++, ao += 34) {
+        const cresce = suave((percorrido - ao) / 70 + 0.25) * forca, lado = (fixo(i + n) - 0.5) * 44 * porte;
+        const px = de.x + ux * ao - uy * lado, py = de.y + uy * ao + ux * lado;
+        espinho(px, py + 6, (9 + 7 * fixo(i * 5 + n)) * porte, (26 + 46 * fixo(i * 3 + n) + Math.min(30, i * 3)) * porte * cresce, (fixo(i * 11 + n) - 0.5) * 22);
+      }
+      if (percorrido < total + 100 && Math.random() < 0.8) vapor(de.x + ux * percorrido, de.y + uy * percorrido - 15, 1, 20, '224,255,255');
+    }
+    /* Bloco de gelo em volta de um animal congelado. forca: opacidade. */
+    function bloco(px, py, largura, altura, forca) {
+      const l = largura / 2, topo = py - altura;
+      const contorno = () => {
+        x.beginPath();
+        [[-l, 4], [-l * 1.08, -altura * 0.45], [-l * 0.72, -altura * 0.92], [-l * 0.18, -altura * 1.08], [l * 0.45, -altura * 0.94], [l * 1.05, -altura * 0.6], [l * 0.96, 2], [l * 0.3, 14], [-l * 0.45, 12]]
+          .forEach(([ox, oy], i) => x[i ? 'lineTo' : 'moveTo'](px + ox, py + oy));
+        x.closePath();
+      };
+      const g = x.createLinearGradient(px - l, topo, px + l, py);
+      g.addColorStop(0, 'rgba(236,254,255,' + 0.6 * forca + ')');
+      g.addColorStop(0.5, 'rgba(103,232,249,' + 0.34 * forca + ')');
+      g.addColorStop(1, 'rgba(8,145,178,' + 0.52 * forca + ')');
+      contorno(); x.fillStyle = g; x.fill();
+      x.strokeStyle = 'rgba(255,255,255,' + 0.85 * forca + ')';
+      x.lineWidth = 3; contorno(); x.stroke();
+      x.lineWidth = 6; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(px - l * 0.72, py - altura * 0.28); x.lineTo(px - l * 0.62, py - altura * 0.72); x.moveTo(px - l * 0.42, py - altura * 0.84); x.lineTo(px - l * 0.26, py - altura * 0.9); x.stroke();
+      espinho(px - l * 0.9, py + 12, 11, 42 * forca, -10);
+      espinho(px + l * 0.86, py + 10, 12, 34 * forca, 10);
+    }
+
+    /* ---------- Pedras ---------- */
+    /* k negativo: rachaduras no chão; de 0 a 1: colunas que sobem e voltam a descer. */
+    function erupcao(px, py, raio, k, tempo, n) {
+      if (k < 0) {
+        c.strokeStyle = 'rgba(70,40,15,.8)';
+        c.lineWidth = 4;
+        for (let i = 0; i < 7; i++) {
+          const a = i * TAU / 7 + fixo(i + n), r = raio * (0.35 + 0.65 * suave(1 + k));
+          c.beginPath(); c.moveTo(px, py);
+          c.lineTo(px + Math.cos(a + 0.25) * r * 0.55, py + Math.sin(a + 0.25) * r * 0.24);
+          c.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r * 0.42); c.stroke();
+        }
+        if (Math.random() < 0.7) pedacos(px, py, 1, 200, '120,96,72', 'pedra');
+        return;
+      }
+      const sobe = k < 0.2 ? suave(k / 0.2) : 1 - suave((k - 0.62) / 0.38);
+      if (sobe <= 0.02) return;
+      /* Desenhadas de trás para a frente. */
+      [[-0.45, -0.5, 0.75], [0.4, -0.45, 0.85], [0, -0.1, 1.15], [-0.75, 0.15, 0.6], [0.72, 0.2, 0.65], [-0.28, 0.45, 0.5], [0.34, 0.5, 0.55]].forEach(([ox, oy, tam], i) => {
+        const bx = px + ox * raio, by = py + oy * raio * 0.5, h = 150 * tam * sobe, l = 26 * tam + 8;
+        const topo = (fixo(i + n) - 0.5) * l + ox * 38;
+        x.fillStyle = '#8a6a4a';
+        x.beginPath(); x.moveTo(bx - l, by); x.lineTo(bx - l * 0.55 + topo * 0.4, by - h * 0.6); x.lineTo(bx + topo, by - h); x.lineTo(bx + l * 0.6 + topo * 0.4, by - h * 0.55); x.lineTo(bx + l, by); x.closePath(); x.fill();
+        x.fillStyle = '#b79470';
+        x.beginPath(); x.moveTo(bx - l, by); x.lineTo(bx - l * 0.55 + topo * 0.4, by - h * 0.6); x.lineTo(bx + topo, by - h); x.lineTo(bx - l * 0.1, by - h * 0.3); x.closePath(); x.fill();
+        x.strokeStyle = '#3f2a17';
+        x.lineWidth = 2.5;
+        x.beginPath(); x.moveTo(bx - l, by); x.lineTo(bx - l * 0.55 + topo * 0.4, by - h * 0.6); x.lineTo(bx + topo, by - h); x.lineTo(bx + l * 0.6 + topo * 0.4, by - h * 0.55); x.lineTo(bx + l, by); x.stroke();
+      });
+    }
+
+    /* ---------- Chão ---------- */
     function escurecer(quanto) {
       if (quanto <= 0) return;
       c.fillStyle = 'rgba(8,18,52,' + 0.38 * quanto * (calmo() ? 0.5 : 1) + ')';
@@ -161,6 +357,18 @@
       c.beginPath(); c.moveTo(de.x, de.y); c.lineTo(para.x, para.y); c.stroke();
       c.restore();
     }
+    /* Área mirada por um especial que cai em um ponto. */
+    function area(px, py, raio, tempo, cor) {
+      c.save();
+      c.fillStyle = 'rgba(' + cor + ',' + (0.24 + 0.12 * Math.sin(tempo * 22)) + ')';
+      c.beginPath(); c.ellipse(px, py, raio, raio / 1.3, 0, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.85)';
+      c.lineWidth = 3;
+      c.setLineDash([14, 12]);
+      c.lineDashOffset = -tempo * 160;
+      c.beginPath(); c.ellipse(px, py, raio, raio / 1.3, 0, 0, TAU); c.stroke();
+      c.restore();
+    }
     /* Aura de energia cheia. */
     function aura(pes, tempo) {
       for (let i = 0; i < 2; i++) {
@@ -170,6 +378,7 @@
         c.beginPath(); c.ellipse(pes.x, pes.y, 40 + 45 * k, 14 + 16 * k, 0, 0, TAU); c.stroke();
       }
     }
+    const pingar = (px, py) => { if (!calmo() && Math.random() < 0.18) nova({ tipo: 'gota', x: px + sortear(-35, 35), y: py + sortear(-30, 20), vy: sortear(20, 80), g: 500, vida: 0.45, raio: sortear(2, 3.5), cor: '125,211,252' }); };
 
     /* ---------- Quadro ---------- */
     function limpar(dt) {
@@ -177,15 +386,27 @@
       x.setTransform(escala, 0, 0, escala, 0, 0);
       c.clearRect(0, 0, 960, 560);
       x.clearRect(0, 0, 960, 560);
-      pocas = pocas.filter((p) => (p.idade += dt) < p.vida);
+      marcasNoChao = marcasNoChao.filter((p) => (p.idade += dt) < p.vida);
     }
-    function molhado() {
-      pocas.forEach((p) => {
-        const a = 0.5 * suave(p.idade * 6) * (1 - suave((p.idade - p.vida + 1.5) / 1.5)), r = p.raio * (0.6 + 0.4 * suave(p.idade * 3));
-        c.fillStyle = 'rgba(56,140,220,' + a + ')';
-        c.beginPath(); c.ellipse(p.x, p.y + 4, r, r * 0.34, 0, 0, TAU); c.fill();
-        c.fillStyle = 'rgba(220,245,255,' + a * 0.7 + ')';
-        c.beginPath(); c.ellipse(p.x - r * 0.3, p.y, r * 0.3, r * 0.07, 0, 0, TAU); c.fill();
+    function marcas() {
+      marcasNoChao.forEach((p) => {
+        const a = suave(p.idade * 6) * (1 - suave((p.idade - p.vida + 1.5) / 1.5)), r = p.raio * (0.6 + 0.4 * suave(p.idade * 3));
+        const oval = (cor, ox, oy, rx, ry) => { c.fillStyle = cor; c.beginPath(); c.ellipse(p.x + ox, p.y + oy, rx, ry, 0, 0, TAU); c.fill(); };
+        if (p.tipo === 'poca') {
+          oval('rgba(56,140,220,' + a * 0.5 + ')', 0, 4, r, r * 0.34);
+          oval('rgba(220,245,255,' + a * 0.35 + ')', -r * 0.3, 0, r * 0.3, r * 0.07);
+        } else if (p.tipo === 'queimado') {
+          oval('rgba(45,25,10,' + a * 0.55 + ')', 0, 2, r * 1.3, r * 0.5);
+          oval('rgba(20,10,5,' + a * 0.55 + ')', 0, 2, r * 0.65, r * 0.25);
+        } else {
+          oval('rgba(70,45,20,' + a * 0.55 + ')', 0, 2, r * 1.2, r * 0.46);
+          for (let i = 0; i < 9; i++) {
+            const g = i * TAU / 9 + fixo(i + p.n);
+            c.globalAlpha = a;
+            rocha(c, p.x + Math.cos(g) * r * 1.2, p.y + Math.sin(g) * r * 0.46, 5 + 7 * fixo(i * 3 + p.n), i + p.n, g, '#8a6a4a');
+            c.globalAlpha = 1;
+          }
+        }
       });
     }
     /* Desenha e avança as partículas; devolve o deslocamento do tremor da tela. */
@@ -197,17 +418,42 @@
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         if (p.tipo === 'gota') {
-          x.strokeStyle = 'rgba(186,232,255,' + (1 - k * k) + ')';
+          x.strokeStyle = 'rgba(' + p.cor + ',' + (1 - k * k) + ')';
           x.lineWidth = p.raio * (1 - k * 0.5);
           x.lineCap = 'round';
           x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * 0.022, p.y - p.vy * 0.022); x.stroke();
         } else if (p.tipo === 'brilho') {
-          x.fillStyle = 'rgba(214,244,255,' + (0.4 + 0.6 * k) + ')';
+          x.fillStyle = 'rgba(' + p.cor + ',' + (0.4 + 0.6 * k) + ')';
           x.beginPath(); x.arc(p.x, p.y, p.raio * (1 - k * 0.4), 0, TAU); x.fill();
+        } else if (p.tipo === 'brasa') {
+          x.fillStyle = 'rgba(255,' + Math.round(220 - 170 * k) + ',40,' + (1 - k) + ')';
+          x.beginPath(); x.arc(p.x, p.y, p.raio * (1 - k * 0.5), 0, TAU); x.fill();
+        } else if (p.tipo === 'lasca') {
+          p.giro += p.volta * dt;
+          x.fillStyle = 'rgba(' + p.cor + ',' + (1 - k * k) + ')';
+          x.strokeStyle = 'rgba(14,116,144,' + 0.7 * (1 - k) + ')';
+          x.lineWidth = 1.5;
+          x.beginPath();
+          [[1.4, 0], [-0.7, 0.6], [-0.5, -0.7]].forEach(([r, s], i) => x[i ? 'lineTo' : 'moveTo'](p.x + (Math.cos(p.giro) * r - Math.sin(p.giro) * s) * p.raio, p.y + (Math.sin(p.giro) * r + Math.cos(p.giro) * s) * p.raio));
+          x.closePath(); x.fill(); x.stroke();
+        } else if (p.tipo === 'pedra') {
+          p.giro += p.volta * dt;
+          x.globalAlpha = 1 - k * k;
+          rocha(x, p.x, p.y, p.raio, Math.round(p.raio * 10), p.giro, 'rgb(' + p.cor + ')');
+          x.globalAlpha = 1;
         } else if (p.tipo === 'vapor') {
           const r = p.raio * (0.6 + 1.5 * k), g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-          g.addColorStop(0, 'rgba(245,250,255,' + 0.55 * (1 - k) * suave(k * 5) + ')');
-          g.addColorStop(1, 'rgba(245,250,255,0)');
+          g.addColorStop(0, 'rgba(' + p.cor + ',' + 0.55 * (1 - k) * suave(k * 5) + ')');
+          g.addColorStop(1, 'rgba(' + p.cor + ',0)');
+          x.fillStyle = g;
+          x.beginPath(); x.arc(p.x, p.y, r, 0, TAU); x.fill();
+        } else if (p.tipo === 'bola') {
+          const r = p.raio * (0.35 + 0.65 * suave(k * 2.2)), a = 1 - suave((k - 0.4) / 0.6);
+          const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+          g.addColorStop(0, 'rgba(255,255,235,' + a + ')');
+          g.addColorStop(0.35, 'rgba(255,214,90,' + a + ')');
+          g.addColorStop(0.7, 'rgba(249,115,22,' + 0.85 * a + ')');
+          g.addColorStop(1, 'rgba(153,27,27,0)');
           x.fillStyle = g;
           x.beginPath(); x.arc(p.x, p.y, r, 0, TAU); x.fill();
         } else if (p.tipo === 'anel') {
@@ -215,6 +461,14 @@
           x.strokeStyle = 'rgba(' + p.cor + ',' + (1 - k) + ')';
           x.lineWidth = 12 * (1 - k) + 1;
           x.beginPath(); x.ellipse(p.x, p.y, r, r * 0.72, 0, 0, TAU); x.stroke();
+        } else if (p.tipo === 'linhas') {
+          x.strokeStyle = 'rgba(' + p.cor + ',' + 0.8 * (1 - k) + ')';
+          x.lineCap = 'round';
+          for (let i = 0; i < 22; i++) {
+            const a = p.giro + i * TAU / 22 + fixo(i) * 0.2, de = 90 + 170 * k + 60 * fixo(i + 3), ate = de + 90 + 150 * fixo(i + 9);
+            x.lineWidth = 2 + 5 * fixo(i + 5) * (1 - k);
+            x.beginPath(); x.moveTo(p.x + Math.cos(a) * de, p.y + Math.sin(a) * de); x.lineTo(p.x + Math.cos(a) * ate, p.y + Math.sin(a) * ate); x.stroke();
+          }
         } else if (p.tipo === 'estrela') {
           const r = p.raio * (0.4 + 0.9 * k);
           x.fillStyle = 'rgba(255,250,215,' + (1 - k) + ')';
@@ -237,13 +491,13 @@
           x.lineWidth = 6;
           x.strokeStyle = '#17233f';
           x.strokeText(p.texto, p.x, p.y);
-          x.fillStyle = p.grande ? '#7dd3fc' : '#ffffff';
+          x.fillStyle = p.cor || '#ffffff';
           x.fillText(p.texto, p.x, p.y);
           x.globalAlpha = 1;
         }
       });
       if (clarao > 0.01) {
-        x.fillStyle = 'rgba(235,248,255,' + clarao + ')';
+        x.fillStyle = 'rgba(245,250,255,' + clarao + ')';
         x.fillRect(0, 0, 960, 560);
         clarao *= Math.exp(-dt * 14);
       }
@@ -251,6 +505,9 @@
       return tremor > 0.4 ? { x: sortear(-tremor, tremor), y: sortear(-tremor, tremor) } : { x: 0, y: 0 };
     }
 
-    return { limpar, molhado, escurecer, mira, aura, carga, jato, impacto, gotas, vapor, anel, numero, estrela, rastro, poca, tremer, particular };
+    return {
+      limpar, marcas, escurecer, mira, area, aura, carga, jato, bola, chamas, trilha, bloco, erupcao,
+      impacto, explosao, estouroDePedras, fumaca, gotas, vapor, pedacos, pingar, anel, linhas, numero, estrela, rastro, marca, tremer, piscar, particular
+    };
   };
 })();

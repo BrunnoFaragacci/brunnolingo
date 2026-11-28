@@ -45,14 +45,24 @@
     errado: [[330, 0, 0.18, 'square', 0.12], [247, 0.14, 0.28, 'square', 0.12]],
     toque: [[620, 0, 0.07, 'triangle', 0.2]],
     carga: [220, 294, 370, 466, 587, 740, 932].map((f, i) => [f, i * 0.12, 0.18, 'sine', 0.18]),
-    vitoria: [523, 659, 784, 1047].map((f, i) => [f, i * 0.12, 0.35, 'triangle', 0.3])
+    vitoria: [523, 659, 784, 1047].map((f, i) => [f, i * 0.12, 0.35, 'triangle', 0.3]),
+    gelo: [1568, 1976, 2349, 2794].map((f, i) => [f, i * 0.06, 0.22, 'sine', 0.14]),
+    combo: [784, 1047, 1319, 1568].map((f, i) => [f, i * 0.07, 0.25, 'square', 0.1]),
+    clone: [[523, 0, 0.1, 'triangle', 0.18], [392, 0.07, 0.14, 'triangle', 0.18]],
+    explosao: [[90, 0, 0.45, 'sine', 0.5]],
+    pedras: [[110, 0, 0.3, 'square', 0.12], [82, 0.1, 0.35, 'square', 0.12]]
   };
 
   /* Chiado filtrado, para água e movimento: [início, duração, frequência inicial, final, volume]. */
   const CHIADOS = {
     jato: [[0, 0.95, 700, 1900, 0.5], [0, 0.5, 2600, 900, 0.25]],
     impacto: [[0, 0.5, 1400, 180, 0.6]],
-    desvio: [[0, 0.22, 500, 2400, 0.25]]
+    desvio: [[0, 0.22, 500, 2400, 0.25]],
+    fogo: [[0, 0.55, 300, 1100, 0.45]],
+    explosao: [[0, 0.7, 900, 90, 0.7]],
+    gelo: [[0, 0.6, 3200, 1500, 0.22]],
+    pedras: [[0, 0.6, 420, 120, 0.5]],
+    clone: [[0, 0.25, 1800, 400, 0.3]]
   };
   function chiado(c, inicio, duracao, de, para, volume) {
     const amostras = Math.ceil(c.sampleRate * duracao), memoria = c.createBuffer(1, amostras, c.sampleRate), dados = memoria.getChannelData(0);

@@ -1,4 +1,4 @@
-/* Fazenda da Capi: campo interativo, ferramentas, pedidos em inglês e celeiro. As regras ficam em fazenda-regras.js. */
+/* Fazenda da Capi: campo interativo, opções por lote, pedidos em inglês e celeiro. As regras ficam em fazenda-regras.js. */
 (function () {
   'use strict';
 
@@ -8,8 +8,6 @@
   const esc = BL.escapar;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const FERRAMENTAS = [['cuidar', '🖐️', 'Cuidar', 'Colher e regar'], ['plantar', '🌱', 'Plantar', 'Semear'], ['adubar', '🧪', 'Adubar', 'Amadurecer já'],
-    ['construir', '🏗️', 'Construir', 'Colocar itens'], ['evoluir', '⬆️', 'Evoluir', 'Subir de nível'], ['mover', '↔️', 'Mover', 'Mudar ou tirar']];
   /* Painéis ao lado do campo, reunidos por assunto. Cada um: ícone, nome da aba e título. */
   const PAINEIS = {
     pedidos: ['📜', 'Pedidos', 'Pedidos dos vizinhos'], celeiro: ['📦', 'Celeiro', 'Celeiro'], animais: ['🐾', 'Capturar', 'Capturar animais'],
@@ -17,11 +15,11 @@
   };
   const GRUPOS = [['Produção', ['pedidos', 'celeiro']], ['Batalhas', ['animais', 'batalha']], ['Extras', ['vila', 'premios']]];
 
-  /* Escolhas da tela; não fazem parte do progresso salvo. */
-  let ferramenta = 'cuidar', semente = 'cenoura', obra = { tipo: 'solo', id: '' };
-  let selecionado = '', foco = '', painel = 'pedidos';
-  /* O que está aberto na ferramenta Evoluir: ['item' | 'cultura' | 'bicho', id]. */
-  let emFoco = null;
+  /* Escolhas da tela; não fazem parte do progresso salvo.
+     "aberto": lote com as opções à mostra. "movendo": lote cujo item está sendo mudado de lugar.
+     "destaque": os lotes livres aparecem marcados, a pedido do painel de batalhas. */
+  let semente = 'cenoura', aberto = '', movendo = '', abaLivre = 'plantar', destaque = false;
+  let foco = '', painel = 'pedidos';
   const traduzidos = new Set();
   let gesto = null;
   let ondeCapi = '', quandoCapi = 0;
@@ -112,6 +110,10 @@
   /* Figura de um produto nas listas. */
   const produto = (id) => S.icone('item-' + id);
 
+  /* Área de toque sobre a figura: tocar no desenho vale o mesmo que tocar no lote. */
+  const conteudo = (item, s, chave) => desenhoDoItem(item, s, chave) +
+    (item && !(item.t === 'solo' && !item.c) ? '<ellipse class="toque" data-lote="' + chave + '" cx="0" cy="-20" rx="28" ry="' + (item.t === 'enfeite' ? 36 : 28) + '"/>' : '');
+
   function desenhoDoItem(item, s, chave) {
     if (!item) return '';
     if (item.t === 'enfeite') return sombra(24, 8) + '<g class="enfeite ' + item.e + '">' + S.enfeite(item.e) + '</g>' + selo(item);
@@ -170,10 +172,10 @@
         const [cx, cy] = centro(k), [x, y] = k.split(',').map(Number);
         return '<polygon class="lote' + ((x + y) % 2 ? ' impar' : '') + '" data-lote="' + k + '" points="' + losango(cx, cy) + '" tabindex="0" role="button" aria-label="' + esc(descricao(k, true)) + '"/>';
       }).join('') +
-      '<polygon class="selecao" points="' + (selecionado ? losango(...centro(selecionado)) : '') + '"/>' +
+      '<polygon class="selecao" points="' + (movendo || aberto ? losango(...centro(movendo || aberto)) : '') + '"/>' +
       '<g class="itens" aria-hidden="true">' + lista.map((k) => {
         const [cx, cy] = centro(k), item = faz().lotes[k], s = F.situacao(item, agora);
-        return '<g transform="translate(' + cx + ',' + cy + ')"><g data-item="' + k + '" data-assinatura="' + assinatura(item, s, k) + '">' + desenhoDoItem(item, s, k) + '</g></g>';
+        return '<g transform="translate(' + cx + ',' + cy + ')"><g data-item="' + k + '" data-assinatura="' + assinatura(item, s, k) + '">' + conteudo(item, s, k) + '</g></g>';
       }).join('') + '</g>' +
       /* As marcas ficam sobre os itens, para aparecerem também nos lotes ocupados. */
       '<g class="alvos" aria-hidden="true" data-lista="' + alvos().join(';') + '">' + marcas(alvos()) + '</g>' +
@@ -208,51 +210,12 @@
         : s.tipo === 'pronto' ? dos(a.produto) + ' ' + en(p.palavra) + ' para recolher' : dos(a.produto) + ' em ' + tempo(s.resta)) + nivelAtual();
   }
 
-  /* ---------- Onde a ferramenta atual pode agir ---------- */
-  /* Devolve o que impede de colocar o item escolhido, ou vazio. */
-  function impedimento() {
-    if (obra.tipo === 'solo') return folhas() < F.CUSTO_LOTE ? 'Folhas insuficientes para um lote.' : '';
-    const m = (obra.tipo === 'animal' ? F.ANIMAIS : obra.tipo === 'enfeite' ? F.ENFEITES : F.DEFESAS)[obra.id], n = F.nivel(BL.estado);
-    if (m.nivel && n < m.nivel) return 'Disponível no nível ' + m.nivel + ' da fazenda.';
-    if (m.bicho && !F.temBicho(BL.estado, obra.id)) return 'Capture o ' + m.nome.toLowerCase() + ' para colocá-lo na fazenda.';
-    if (obra.tipo === 'defesa' && F.quantasDefesas(BL.estado, obra.id) >= F.limiteDeDefesa(obra.id, n)) return 'Limite deste item atingido neste nível da fazenda.';
-    return folhas() < m.custo ? 'Folhas insuficientes para este item.' : '';
-  }
-  function ehAlvo(chave, agora) {
-    const item = faz().lotes[chave], s = F.situacao(item, agora).tipo;
-    const semear = F.CULTURAS[semente].custo, liberada = !F.CULTURAS[semente].nivel || F.nivel(BL.estado) >= F.CULTURAS[semente].nivel;
-    if (ferramenta === 'cuidar') {
-      const acao = F.acaoDe(item, agora);
-      return !!acao && (acao !== 'plantar' || folhas() >= semear);
-    }
-    if (ferramenta === 'plantar') return liberada && ((s === 'vazio' && folhas() >= semear) || (s === 'grama' && folhas() >= semear + F.CUSTO_LOTE));
-    if (ferramenta === 'adubar') return s === 'crescendo' && faz().adubo >= 1;
-    if (ferramenta === 'construir') return !item && !impedimento();
-    if (ferramenta === 'evoluir') {
-      if (!item || (item.t === 'solo' && !item.c)) return false;
-      const e = item.t === 'solo' ? F.evolucao(BL.estado, 'cultura', item.c) : item.t === 'defesa' && item.e === 'cao' ? F.evolucao(BL.estado, 'bicho', 'cao') : F.evolucao(BL.estado, 'item', chave);
-      return !!e && !e.maximo && !e.obra;
-    }
-    return faz().lotes[selecionado] ? !item : !!item;
-  }
-  const alvos = () => { const agora = Date.now(); return chaves().filter((k) => ehAlvo(k, agora)); };
+  /* ---------- Marcas e cabeçalho ---------- */
+  const livres = () => chaves().filter((k) => !faz().lotes[k]);
+  const alvos = () => (movendo || destaque ? livres() : []);
   const marcas = (lista) => lista.map((k) => '<polygon class="alvo" points="' + losango(...centro(k), 43, 21.5) + '"/>').join('');
+  const maduros = () => { const agora = Date.now(); return chaves().filter((k) => F.acaoDe(faz().lotes[k], agora) === 'colher'); };
 
-  /* O que fazer agora, em uma frase. */
-  function instrucao() {
-    const n = alvos().length;
-    if (ferramenta === 'cuidar') return n ? 'Toque nos lotes marcados para colher, regar, plantar ou alimentar.' : 'Nada para cuidar agora. Use "Plantar" ou "Construir".';
-    if (ferramenta === 'plantar') return n ? 'Escolha a semente e toque nos lotes marcados.' : 'Não há lote livre ou faltam folhas para esta semente.';
-    if (ferramenta === 'adubar') {
-      if (faz().adubo < 1) return 'Você está sem adubo. Cada lição concluída rende ' + F.ADUBO_POR_LICAO + ' porções.';
-      return n ? 'Toque em uma plantação marcada para amadurecê-la na hora.' : 'Não há plantação crescendo agora.';
-    }
-    if (ferramenta === 'construir') return impedimento() || (n ? 'Escolha o item e toque em um lote marcado.' : 'Não há espaço livre. Mova ou remova um item, ou amplie o terreno.');
-    if (ferramenta === 'evoluir') return 'Toque em um item marcado no campo ou escolha uma plantação.';
-    return faz().lotes[selecionado] ? 'Toque em um lote marcado para mover o item, ou remova-o.' : 'Toque no item que deseja mover ou remover.';
-  }
-
-  /* ---------- Cabeçalho, ferramentas e paleta ---------- */
   function status() {
     const f = faz(), n = F.nivel(BL.estado), de = F.xpDoNivel(n), ate = F.xpDoNivel(n + 1);
     return '<span class="nivel-fazenda">Nível ' + n + '</span><div class="barra amarela" title="Experiência da fazenda"><div class="barra-cheia" style="width:' +
@@ -260,58 +223,88 @@
       '<span class="recurso" title="Folhas">' + S.icone('item-folha') + num(folhas()) + '</span><span class="recurso" title="Porções de adubo">' + S.icone('item-adubo') + Number(f.adubo) + '</span>';
   }
 
-  const ferramentas = () => FERRAMENTAS.map(([id, icone, nome, resumo], i) =>
-    '<button type="button" data-faz="ferramenta" data-id="' + id + '" aria-pressed="' + (id === ferramenta) + '" title="' + nome + ' (tecla ' + (i + 1) + ')"><span>' + icone + '</span><b>' + nome + '</b><small>' + resumo + '</small></button>').join('');
-
-  function cartela(acao, id, icone, nome, detalhe, marcado, bloqueado) {
-    return '<button type="button" class="cartela" data-faz="' + acao + '" data-id="' + id + '" aria-pressed="' + marcado + '"' + (bloqueado ? ' disabled' : '') + '>' +
-      '<span>' + (bloqueado ? '🔒' : icone) + '</span><b>' + nome + '</b><small>' + (bloqueado || detalhe) + '</small></button>';
+  /* Abaixo do campo: somente o que vale para o terreno inteiro. */
+  function barraDoCampo() {
+    if (movendo) return '<p class="instrucao">Toque em um lote marcado para mudar o item de lugar.</p><button type="button" class="botao contorno pequeno" data-faz="cancelar">Cancelar</button>';
+    if (destaque) return '<p class="instrucao">Toque em um lote marcado para colocar uma defesa.</p><button type="button" class="botao contorno pequeno" data-faz="cancelar">Concluir</button>';
+    const n = maduros().length, proxima = F.AREAS[faz().area + 1];
+    const falta = proxima && (F.nivel(BL.estado) < proxima.nivel ? 'nível ' + proxima.nivel : folhas() < proxima.custo ? 'faltam folhas' : '');
+    return (n > 1 ? '<button type="button" class="botao pequeno" data-faz="colher-tudo">🧺 Colher tudo (' + n + ')</button>' : '') +
+      (proxima ? '<button type="button" class="botao contorno pequeno" data-faz="expandir"' + (falta ? ' disabled' : '') + '>🗺️ Ampliar para ' + proxima.colunas + '×' + proxima.linhas +
+        ' · ' + num(proxima.custo) + ' 🍃' + (falta ? ' (' + falta + ')' : '') + '</button>' : '');
   }
 
-  const paleta = () => '<p class="instrucao" aria-live="polite">' + esc(instrucao()) + '</p>' + opcoes();
+  /* ---------- Opções do lote tocado ---------- */
+  function cartela(acao, id, icone, nome, detalhe, bloqueado) {
+    return '<button type="button" class="cartela" data-faz="' + acao + '" data-id="' + id + '"' + (bloqueado ? ' disabled' : '') + '>' +
+      '<span>' + (bloqueado ? '🔒' : icone) + '</span><b>' + nome + '</b><small>' + (bloqueado || detalhe) + '</small></button>';
+  }
+  const botaoDe = (acao, rotulo, classe = '', desativado = false) =>
+    '<button type="button" class="botao pequeno ' + classe + '" data-faz="' + acao + '"' + (desativado ? ' disabled' : '') + '>' + rotulo + '</button>';
+  const bloqueio = (m) => (m.nivel && F.nivel(BL.estado) < m.nivel ? 'Nível ' + m.nivel : '');
 
-  function opcoes() {
-    const n = F.nivel(BL.estado), bloqueio = (m) => (m.nivel && n < m.nivel ? 'Nível ' + m.nivel : '');
-    if (ferramenta === 'cuidar') {
-      const p = F.PRODUTOS[semente];
-      return '<button type="button" class="chip" data-faz="ferramenta" data-id="plantar">Em lote vazio, plantar: ' + produto(semente) + ' ' + p.nome + ' (trocar)</button>';
+  /* Sementes; na grama, o preço inclui o lote novo. */
+  function sementes(extra) {
+    return '<div class="cartelas">' + Object.entries(F.CULTURAS).map(([id, c]) => {
+      const p = F.PRODUTOS[id], custo = c.custo + extra;
+      return cartela('semente', id, produto(id), '<span lang="en">' + p.palavra + '</span>', custo + ' 🍃 · ' + tempo(F.tempoDaCultura(BL.estado, id)),
+        bloqueio(c) || (folhas() < custo ? custo + ' 🍃: faltam folhas' : ''));
+    }).join('') + '</div>';
+  }
+
+  function construcoes(tipo) {
+    const n = F.nivel(BL.estado), sem = (m) => (folhas() < m.custo ? num(m.custo) + ' 🍃: faltam folhas' : '');
+    if (tipo === 'defesa') {
+      return '<div class="cartelas">' + Object.entries(F.DEFESAS).map(([id, d]) => cartela('obra', 'defesa:' + id, S.retrato(id), '<span lang="en">' + d.palavra + '</span>',
+        (d.bicho ? 'Seu animal' : num(d.custo) + ' 🍃') + '<br>' + F.quantasDefesas(BL.estado, id) + ' de ' + F.limiteDeDefesa(id, n),
+        d.bicho && !F.temBicho(BL.estado, id) ? 'Capture-o' : bloqueio(d) || (F.quantasDefesas(BL.estado, id) >= F.limiteDeDefesa(id, n) ? 'Limite atingido' : sem(d)))).join('') + '</div>';
     }
-    if (ferramenta === 'plantar') {
-      return '<h3>Sementes</h3><div class="cartelas">' + Object.entries(F.CULTURAS).map(([id, c]) => {
-        const p = F.PRODUTOS[id];
-        return cartela('semente', id, produto(id), '<span lang="en">' + p.palavra + '</span>', c.custo + ' 🍃 · ' + tempo(F.tempoDaCultura(BL.estado, id)) + '<br>vende por ' + F.vendaDe(BL.estado, id), id === semente, bloqueio(c));
-      }).join('') + '</div><p class="sub">Plantar na grama abre um novo lote (+' + F.CUSTO_LOTE + ' 🍃).</p>';
+    if (tipo === 'animal') {
+      return '<div class="cartelas">' + Object.entries(F.ANIMAIS).map(([id, a]) => cartela('obra', 'animal:' + id, S.retrato(id), '<span lang="en">' + a.palavra + '</span>',
+        num(a.custo) + ' 🍃<br>' + produto(a.come) + ' → ' + produto(a.produto), bloqueio(a) || sem(a))).join('') + '</div>';
     }
-    if (ferramenta === 'adubar') {
-      return '<p class="sub">Você tem <b>' + Number(faz().adubo) + '</b> porções de adubo.</p><a class="botao azul pequeno" href="#/aprender">Fazer uma lição</a>';
-    }
-    if (ferramenta === 'construir') {
-      const marcado = (tipo, id) => obra.tipo === tipo && obra.id === id;
-      const proxima = F.AREAS[faz().area + 1];
-      const falta = proxima && (n < proxima.nivel ? 'nível ' + proxima.nivel : folhas() < proxima.custo ? 'faltam folhas' : '');
-      const grupo = (titulo, cartelas) => '<h3>' + titulo + '</h3><div class="cartelas">' + cartelas + '</div>';
-      return grupo('Terreno e defesas', cartela('obra', 'solo:', '<i class="ico-lote"></i>', 'Lote', F.CUSTO_LOTE + ' 🍃', marcado('solo', '')) +
-        Object.entries(F.DEFESAS).map(([id, d]) => cartela('obra', 'defesa:' + id, S.retrato(id), '<span lang="en">' + d.palavra + '</span>',
-          (d.bicho ? 'Seu animal' : num(d.custo) + ' 🍃') + '<br>' + F.quantasDefesas(BL.estado, id) + ' de ' + F.limiteDeDefesa(id, n), marcado('defesa', id),
-          d.bicho && !F.temBicho(BL.estado, id) ? 'Capture-o' : bloqueio(d))).join('')) +
-        grupo('Animais da fazenda', Object.entries(F.ANIMAIS).map(([id, a]) => cartela('obra', 'animal:' + id, S.retrato(id), '<span lang="en">' + a.palavra + '</span>',
-          num(a.custo) + ' 🍃<br>' + produto(a.come) + ' → ' + produto(a.produto), marcado('animal', id), bloqueio(a))).join('')) +
-        grupo('Enfeites', Object.entries(F.ENFEITES).map(([id, e]) => cartela('obra', 'enfeite:' + id, S.retrato(id), '<span lang="en">' + e.palavra + '</span>',
-          num(e.custo) + ' 🍃', marcado('enfeite', id))).join('')) +
-        (proxima ? '<button type="button" class="botao contorno pequeno" data-faz="expandir"' + (falta ? ' disabled' : '') + '>🗺️ Ampliar para ' + proxima.colunas + '×' + proxima.linhas +
-          ' · ' + num(proxima.custo) + ' 🍃' + (falta ? ' (' + falta + ')' : '') + '</button>' : '<p class="sub">O terreno está no tamanho máximo.</p>');
-    }
-    if (ferramenta === 'evoluir') {
-      const aberta = emFoco ? BL.bichos.ficha(...emFoco) : '';
-      return aberta + '<h3>Plantações</h3><div class="cartelas">' + Object.entries(F.CULTURAS).map(([id, c]) => cartela('cultura', id, produto(id), '<span lang="en">' + F.PRODUTOS[id].palavra + '</span>',
-          'nível ' + F.nivelDaCultura(BL.estado, id), !!emFoco && emFoco[0] === 'cultura' && emFoco[1] === id, bloqueio(c))).join('') + '</div>';
-    }
-    const item = faz().lotes[selecionado];
-    if (!item) return '';
+    return '<div class="cartelas">' + Object.entries(F.ENFEITES).map(([id, e]) => cartela('obra', 'enfeite:' + id, S.retrato(id), '<span lang="en">' + e.palavra + '</span>',
+      num(e.custo) + ' 🍃', sem(e))).join('') + '</div>';
+  }
+
+  const ABAS_LIVRE = [['plantar', 'Plantar'], ['defesa', 'Defesas'], ['animal', 'Animais'], ['enfeite', 'Enfeites']];
+  function livre() {
+    return '<div class="abas-livre" role="tablist">' + ABAS_LIVRE.map(([id, nome]) =>
+      '<button type="button" role="tab" data-faz="aba" data-id="' + id + '" aria-selected="' + (id === abaLivre) + '">' + nome + '</button>').join('') + '</div>' +
+      (abaLivre === 'plantar' ? sementes(F.CUSTO_LOTE) + '<button type="button" class="botao contorno pequeno" data-faz="obra" data-id="solo:"' + (folhas() < F.CUSTO_LOTE ? ' disabled' : '') + '>Somente o lote · ' + F.CUSTO_LOTE + ' 🍃</button>'
+        : construcoes(abaLivre));
+  }
+
+  /* Conteúdo do quadro aberto sobre o lote. Os tempos são atualizados no lugar (data-lote-tempo). */
+  function opcoesDoLote(chave) {
+    const agora = Date.now(), item = faz().lotes[chave], s = F.situacao(item, agora);
+    const cabecalho = (titulo, sub) => '<header><div><strong>' + titulo + '</strong>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><button type="button" class="bt-fechar" data-faz="fechar" aria-label="Fechar">✕</button></header>';
+    const resta = () => '<b data-lote-tempo="' + chave + '">' + tempo(s.resta) + '</b>';
+    const falar = (palavra, nome) => '<button type="button" class="audio mini" data-falar="' + esc(palavra) + '" aria-label="Ouvir">🔊</button> <b lang="en">' + esc(palavra) + '</b> (' + nome.toLowerCase() + ')';
+    if (!item) return cabecalho('Terreno livre', 'O que colocar aqui?') + livre();
     const valor = F.valorDeVenda(item);
-    return '<div class="acoes">' +
-      '<button type="button" class="botao vermelho pequeno" data-faz="remover">Remover' + (valor ? ' (+' + num(valor) + ' 🍃)' : '') + '</button>' +
-      '<button type="button" class="botao contorno pequeno" data-faz="cancelar">Cancelar</button></div>';
+    const rodape = '<div class="rodape">' + botaoDe('mover', '↔️ Mover', 'contorno') + botaoDe('remover', '🗑️ Remover' + (valor ? ' (+' + num(valor) + ' 🍃)' : ''), 'texto vermelho') + '</div>';
+    if (item.t === 'solo') {
+      if (s.tipo === 'vazio') {
+        const vazios = chaves().filter((k) => F.situacao(faz().lotes[k], agora).tipo === 'vazio').length;
+        return cabecalho('Lote vazio', 'Toque na semente para plantar.') + sementes(0) +
+          (vazios > 1 ? botaoDe('plantar-todos', 'Plantar ' + F.PRODUTOS[semente].nome.toLowerCase() + ' nos ' + vazios + ' lotes vazios') : '') + rodape;
+      }
+      const p = F.PRODUTOS[item.c];
+      return cabecalho(falar(p.palavra, p.nome), 'Colheita em ' + resta() + (item.a ? ' · com água' : '')) +
+        '<div class="rapidas">' + botaoDe('regar', '💧 Regar', 'azul', item.a) + botaoDe('adubar', '🧪 Adubar (' + Number(faz().adubo) + ')', '', faz().adubo < 1) + '</div>' +
+        BL.bichos.ficha('cultura', item.c) + '<p class="sub">A evolução vale para todas as plantações deste tipo.</p>' + rodape;
+    }
+    if (item.t === 'animal') {
+      const a = F.ANIMAIS[item.a], p = F.PRODUTOS[a.produto], tem = faz().celeiro[a.come] || 0;
+      return cabecalho(falar(a.palavra, a.nome), s.tipo === 'faminto' ? 'Com fome.' : p.nome + ' em ' + resta()) +
+        (s.tipo === 'faminto' ? '<div class="rapidas">' + botaoDe('alimentar', 'Alimentar: ' + a.quantidade + ' ' + produto(a.come) + ' (você tem ' + Number(tem) + ')', '', tem < a.quantidade) + '</div>' +
+          (tem < a.quantidade ? '<p class="sub">Colha ' + F.PRODUTOS[a.come].nome.toLowerCase() + ' para alimentá-lo.</p>' : '') : '') +
+        BL.bichos.ficha('item', chave) + rodape;
+    }
+    const modelo = item.t === 'defesa' ? F.DEFESAS[item.e] : F.ENFEITES[item.e];
+    return cabecalho(falar(modelo.palavra, modelo.nome), modelo.dica ? modelo.dica.charAt(0).toUpperCase() + modelo.dica.slice(1) + '.' : '') +
+      BL.bichos.ficha(modelo.bicho ? 'bicho' : 'item', modelo.bicho ? item.e : chave) + rodape;
   }
 
   /* ---------- Painéis ---------- */
@@ -355,16 +348,18 @@
   function tela() {
     preparar();
     BL.vidaFazenda.ligar();
+    aberto = movendo = '';
+    destaque = false;
     return '<div class="fazenda"><div class="coluna-campo"><h1>Fazenda da Capi</h1><div class="status-fazenda">' + status() + '</div>' +
-      '<div class="campo">' + campo() + '</div><p class="info-lote" aria-live="polite">' + info() + '</p>' +
-      '<div class="caixa-ferramentas"><div class="ferramentas" role="group" aria-label="Ferramentas">' + ferramentas() + '</div><div class="paleta">' + paleta() + '</div></div></div>' +
+      '<div class="palco-campo"><div class="campo">' + campo() + '</div><div class="ficha-lote" role="dialog" aria-label="Opções do lote" hidden></div></div>' +
+      '<p class="info-lote" aria-live="polite">' + info() + '</p><div class="barra-campo">' + barraDoCampo() + '</div></div>' +
       '<div class="coluna-painel"><div class="abas-fazenda" role="tablist">' + abas() + '</div><div class="painel-fazenda">' + conteudoDoPainel() + '</div></div></div>';
   }
 
   function info() {
     if (foco && F.dentro(BL.estado, foco)) return descricao(foco);
     const n = F.prontos(BL.estado, Date.now());
-    return n ? n + (n === 1 ? ' item pronto para colher.' : ' itens prontos para colher.') : 'Toque em um lote para ver os detalhes.';
+    return n ? n + (n === 1 ? ' item pronto: toque nele para colher.' : ' itens prontos: toque neles para colher.') : 'Toque em um item para ver as opções.';
   }
 
   const $ = (s) => document.querySelector(s);
@@ -380,7 +375,7 @@
       const chave = g.dataset.item, item = faz().lotes[chave], s = F.situacao(item, agora), nova = assinatura(item, s, chave);
       if (g.dataset.assinatura !== nova) {
         g.dataset.assinatura = nova;
-        g.innerHTML = desenhoDoItem(item, s, chave);
+        g.innerHTML = conteudo(item, s, chave);
         /* O que mudou surge com um pequeno salto. */
         if (g.animate && !calmo.matches) g.animate([{ transform: 'scale(.72)' }, { transform: 'scale(1.1)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 340, easing: 'ease-out' });
         const lote = $('.campo [data-lote="' + chave + '"]');
@@ -395,11 +390,47 @@
       camada.dataset.lista = lista.join(';');
       camada.innerHTML = marcas(lista);
     }
-    const aviso = $('.paleta .instrucao');
-    if (aviso && aviso.textContent !== instrucao()) aviso.textContent = instrucao();
     const selecao = $('.campo .selecao');
-    if (selecao) selecao.setAttribute('points', selecionado ? losango(...centro(selecionado)) : '');
+    if (selecao) selecao.setAttribute('points', movendo || aberto ? losango(...centro(movendo || aberto)) : '');
     BL.vidaFazenda.irPara(...capi());
+    atualizarFicha();
+  }
+
+  /* O quadro só é redesenhado quando o conteúdo muda; assim os botões não somem durante o toque. */
+  function atualizarFicha() {
+    const caixa = $('.ficha-lote');
+    if (!caixa) return;
+    if (!aberto || !F.dentro(BL.estado, aberto)) { aberto = ''; caixa.hidden = true; caixa.dataset.assinatura = ''; return; }
+    const html = opcoesDoLote(aberto), marca = html.replace(/(data-(?:lote-tempo|obra)="[^"]*">)[^<]*/g, '$1');
+    if (caixa.dataset.assinatura !== marca) {
+      const nova = caixa.hidden || caixa.dataset.lote !== aberto;
+      caixa.dataset.assinatura = marca;
+      caixa.dataset.lote = aberto;
+      caixa.innerHTML = html;
+      caixa.hidden = false;
+      posicionarFicha(nova);
+    }
+    const s = F.situacao(faz().lotes[aberto], Date.now());
+    caixa.querySelectorAll('[data-lote-tempo]').forEach((el) => { el.textContent = tempo(s.resta); });
+  }
+
+  /* Em telas largas, o quadro fica ao lado do lote; nas estreitas, abaixo do campo (ver o CSS). */
+  function posicionarFicha(nova) {
+    const caixa = $('.ficha-lote'), svg = $('.campo .terreno'), palco = $('.palco-campo');
+    if (!caixa || !svg || !aberto) return;
+    caixa.style.left = caixa.style.top = '';
+    if (getComputedStyle(caixa).position !== 'absolute') {
+      if (nova) caixa.scrollIntoView({ block: 'nearest', behavior: calmo.matches ? 'auto' : 'smooth' });
+      return;
+    }
+    const m = svg.getScreenCTM(), r = palco.getBoundingClientRect(), [cx, cy] = centro(aberto);
+    const meio = new DOMPoint(cx, cy).matrixTransform(m), x = meio.x - r.left, y = meio.y - r.top, vao = 52 * m.a;
+    const largura = caixa.offsetWidth, altura = caixa.offsetHeight;
+    const esquerda = x < r.width / 2 ? x + vao : x - vao - largura;
+    /* Não deixa o quadro passar das bordas da janela. */
+    const alto = Math.max(8 - r.top, Math.min(y - altura / 2, window.innerHeight - r.top - altura - 8));
+    caixa.style.left = Math.max(0, Math.min(r.width - largura, esquerda)) + 'px';
+    caixa.style.top = alto + 'px';
   }
 
   function refazer() {
@@ -407,8 +438,7 @@
     atualizarCampo();
     trocar('.status-fazenda', status());
     trocar('.info-lote', info());
-    trocar('.ferramentas', ferramentas());
-    trocar('.paleta', paleta());
+    trocar('.barra-campo', barraDoCampo());
     trocar('.abas-fazenda', abas());
     /* A vila atualiza os próprios números; redesenhar o painel a cada toque atrapalharia a Capi. */
     if (['pedidos', 'celeiro', 'animais', 'batalha'].includes(painel)) trocar('.painel-fazenda', conteudoDoPainel());
@@ -496,39 +526,46 @@
     if (r.subiu && gesto) gesto.subiu = r.subiu;
   }
 
-  function aplicar(chave, primeiro) {
-    if (!gesto || gesto.feitos.has(chave)) return;
+  /* Executa uma operação no lote e mostra o que aconteceu. */
+  function operar(chave, operacao) {
+    const r = operacao(chave, Date.now());
+    if (r && r.ok) { ondeCapi = chave; quandoCapi = Date.now(); efeito(r, chave); return true; }
+    if (r && r.motivo && gesto && !gesto.avisou) { gesto.avisou = true; BL.som('errado'); BL.aviso(r.motivo); }
+    return false;
+  }
+  function colher(chave) {
+    if (!gesto || gesto.feitos.has(chave) || F.acaoDe(faz().lotes[chave], Date.now()) !== 'colher') return;
     gesto.feitos.add(chave);
     foco = chave;
-    const agora = Date.now(), item = faz().lotes[chave], s = F.situacao(item, agora);
-    let r = null;
-    if (ferramenta === 'cuidar') {
-      const acao = F.acaoDe(item, agora);
-      /* O arraste repete somente a primeira ação do gesto. */
-      if (acao && (!gesto.acao || gesto.acao === acao)) { gesto.acao = acao; r = F.cuidar(BL.estado, chave, semente, agora); }
-    } else if (ferramenta === 'plantar') {
-      if (s.tipo === 'grama' || s.tipo === 'vazio') r = F.plantar(BL.estado, chave, semente, agora);
-    } else if (ferramenta === 'adubar') {
-      if (s.tipo === 'crescendo') r = F.adubar(BL.estado, chave, agora);
-    } else if (ferramenta === 'construir') {
-      /* Somente lotes e cercas podem ser criados em sequência, arrastando. */
-      if (!item && (primeiro || obra.tipo === 'solo' || obra.id === 'cerca')) r = F.construir(BL.estado, chave, obra.tipo, obra.id, agora);
-    } else if (ferramenta === 'evoluir') {
-      if (primeiro && item) {
-        emFoco = item.t === 'solo' ? (item.c ? ['cultura', item.c] : null) : item.t === 'defesa' && item.e === 'cao' ? ['bicho', 'cao'] : ['item', chave];
-        selecionado = emFoco ? chave : '';
-        BL.som('toque');
-      }
-    } else if (primeiro) {
-      if (item) selecionado = selecionado === chave ? '' : chave;
-      else if (selecionado) { r = F.mover(BL.estado, selecionado, chave, agora); selecionado = ''; }
-    }
-    if (r && r.ok) { ondeCapi = chave; quandoCapi = Date.now(); efeito(r, chave); }
-    else if (r && r.motivo && !gesto.avisou) { gesto.avisou = true; BL.som('errado'); BL.aviso(r.motivo); }
+    operar(chave, (k, agora) => F.colher(BL.estado, k, agora));
     atualizarCampo();
     trocar('.status-fazenda', status());
     trocar('.info-lote', info());
-    if (ferramenta === 'evoluir') trocar('.paleta', paleta());
+  }
+
+  /* Toque em um lote que não está pronto: muda o item de lugar ou abre as opções. */
+  function tocar(chave) {
+    foco = chave;
+    if (movendo) {
+      if (!faz().lotes[chave]) {
+        iniciarGesto();
+        if (operar(chave, (k, agora) => F.mover(BL.estado, movendo, k, agora))) movendo = '';
+        encerrarGesto();
+        return;
+      }
+      if (chave !== movendo) BL.aviso('Escolha um lote livre.');
+      movendo = '';
+    } else {
+      aberto = aberto === chave ? '' : chave;
+      if (destaque && !faz().lotes[chave]) abaLivre = 'defesa';
+      BL.som('toque');
+      const item = faz().lotes[chave];
+      if (aberto && item) {
+        const m = item.t === 'solo' ? F.PRODUTOS[item.c] : item.t === 'animal' ? F.ANIMAIS[item.a] : item.t === 'defesa' ? F.DEFESAS[item.e] : F.ENFEITES[item.e];
+        if (m) BL.falar(m.palavra);
+      }
+    }
+    refazer();
   }
 
   async function celebrar(subiu) {
@@ -543,7 +580,7 @@
     });
   }
 
-  const iniciarGesto = () => { gesto = { feitos: new Set(), acao: '', avisou: false, falou: false, som: 0, subiu: null }; };
+  const iniciarGesto = () => { gesto = { feitos: new Set(), avisou: false, falou: false, som: 0, subiu: null, colhendo: false, toque: '' }; };
   function encerrarGesto() {
     if (!gesto) return;
     const subiu = gesto.subiu;
@@ -553,22 +590,48 @@
     refazer();
     if (subiu) celebrar(subiu);
   }
+  /* O que está pronto é colhido assim que tocado; arrastando, colhem-se os demais. */
+  function comecar(chave) {
+    iniciarGesto();
+    if (!movendo && F.acaoDe(faz().lotes[chave], Date.now()) === 'colher') {
+      gesto.colhendo = true;
+      aberto = '';
+      colher(chave);
+    } else gesto.toque = chave;
+  }
+  function soltar(chave) {
+    if (!gesto) return;
+    const toque = gesto.toque;
+    if (toque) {
+      gesto = null;
+      if (toque === chave) tocar(toque);
+    } else encerrarGesto();
+  }
 
   const loteEm = (el) => (el && el.closest ? el.closest('.campo [data-lote]') : null);
+  const loteNoPonto = (ev) => loteEm(document.elementFromPoint(ev.clientX, ev.clientY));
   document.addEventListener('pointerdown', (ev) => {
     const lote = loteEm(ev.target);
-    if (!lote || ev.button > 0 || !ev.isPrimary) return;
+    if (!lote) {
+      /* Tocar fora do quadro e do campo fecha as opções. */
+      if (aberto && ev.target.closest && !ev.target.closest('.ficha-lote, .veu, .campo')) { aberto = ''; atualizarCampo(); }
+      return;
+    }
+    if (ev.button > 0 || !ev.isPrimary) return;
     ev.preventDefault();
-    iniciarGesto();
-    aplicar(lote.dataset.lote, true);
+    comecar(lote.dataset.lote);
   });
   document.addEventListener('pointermove', (ev) => {
-    if (!gesto || !ev.isPrimary) return;
-    const lote = loteEm(document.elementFromPoint(ev.clientX, ev.clientY));
-    if (lote) aplicar(lote.dataset.lote, false);
+    if (!gesto || !gesto.colhendo || !ev.isPrimary) return;
+    const lote = loteNoPonto(ev);
+    if (lote) colher(lote.dataset.lote);
   });
-  document.addEventListener('pointerup', encerrarGesto);
-  document.addEventListener('pointercancel', encerrarGesto);
+  document.addEventListener('pointerup', (ev) => {
+    if (!gesto) return;
+    const lote = loteNoPonto(ev);
+    soltar(lote ? lote.dataset.lote : '');
+  });
+  document.addEventListener('pointercancel', () => soltar(''));
   /* Computador: passar o mouse mostra os detalhes do lote. */
   document.addEventListener('pointerover', (ev) => {
     const lote = loteEm(ev.target);
@@ -576,6 +639,7 @@
     foco = lote.dataset.lote;
     trocar('.info-lote', info());
   });
+  window.addEventListener('resize', () => posicionarFicha(false));
 
   /* ---------- Botões ---------- */
   function resultado(r, som) {
@@ -587,8 +651,31 @@
 
   async function agir(acao, id) {
     const agora = Date.now(), e = BL.estado;
-    if (acao === 'ferramenta') { ferramenta = id; selecionado = ''; emFoco = null; BL.som('toque'); }
-    else if (acao === 'cultura') { emFoco = ['cultura', id]; selecionado = ''; BL.som('toque'); BL.falar(F.PRODUTOS[id].palavra); }
+    /* Ações que usam o lote aberto e encerram o quadro quando dão certo. */
+    const noLote = (operacao) => {
+      const chave = aberto;
+      if (!chave) return;
+      iniciarGesto();
+      if (operar(chave, operacao)) aberto = '';
+      encerrarGesto();
+    };
+    if (acao === 'fechar') aberto = '';
+    else if (acao === 'cancelar') { movendo = ''; destaque = false; }
+    else if (acao === 'aba') { abaLivre = id; BL.som('toque'); }
+    else if (acao === 'regar' || acao === 'adubar' || acao === 'alimentar') { noLote((k, t) => F[acao](e, k, t)); return; }
+    else if (acao === 'semente') { semente = id; noLote((k, t) => F.plantar(e, k, id, t)); return; }
+    else if (acao === 'obra') {
+      const [tipo, nome] = id.split(':');
+      noLote((k, t) => F.construir(e, k, tipo, nome, t));
+      return;
+    } else if (acao === 'plantar-todos' || acao === 'colher-tudo') {
+      const lista = acao === 'colher-tudo' ? maduros() : chaves().filter((k) => F.situacao(faz().lotes[k], agora).tipo === 'vazio');
+      iniciarGesto();
+      lista.forEach((k) => operar(k, (c, t) => (acao === 'colher-tudo' ? F.colher(e, c, t) : F.plantar(e, c, semente, t))));
+      aberto = '';
+      encerrarGesto();
+      return;
+    } else if (acao === 'mover') { movendo = aberto; aberto = ''; BL.som('toque'); }
     else if (acao === 'evoluir') {
       const [tipo, ...resto] = id.split(':');
       const r = F.evoluir(e, tipo, resto.join(':'), agora);
@@ -600,19 +687,10 @@
       const r = window.Batalha.procurar(e, BL.dia(), agora);
       if (resultado(r, 'vitoria')) BL.falar('A wild ' + F.PERSONAGENS[r.selvagem].palavra + ' appeared!');
     } else if (acao === 'enfrentar') BL.duelo.capturar();
-    else if (acao === 'semente') { semente = id; BL.som('toque'); BL.falar(F.PRODUTOS[id].palavra); }
-    else if (acao === 'obra') {
-      const [tipo, nome] = id.split(':');
-      obra = { tipo, id: nome };
-      BL.som('toque');
-      const modelo = tipo === 'animal' ? F.ANIMAIS[nome] : tipo === 'enfeite' ? F.ENFEITES[nome] : tipo === 'defesa' ? F.DEFESAS[nome] : null;
-      if (modelo) BL.falar(modelo.palavra);
-      BL.aviso('Toque em um lote marcado para colocar.');
-    } else if (acao === 'cancelar') selecionado = '';
     else if (acao === 'expandir') {
       if (resultado(F.expandir(e, agora), 'vitoria')) { BL.desenhar(); return; }
     } else if (acao === 'remover') {
-      const chave = selecionado, item = faz().lotes[chave];
+      const chave = aberto, item = faz().lotes[chave];
       if (!item) return;
       const valor = F.valorDeVenda(item);
       const ok = await BL.dialogo({
@@ -621,10 +699,12 @@
           : item.t === 'defesa' ? 'O cão de guarda volta para a sua coleção, com o mesmo nível.' : 'O lote e o que estiver plantado serão perdidos.',
         botoes: [{ rotulo: 'Cancelar', valor: false, classe: 'azul' }, { rotulo: 'Remover', valor: true, classe: 'texto vermelho' }]
       });
-      selecionado = '';
+      aberto = '';
       if (ok && faz().lotes[chave] === item) resultado(F.remover(BL.estado, chave, Date.now()), 'toque');
     } else if (acao === 'painel') {
       painel = id;
+      aberto = '';
+      atualizarCampo();
       BL.som('toque');
       trocar('.abas-fazenda', abas());
       trocar('.painel-fazenda', conteudoDoPainel());
@@ -654,14 +734,12 @@
   });
   document.addEventListener('keydown', (ev) => {
     if (!$('.fazenda') || document.querySelector('.veu, .sessao, .batalha-tela') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'Escape') { aberto = movendo = ''; destaque = false; refazer(); return; }
     const lote = loteEm(ev.target);
     if (lote && (ev.key === 'Enter' || ev.key === ' ')) {
       ev.preventDefault();
-      iniciarGesto();
-      aplicar(lote.dataset.lote, true);
-      encerrarGesto();
-    } else if (/^[1-6]$/.test(ev.key) && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) {
-      agir('ferramenta', FERRAMENTAS[Number(ev.key) - 1][0]);
+      comecar(lote.dataset.lote);
+      soltar(lote.dataset.lote);
     }
   });
 
@@ -679,6 +757,7 @@
     atualizarCampo();
     trocar('.status-fazenda', status());
     trocar('.info-lote', info());
+    if (!gesto) trocar('.barra-campo', barraDoCampo());
     document.querySelectorAll('.fazenda [data-obra]').forEach((el) => { el.textContent = tempo(Number(el.dataset.obra) - agora); });
     document.querySelectorAll('[data-espera]').forEach((el) => {
       const p = faz().pedidos[Number(el.dataset.espera)];
@@ -692,10 +771,10 @@
     refazer,
     atualizarPainel(qual) { if ($('.fazenda') && painel === qual) trocar('.painel-fazenda', conteudoDoPainel()); },
     construirDefesas() {
-      ferramenta = 'construir';
-      obra = { tipo: 'defesa', id: 'cerca' };
+      destaque = true;
+      abaLivre = 'defesa';
+      aberto = movendo = '';
       refazer();
-      BL.aviso('Escolha uma defesa e toque em um lote marcado.');
       $('.coluna-campo').scrollIntoView({ block: 'start', behavior: 'smooth' });
     },
     alerta: () => { F.criar(BL.estado, Date.now()); return F.prontos(BL.estado, Date.now()) > 0 || BL.bichos.haCaptura(); },

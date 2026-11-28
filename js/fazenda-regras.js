@@ -160,7 +160,7 @@
   const prontos = (estado, agora) => Object.entries(estado.fazenda.lotes || {})
     .filter(([k, item]) => dentro(estado, k) && ['maduro', 'pronto'].includes(situacao(item, agora).tipo)).length;
 
-  /* Ação que o toque executa com a ferramenta "Cuidar". */
+  /* Ação principal de um lote conforme a situação; no campo, o toque colhe na hora o que está pronto. */
   function acaoDe(item, agora) {
     const s = situacao(item, agora).tipo;
     if (s === 'maduro' || s === 'pronto') return 'colher';

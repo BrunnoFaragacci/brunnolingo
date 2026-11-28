@@ -1,4 +1,4 @@
-/* Captura: escolha do animal, tela do duelo de um contra um e resultado.
+/* Captura: escolha do animal e dos golpes, tela do duelo de um contra um e resultado.
    As regras ficam em duelo-regras.js e batalha-regras.js; os efeitos, em duelo-efeitos.js. */
 (function () {
   'use strict';
@@ -8,11 +8,17 @@
   const B = window.Batalha;
   const D = window.Duelo;
   const S = BL.sprites;
+  const G = D.GOLPES_ESPECIAIS;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
   /* Ampliação das figuras em relação ao campo de batalha das fazendas. */
   const ESCALA = 2;
   const CONTAGEM = 1.6;
   const SVG = 'http://www.w3.org/2000/svg';
+  const CORES = { agua: '125,211,252', fogo: '253,186,116', gelo: '207,250,254', pedras: '253,230,138', clones: '196,181,253' };
+  const NUMEROS = { agua: '#7dd3fc', fogo: '#fdba74', gelo: '#a5f3fc', pedras: '#fcd34d' };
+  const SONS = { agua: 'jato', fogo: 'fogo', gelo: 'gelo', pedras: 'pedras', clones: 'clone' };
+  /* Nome do golpe repetido pelas cópias. */
+  const REPETIDO = { agua: ['duplo', 'triplo'], fogo: ['dupla', 'tripla'], gelo: ['dupla', 'tripla'], pedras: ['dupla', 'tripla'] };
 
   let duelo = null;
   const num = (n) => BL.vila.formatar(Math.floor(n));
@@ -35,36 +41,73 @@
       enfeites.map(([id, escala, x, y]) => S.figura(id, escala, x, y)).join('') + '</svg>';
   }
 
-  /* ---------- Escolha do animal ---------- */
+  /* ---------- Escolha do animal e dos golpes ---------- */
   const meus = () => Object.keys(D.LUTADORES).filter((id) => F.temBicho(BL.estado, id));
   const nivelDe = (id) => F.nivelDoItem(BL.estado.fazenda.bichos[id]);
+  const golpesDe = (id) => D.validarGolpes(BL.estado.fazenda.bichos[id].g);
 
-  function escolha(selvagem) {
+  function escolha() {
+    const { selvagem, animal, golpes } = duelo, cheio = golpes.length >= 3;
     return '<div class="du-escolha"><div class="du-adversario">' + S.personagem(selvagem, 1, 'surge') + '<span>Adversário</span></div>' +
-      '<h3>Escolha o seu animal</h3><p class="sub">O duelo é de um contra um. A chance só é gasta quando a luta começar.</p><div class="du-opcoes">' +
+      '<h3>1. Escolha o seu animal</h3><div class="du-opcoes">' +
       meus().map((id) => {
         const n = nivelDe(id), a = D.atributos(id, n);
-        return '<button type="button" class="cartela" data-duelo="lutar" data-id="' + id + '">' + S.personagem(id, n) + '<b>' + F.PERSONAGENS[id].nome + '</b><small>nível ' + n +
-          '<br>❤️ ' + a.vida + ' · ⚔️ ' + Math.round(a.golpe) + '<br>💧 ' + Math.round(a.especial) + '</small></button>';
-      }).join('') + '</div></div>';
+        return '<button type="button" class="cartela" data-duelo="animal" data-id="' + id + '" aria-pressed="' + (id === animal) + '">' + S.personagem(id, n) + '<b>' + F.PERSONAGENS[id].nome + '</b><small>nível ' + n +
+          '<br>❤️ ' + a.vida + ' · ⚔️ ' + Math.round(a.golpe) + '</small></button>';
+      }).join('') + '</div>' +
+      '<h3>2. Escolha três golpes especiais (' + golpes.length + ' de 3)</h3><div class="du-golpes">' +
+      Object.keys(G).map((id) => {
+        const g = G[id], n = golpes.indexOf(id);
+        return '<button type="button" class="du-carta" data-duelo="golpe" data-id="' + id + '" data-golpe="' + id + '" aria-pressed="' + (n >= 0) + '"' + (n < 0 && cheio ? ' disabled' : '') + '>' +
+          (n >= 0 ? '<i>' + (n + 1) + '</i>' : '') + '<span>' + g.icone + '</span><b>' + g.nome + '</b><em lang="en">' + g.ingles + '</em><small>' + g.resumo + '</small><u>⚡ ' + g.custo + '</u></button>';
+      }).join('') + '</div>' +
+      '<p class="sub">' + (cheio ? 'Para trocar um golpe, toque primeiro em um dos escolhidos.' : 'Toque nos golpes que deseja levar para a luta.') + '</p>' +
+      '<p class="du-combos"><b>Combinações:</b> 👥 e depois um ataque (o golpe sai triplicado) · 💧 e depois ❄️ · ❄️ e depois 🪨 ou 🔥</p>' +
+      '<button type="button" class="botao du-lutar" data-duelo="lutar"' + (golpes.length < 3 ? ' disabled' : '') + '>Lutar</button>' +
+      '<p class="sub">O duelo é de um contra um. A chance só é gasta quando a luta começar.</p></div>';
+  }
+
+  function mostrarEscolha() {
+    const corpoDaTela = duelo.tela.querySelector('.du-corpo'), foco = document.activeElement;
+    const marcado = foco && corpoDaTela.contains(foco) ? '[data-duelo="' + foco.dataset.duelo + '"]' + (foco.dataset.id ? '[data-id="' + foco.dataset.id + '"]' : '') : '';
+    corpoDaTela.innerHTML = escolha();
+    if (marcado) { const el = corpoDaTela.querySelector(marcado); if (el && !el.disabled) el.focus({ preventScroll: true }); }
+  }
+
+  function escolherAnimal(id) {
+    if (!F.temBicho(BL.estado, id)) return;
+    duelo.animal = id;
+    duelo.golpes = golpesDe(id);
+    mostrarEscolha();
+    BL.falar(F.PERSONAGENS[id].palavra);
+  }
+
+  function marcarGolpe(id) {
+    const { golpes } = duelo, n = golpes.indexOf(id);
+    if (n >= 0) golpes.splice(n, 1);
+    else if (golpes.length < 3) { golpes.push(id); BL.falar(G[id].ingles); }
+    mostrarEscolha();
   }
 
   /* ---------- Tela ---------- */
   function placar(i, id, nivel) {
     return '<div class="du-lado' + (i ? ' ele' : '') + '" data-lado="' + i + '"><strong>' + F.PERSONAGENS[id].nome + (i ? ' selvagem' : '') + ' <small>nível ' + nivel + '</small></strong>' +
-      '<span class="du-barra vida" role="img"><i></i></span><span class="du-barra energia" aria-hidden="true"><i></i></span></div>';
+      '<span class="du-barra vida" role="img"><i></i></span><span class="du-barra energia" aria-hidden="true"><i></i></span><span class="du-estados"></span></div>';
   }
 
   function abrir(selvagem, hoje) {
     const p = F.PERSONAGENS[selvagem];
     const tela = BL.el('<div class="batalha-tela duelo" role="dialog" aria-modal="true" aria-label="Duelo de captura"><div class="bt-caixa">' +
       '<header><button type="button" class="bt-fechar" data-duelo="sair" aria-label="Encerrar">✕</button><div><strong></strong><small></small></div></header>' +
-      '<div class="du-corpo">' + escolha(selvagem) + '</div></div></div>');
+      '<div class="du-corpo"></div></div></div>');
     tela.querySelector('header strong').textContent = p.nome + ' selvagem';
     tela.querySelector('header small').textContent = 'Vença-o para capturá-lo.';
     document.body.appendChild(tela);
     document.body.classList.add('em-sessao');
-    duelo = { tela, selvagem, hoje, d: null };
+    /* Começa com o animal de nível mais alto já selecionado. */
+    const animal = meus().sort((a, b) => nivelDe(b) - nivelDe(a))[0];
+    duelo = { tela, selvagem, hoje, animal, golpes: golpesDe(animal), d: null };
+    mostrarEscolha();
   }
 
   /* Figura de um lutador no campo. */
@@ -76,26 +119,34 @@
     return g;
   }
 
-  function lutar(id) {
-    if (!duelo || duelo.d || !F.temBicho(BL.estado, id)) return;
+  const botaoDeGolpe = (id, k) => '<button type="button" class="du-botao golpe" data-duelo="especial" data-golpe="' + id + '" disabled><i></i><b hidden>Combo</b>' +
+    '<span>' + G[id].icone + ' ' + G[id].nome + '</span><small>⚡ ' + G[id].custo + '<kbd> · tecla ' + (k + 1) + '</kbd></small></button>';
+
+  function lutar() {
+    if (!duelo || duelo.d || duelo.golpes.length !== 3 || !F.temBicho(BL.estado, duelo.animal)) return;
+    const id = duelo.animal, golpes = duelo.golpes.slice();
     if (!B.gastarChance(BL.estado, duelo.hoje, Date.now())) { fechar(); return; }
+    /* A escolha fica guardada para o próximo duelo deste animal. */
+    BL.estado.fazenda.bichos[id].g = golpes;
     BL.salvar();
     const niveis = meus().map(nivelDe), media = niveis.reduce((t, n) => t + n, 0) / niveis.length;
-    const d = D.criar(id, nivelDe(id), duelo.selvagem, media);
+    const d = D.criar(id, nivelDe(id), duelo.selvagem, media, Math.random, golpes);
     const tela = duelo.tela;
     tela.querySelector('.du-corpo').innerHTML =
       '<div class="du-placar">' + placar(0, id, d.lutadores[0].nivel) + '<span class="du-relogio"></span>' + placar(1, duelo.selvagem, d.lutadores[1].nivel) + '</div>' +
       '<div class="du-palco"><div class="du-tremor">' + cenario() + '<canvas class="du-chao"></canvas><svg class="du-figuras" viewBox="0 0 960 560" role="img" aria-label="Arena do duelo"></svg><canvas class="du-frente"></canvas></div>' +
       '<div class="du-grito" aria-live="polite"></div></div>' +
-      '<div class="du-comandos"><button type="button" class="du-botao agua" data-duelo="especial" disabled><i></i><span>💧 Jato d’água</span><small>Espaço</small></button>' +
-      '<button type="button" class="du-botao esquiva" data-duelo="desviar"><i></i><span>💨 Desviar</span><small>tecla D</small></button></div>' +
-      '<p class="bt-dica">Os animais lutam sozinhos. Dispare o jato quando a energia encher e desvie quando a linha vermelha aparecer.</p>';
+      '<div class="du-comandos">' + golpes.map(botaoDeGolpe).join('') +
+      '<button type="button" class="du-botao esquiva" data-duelo="desviar"><i></i><span>💨 Desviar</span><small>salto<kbd> · D ou Espaço</kbd></small></button></div>' +
+      '<p class="bt-dica">Os animais lutam sozinhos. Use os golpes quando houver energia, combine-os e desvie quando surgir o aviso vermelho. O rival traz ' +
+      d.lutadores[1].golpes.map((g) => G[g].icone).join(' ') + '.</p>';
+    tela.scrollTop = 0;
     const camada = tela.querySelector('.du-figuras');
     const figuras = d.lutadores.map((f) => { const g = figuraDe(f); camada.appendChild(g); return g; });
     Object.assign(duelo, {
-      d, figuras, camada, contagem: CONTAGEM, acumulado: 0, tempo: 0, antes: performance.now(), depois: 0, ameaca: false, grito: 0,
+      d, figuras, camada, copias: new Map(), contagem: CONTAGEM, acumulado: 0, tempo: 0, antes: performance.now(), depois: 0, ameaca: false, grito: 0, tom: '',
       efeitos: BL.efeitosDoDuelo(tela.querySelector('.du-chao'), tela.querySelector('.du-frente'), () => calmo.matches),
-      olhar: [1, -1], soma: [0, 0], caiu: false
+      olhar: [1, -1], soma: [{ v: 0, t: -9 }, { v: 0, t: -9 }], golpeado: ['', ''], gelado: [false, false], acertos: [false, false], caiu: false
     });
     gritar('Ready?', 'Preparado?', CONTAGEM - 0.5);
     BL.falar(F.PERSONAGENS[id].palavra);
@@ -103,82 +154,135 @@
     duelo.pedido = requestAnimationFrame(quadro);
   }
 
+  /* O anúncio de uma combinação não é encoberto por comentários comuns. */
   function gritar(ingles, portugues, duracao = 1.1, tom = '') {
+    if (duelo.grito > 0.25 && duelo.tom === 'combo' && !tom) return;
     const el = duelo.tela.querySelector('.du-grito');
     el.innerHTML = '<p class="' + tom + '"><b lang="en">' + ingles + '</b><small>' + portugues + '</small></p>';
     duelo.grito = duracao;
+    duelo.tom = tom;
   }
 
   /* ---------- Geometria na tela ---------- */
   /* Altura do centro do corpo em relação aos pés. */
   const alturaDoCorpo = (f) => (BL.batalha.ALTURA[f.id] * 0.5 + (f.voa ? 25 : 0)) * ESCALA;
   const corpo = (f) => ({ x: f.x, y: f.y - alturaDoCorpo(f) });
+  function direcao(de, para) {
+    const dx = para.x - de.x, dy = para.y - de.y, n = Math.hypot(dx, dy) || 1;
+    return { x: dx / n, y: dy / n, n };
+  }
   /* Pontos de onde a água sai: um acima e outro abaixo da frente do animal. */
   function bocas(f, mira) {
-    const o = corpo(f), dx = mira.x - f.x, dy = mira.y - f.y, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
-    return [-1, 1].map((s) => ({ x: o.x + ux * 52 - uy * 40 * s, y: o.y + uy * 28 + ux * 40 * s - 8 }));
+    const o = corpo(f), u = direcao(f, mira);
+    return [-1, 1].map((s) => ({ x: o.x + u.x * 52 - u.y * 40 * s, y: o.y + u.y * 28 + u.x * 40 * s - 8 }));
   }
-  /* Ponto, na altura do corpo do alvo, em que o jato termina. */
-  function destinoDoJato(i) {
-    const { d } = duelo, f = d.lutadores[i], outro = d.lutadores[1 - i];
-    if (f.jato && f.jato.acertou) return corpo(outro);
-    const dx = f.mira.x - f.x, dy = f.mira.y - f.y, n = Math.hypot(dx, dy) || 1, alcance = n + D.ESPECIAL.sobra;
-    return { x: f.x + dx / n * alcance, y: f.y + dy / n * alcance - alturaDoCorpo(outro) };
+  /* Onde a energia se acumula, conforme o golpe. */
+  function pontosDaCarga(f, golpe) {
+    const o = corpo(f), u = direcao(f, f.mira);
+    if (golpe === 'agua') return bocas(f, f.mira);
+    if (golpe === 'fogo') return [{ x: o.x + u.x * 80, y: o.y + u.y * 40 - 10 }];
+    if (golpe === 'gelo') return [{ x: f.x + u.x * 75, y: f.y + u.y * 35 - 18 }];
+    if (golpe === 'pedras') return [{ x: f.x - 68, y: f.y - 6 }, { x: f.x + 68, y: f.y - 6 }];
+    return [{ x: o.x - 75, y: o.y }, { x: o.x + 75, y: o.y }];
   }
+  const prolongar = (de, ate, mais) => { const u = direcao(de, ate); return { x: de.x + u.x * (u.n + mais), y: de.y + u.y * (u.n + mais) }; };
 
   /* ---------- Acontecimentos ---------- */
   function consumir() {
     const { d, efeitos } = duelo;
     d.eventos.splice(0).forEach((e) => {
-      const f = d.lutadores[e.de !== undefined ? e.de : e.em];
+      const i = e.de !== undefined ? e.de : e.em, f = d.lutadores[i];
       if (e.tipo === 'carga') {
         BL.som('carga');
-        if (e.de) gritar('Watch out!', 'Cuidado!', 0.8, 'perigo');
+        if (e.de && e.golpe !== 'clones') gritar('Watch out!', 'Cuidado: ' + G[e.golpe].nome.toLowerCase() + '!', 0.9, 'perigo');
       } else if (e.tipo === 'trava' && e.de) {
         duelo.ameaca = true;
         gritar('Dodge!', 'Desvie!', 0.8, 'perigo');
-      } else if (e.tipo === 'jato') {
-        BL.som('jato');
+      } else if (e.tipo === 'lancar') {
+        duelo.acertos[e.de] = false;
+        if (e.golpe === 'clones') return;
+        const o = corpo(f);
+        BL.som(SONS[e.golpe]);
+        efeitos.linhas(o.x, o.y, CORES[e.golpe]);
         efeitos.tremer(7);
-        if (!e.de) { gritar('Water jet!', 'Jato d’água!', 1); BL.falar('Water jet!'); }
+        if (e.golpe === 'pedras') efeitos.vapor(f.x, f.y, 6, 50, '214,190,150');
+        if (e.de) return;
+        const g = G[e.golpe];
+        if (e.copias) {
+          const ingles = (e.copias > 1 ? 'Triple ' : 'Double ') + g.ingles.toLowerCase() + '!';
+          gritar(ingles, g.nome + ' ' + REPETIDO[e.golpe][e.copias > 1 ? 1 : 0] + '!', 1.4, 'combo');
+          BL.falar(ingles);
+        } else { gritar(g.ingles + '!', g.nome + '!', 0.9); BL.falar(g.ingles + '!'); }
+      } else if (e.tipo === 'clones') {
+        [0, -D.CLONES.afastamento, D.CLONES.afastamento].forEach((dy) => efeitos.fumaca(f.x, f.y + dy));
+        BL.som('clone');
+        gritar(e.de ? 'Which one is real?' : 'Shadow clones!', e.de ? 'Qual é o verdadeiro?' : 'Clones!', 1, e.de ? 'perigo' : '');
+        if (!e.de) BL.falar('Shadow clones!');
+      } else if (e.tipo === 'sumiu') {
+        efeitos.fumaca(e.x, e.y);
+        BL.som('clone');
       } else if (e.tipo === 'contato') {
         const o = corpo(f);
-        duelo.soma[e.em] = 0;
-        efeitos.impacto(o.x, o.y, f);
+        duelo.golpeado[e.em] = e.golpe;
+        duelo.acertos[1 - e.em] = true;
+        efeitos.impacto(e.golpe, o.x, o.y, f);
         BL.som('impacto');
         BL.vibrar(60);
-      } else if (e.tipo === 'secou' && e.acertou) {
-        const alvo = d.lutadores[1 - e.de], o = corpo(alvo);
-        efeitos.vapor(o.x, o.y, 12);
-        efeitos.gotas(o.x, o.y, 18, 360);
+      } else if (e.tipo === 'combo') {
+        const c = D.COMBOS[e.golpe], alvo = corpo(d.lutadores[1 - e.de]);
+        efeitos.anel(alvo.x, alvo.y, 190, '253,224,71', 0.6);
+        efeitos.piscar(0.7);
+        efeitos.tremer(18);
+        BL.som('combo');
+        gritar(c.nome, c.pt, 1.5, 'combo');
+        if (!e.de) BL.falar(c.nome);
+      } else if (e.tipo === 'explosao') {
+        efeitos.explosao(e.x, e.y);
+        BL.som('explosao');
+      } else if (e.tipo === 'erupcao') {
+        efeitos.estouroDePedras(e.x, e.y);
+        BL.som('explosao');
       } else if (e.tipo === 'secou') {
         const alvo = d.lutadores[1 - e.de];
-        efeitos.poca(f.mira.x, f.mira.y);
-        efeitos.vapor(f.mira.x, f.mira.y - alturaDoCorpo(alvo) * 0.5, 5);
+        if (e.golpe === 'agua') {
+          const o = corpo(alvo);
+          if (e.acertou) { efeitos.vapor(o.x, o.y, 8); efeitos.gotas(o.x, o.y, 14, 360); } else efeitos.marca('poca', e.x, e.y);
+        }
+        if (e.copia || e.golpe === 'fogo' || duelo.acertos[e.de]) return;
         if (e.de) { duelo.ameaca = false; gritar('Great!', 'Ótimo!', 0.8); }
         else gritar('Missed!', 'Errou!', 0.8, 'perigo');
       } else if (e.tipo === 'desvio') {
-        const { de, para } = f.desvio, n = Math.hypot(para.x - de.x, para.y - de.y) || 1;
-        efeitos.rastro(de.x, de.y - alturaDoCorpo(f), (para.x - de.x) / n * 520, (para.y - de.y) / n * 520);
+        const { de, para } = f.desvio, u = direcao(de, para);
+        efeitos.rastro(de.x, de.y - alturaDoCorpo(f), u.x * 520, u.y * 520);
         efeitos.vapor(de.x, de.y, 3, 20);
         BL.som('desvio');
       } else if (e.tipo === 'dano') {
         const o = corpo(f);
         if (e.especial) {
-          /* As partes do especial são somadas em um só número. */
-          duelo.soma[e.em] += e.valor;
-          efeitos.numero(o.x, o.y - 52, '-' + duelo.soma[e.em], true, 'jato' + e.em);
-          efeitos.gotas(o.x, o.y, 8, 300);
+          /* Os danos especiais próximos no tempo são somados em um só número. */
+          const soma = duelo.soma[e.em], golpe = duelo.golpeado[e.em];
+          if (duelo.tempo - soma.t > 0.7) soma.v = 0;
+          soma.v += e.valor;
+          soma.t = duelo.tempo;
+          efeitos.numero(o.x, o.y - 52, '-' + soma.v, true, 'especial' + e.em, NUMEROS[golpe]);
+          if (golpe === 'agua') efeitos.gotas(o.x, o.y, 8, 300);
           efeitos.tremer(6);
         } else {
-          efeitos.numero(o.x, o.y - 40, '-' + e.valor); efeitos.estrela(o.x + duelo.olhar[e.em] * 40, o.y); efeitos.tremer(4); BL.som('toque'); }
+          efeitos.numero(o.x, o.y - 40, '-' + e.valor);
+          efeitos.estrela(o.x + duelo.olhar[e.em] * 40, o.y);
+          efeitos.tremer(4);
+          BL.som('toque');
+        }
       }
     });
   }
 
   /* ---------- Desenho de cada quadro ---------- */
-  function quadroDoAnimal(g, f, i) {
+  function quadroDoAnimal(g, f, fase) {
+    /* Congelado, o animal permanece no mesmo quadro. */
+    if (f.estado === 'congelado') return;
     const { tempo } = duelo, video = g.querySelector('[data-anim]');
+    const lancando = f.estado === 'lancando' && f.especial !== 'clones';
     if (video) {
       const a = window.ANIMACOES[video.dataset.anim];
       const golpe = (p) => a.andar + Math.max(0, Math.min(a.golpe - 1, Math.floor(p * a.golpe)));
@@ -186,8 +290,8 @@
       if (calmo.matches) n = 0;
       else if (f.estado === 'golpe') n = golpe(f.t / D.GOLPE.duracao);
       else if (f.estado === 'carga') n = golpe(0.22 * Math.min(1, f.t / 0.4));
-      else if (f.estado === 'jato') n = golpe(0.55);
-      else if (f.estado !== 'atingido' && (f.andando || f.voa || f.estado === 'desvio')) n = Math.floor((tempo * 1000 * (f.estado === 'desvio' ? 1.8 : 1) + i * 410) % a.ciclo / a.ciclo * a.andar);
+      else if (lancando) n = golpe(0.55);
+      else if (f.estado !== 'atingido' && (f.andando || f.voa || f.estado === 'desvio')) n = Math.floor((tempo * 1000 * (f.estado === 'desvio' ? 1.8 : 1) + fase * 410) % a.ciclo / a.ciclo * a.andar);
       video.firstChild.setAttribute('x', -n * a.l);
       return;
     }
@@ -197,27 +301,31 @@
     let n;
     if (f.estado === 'golpe') n = f.t < 0.12 ? 2 : f.t < 0.36 ? 3 : 0;
     else if (f.estado === 'carga') n = 2;
-    else if (f.estado === 'jato' || f.estado === 'desvio') n = 3;
-    else n = calmo.matches || f.estado === 'atingido' ? 0 : Math.floor(tempo / (f.andando ? 0.16 : 0.55)) % 2;
+    else if (lancando || f.estado === 'desvio') n = 3;
+    else n = calmo.matches || f.estado === 'atingido' ? 0 : Math.floor(tempo / (f.andando ? 0.16 : 0.55) + fase) % 2;
     imagem.style.transform = 'translateX(' + -n * g.querySelector('.pose').viewBox.baseVal.width + 'px)';
   }
 
-  function desenharAnimal(i) {
-    const { d, figuras, olhar, tempo } = duelo, f = d.lutadores[i], outro = d.lutadores[1 - i], g = figuras[i];
-    const mira = f.estado === 'jato' ? f.jato.mira : f.estado === 'carga' ? f.mira : outro;
-    if (f.estado !== 'desvio' && Math.abs(mira.x - f.x) > 12) olhar[i] = mira.x < f.x ? -1 : 1;
+  /* p: onde desenhar (o próprio animal ou uma cópia, que repete a pose). */
+  function desenharAnimal(g, i, p, fase) {
+    const { d, olhar, tempo } = duelo, f = d.lutadores[i];
     const lado = olhar[i];
     let dx = 0, dy = 0, giro = 0, ex = 1, ey = 1;
     if (f.estado === 'golpe') {
       const k = Math.sin(Math.PI * Math.min(1, f.t / D.GOLPE.duracao));
       dx = lado * 46 * k; dy = -14 * k; giro = lado * 7 * k;
     } else if (f.estado === 'carga') {
-      const k = Math.min(1, f.t / D.ESPECIAL.carga);
+      const k = Math.min(1, f.t / G[f.especial].carga);
       dx = -lado * 14 * k + (calmo.matches ? 0 : Math.sin(tempo * 70) * 3 * k); ex = 1 + 0.08 * k; ey = 1 - 0.08 * k;
-    } else if (f.estado === 'jato') {
-      dx = -lado * 24 + (calmo.matches ? 0 : Math.sin(tempo * 80) * 3); giro = -lado * 6;
+    } else if (f.estado === 'lancando') {
+      const k = Math.sin(Math.PI * Math.min(1, f.t / f.dura));
+      if (f.especial === 'agua') { dx = -lado * 24 + (calmo.matches ? 0 : Math.sin(tempo * 80) * 3); giro = -lado * 6; }
+      else if (f.especial === 'fogo') { dx = lado * 24 * k; giro = lado * 9 * k; }
+      /* Gelo e pedras: o animal salta e golpeia o chão. */
+      else if (f.especial !== 'clones') { dy = -36 * k; giro = lado * 10 * k; ex = 1 + 0.05 * k; }
     } else if (f.estado === 'atingido') {
       dx = calmo.matches ? 0 : Math.sin(tempo * 65) * (f.ferida ? 8 : 3); giro = -lado * (f.ferida ? 15 : 6);
+      if (duelo.golpeado[i] === 'pedras') { const k = Math.sin(Math.PI * Math.min(1, f.t / 0.65)); dy = -95 * k; giro = -lado * 28 * k; }
     } else if (f.estado === 'desvio') {
       const k = Math.sin(Math.PI * Math.min(1, f.t / D.DESVIO.duracao));
       dy = -44 * k; ex = 1 - 0.1 * k; ey = 1 + 0.1 * k;
@@ -226,61 +334,138 @@
       const k = Math.min(1, duelo.depois / 0.5);
       dx = 0; dy = 4 * k; giro = -lado * 24 * k; ex = 1 + 0.12 * k; ey = 1 - 0.32 * k;
     }
-    g.setAttribute('transform', 'translate(' + f.x.toFixed(1) + ',' + f.y.toFixed(1) + ')');
+    g.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ')');
     g.querySelector('.du-pose').setAttribute('transform', 'translate(' + dx.toFixed(1) + ',' + dy.toFixed(1) + ') rotate(' + giro.toFixed(1) + ') scale(' + ex.toFixed(3) + ',' + ey.toFixed(3) + ')');
     const virar = g.querySelector('.bt-figura');
     virar.setAttribute('transform', lado < 0 ? 'scale(-1,1)' : '');
     g.classList.toggle('andando', f.andando);
-    g.classList.toggle('atingido', f.estado === 'atingido' && !!f.ferida);
+    g.classList.toggle('atingido', f.estado === 'atingido' && (!!f.ferida || f.t < 0.2));
+    g.classList.toggle('congelado', f.estado === 'congelado');
     g.classList.toggle('saltando', f.estado === 'desvio');
-    quadroDoAnimal(g, f, i);
+    quadroDoAnimal(g, f, fase);
+  }
+
+  function desenharLutadores() {
+    const { d, figuras, copias, olhar, camada } = duelo, vistas = new Set(), ordem = [];
+    d.lutadores.forEach((f, i) => {
+      const outro = d.lutadores[1 - i];
+      const lancado = f.estado === 'lancando' && d.ataques.find((a) => a.de === i && !a.copia);
+      const mira = lancado ? lancado.mira : f.estado === 'carga' && f.especial !== 'clones' ? f.mira : outro;
+      if (f.estado !== 'desvio' && f.estado !== 'congelado' && Math.abs(mira.x - f.x) > 12) olhar[i] = mira.x < f.x ? -1 : 1;
+      desenharAnimal(figuras[i], i, f, i);
+      ordem.push([f.y, figuras[i]]);
+      f.clones.forEach((c) => {
+        const chave = i + ':' + c.n;
+        let g = copias.get(chave);
+        if (!g) { g = figuraDe(f); g.classList.add('du-clone'); camada.appendChild(g); copias.set(chave, g); }
+        vistas.add(chave);
+        desenharAnimal(g, i, c, i + c.n);
+        ordem.push([c.y, g]);
+      });
+    });
+    copias.forEach((g, chave) => { if (!vistas.has(chave)) { g.remove(); copias.delete(chave); } });
+    /* Quem está mais abaixo no campo fica à frente. */
+    const naOrdem = ordem.sort((a, b) => a[0] - b[0]).map((o) => o[1]);
+    if (naOrdem.some((g, n) => camada.children[n] !== g)) naOrdem.forEach((g) => camada.appendChild(g));
+  }
+
+  function desenharAtaque(a) {
+    const { d, efeitos, tempo } = duelo, dono = d.lutadores[a.de], alvo = d.lutadores[1 - a.de], g = G[a.tipo];
+    const origem = { id: dono.id, voa: dono.voa, x: a.origem.x, y: a.origem.y }, porte = a.copia ? 0.65 : 1;
+    if (a.tipo === 'agua') {
+      const acertou = a.atingidos.includes(alvo), longe = prolongar(a.origem, a.mira, 260);
+      const destino = acertou ? corpo(alvo) : { x: longe.x, y: longe.y - alturaDoCorpo(alvo) };
+      const saida = corpo(origem), inteiro = Math.hypot(destino.x - saida.x, destino.y - saida.y) || 1;
+      efeitos.jato(bocas(origem, a.mira), destino, acertou ? 1 : Math.min(1, 2400 * a.t / inteiro), Math.min(1, a.t / 0.08, (g.duracao - a.t) / 0.2), tempo, porte);
+    } else if (a.tipo === 'gelo') {
+      efeitos.trilha(a.origem, a.mira, D.alcance(a), Math.min(1, (g.duracao - a.t) / 0.3), a.n, porte);
+    } else if (a.tipo === 'pedras') {
+      efeitos.erupcao(a.mira.x, a.mira.y, g.raio * porte, a.estourou ? (a.t - g.atraso) / (g.duracao - g.atraso) : a.t / g.atraso - 1, tempo, a.n);
+    } else if (!a.estourou) {
+      const u = direcao(a.origem, a.mira), percorrido = D.alcance(a), k = Math.min(1, percorrido / u.n);
+      const altura = alturaDoCorpo(origem) * (1 - k) + alturaDoCorpo(alvo) * k;
+      efeitos.bola(a.origem.x + u.x * percorrido, a.origem.y + u.y * percorrido - altura, 24 * porte, tempo, a.mira.x - a.origem.x, a.mira.y - alturaDoCorpo(alvo) - (a.origem.y - alturaDoCorpo(origem)));
+    } else {
+      const idade = a.t - a.estourouEm;
+      efeitos.chamas(a.mira.x, a.mira.y, D.CHAMAS.raio * 0.9 * porte, Math.min(1, idade / 0.15, (D.CHAMAS.duracao - idade) / 0.5), tempo, a.n);
+    }
+  }
+
+  /* Avisos vermelhos dos especiais do selvagem: a hora de desviar. */
+  function avisos() {
+    const { d, efeitos, tempo } = duelo, f = d.lutadores[1], vermelho = '239,68,68';
+    if (f.estado === 'carga' && f.travada) {
+      const g = G[f.especial];
+      [f, ...f.clones].forEach((origem, n) => {
+        if (g.largura) efeitos.mira(origem, prolongar(origem, f.mira, f.especial === 'agua' ? 260 : 140), g.largura * (n ? 0.8 : 1.5), tempo, vermelho);
+        else if (!n) {
+          if (f.especial === 'fogo') efeitos.mira(f, f.mira, 34, tempo, vermelho);
+          efeitos.area(f.mira.x, f.mira.y, g.raio, tempo, vermelho);
+        }
+      });
+    }
+    d.ataques.forEach((a) => { if (a.de === 1 && !a.estourou && G[a.tipo].raio) efeitos.area(a.mira.x, a.mira.y, G[a.tipo].raio * (a.copia ? 0.8 : 1), tempo, vermelho); });
   }
 
   function desenhar(dt) {
-    const { d, efeitos, tela, camada, figuras, tempo } = duelo;
-    d.lutadores.forEach((f, i) => desenharAnimal(i));
-    /* Quem está mais abaixo no campo fica à frente. */
-    const frente = d.lutadores[0].y >= d.lutadores[1].y ? 0 : 1;
-    if (camada.lastElementChild !== figuras[frente]) camada.appendChild(figuras[frente]);
+    const { d, efeitos, tela, tempo } = duelo, acabou = d.fim && duelo.depois > 0.6;
+    desenharLutadores();
 
     efeitos.limpar(dt);
-    efeitos.molhado();
-    const foco = Math.max(0, ...d.lutadores.map((f) => (f.estado === 'carga' ? Math.min(1, f.t / 0.4) : f.estado === 'jato' ? Math.min(1, (D.ESPECIAL.duracao - f.t) / 0.25) : 0)));
-    efeitos.escurecer(d.fim ? 0 : foco);
+    efeitos.marcas();
+    const escuro = Math.max(0,
+      ...d.lutadores.map((f) => (f.estado === 'carga' && f.especial !== 'clones' ? Math.min(1, f.t / 0.4) : 0)),
+      ...d.ataques.map((a) => Math.min(1, (0.9 - a.t) / 0.25)));
+    efeitos.escurecer(d.fim ? 0 : escuro);
+    if (!d.fim) avisos();
     d.lutadores.forEach((f, i) => {
       if (f.energia >= 100 && !d.fim) efeitos.aura(f, tempo);
-      if (d.fim) return;
-      if (f.estado === 'carga') {
-        if (i && f.travada) efeitos.mira(f, { x: f.mira.x + (f.mira.x - f.x) * 0.45, y: f.mira.y + (f.mira.y - f.y) * 0.45 }, D.ESPECIAL.meiaLargura * 1.5, tempo, '239,68,68');
-        efeitos.carga(bocas(f, f.mira), f.t / D.ESPECIAL.carga, f, tempo);
-      } else if (f.estado === 'jato') {
-        const destino = destinoDoJato(i), saida = corpo(f), inteiro = Math.hypot(destino.x - saida.x, destino.y - saida.y) || 1;
-        efeitos.jato(bocas(f, f.jato.mira), destino, f.jato.acertou ? 1 : Math.min(1, D.ESPECIAL.velocidade * f.t / inteiro),
-          Math.min(1, f.t / 0.08, (D.ESPECIAL.duracao - f.t) / 0.2), tempo);
-      }
+      if (f.estado === 'carga' && !d.fim) efeitos.carga(f.especial, pontosDaCarga(f, f.especial), f.t / G[f.especial].carga, f, tempo);
+      if (f.molhado > 0 && !d.fim) { const o = corpo(f); efeitos.pingar(o.x, o.y); }
+    });
+    if (!acabou) d.ataques.forEach(desenharAtaque);
+    d.lutadores.forEach((f, i) => {
+      const gelado = f.estado === 'congelado' && f.vida > 0, altura = BL.batalha.ALTURA[f.id] * ESCALA;
+      if (gelado) efeitos.bloco(f.x, f.y - (f.voa ? 30 : 0), altura * 1.35, altura * 1.05, Math.min(1, 0.4 + f.t / 0.15, (f.dura - f.t) / 0.15 + 0.4));
+      else if (duelo.gelado[i]) { const o = corpo(f); efeitos.pedacos(o.x, o.y, 18, 460, '207,250,254'); }
+      duelo.gelado[i] = gelado;
     });
     const tremor = efeitos.particular(dt);
     tela.querySelector('.du-tremor').style.transform = 'translate(' + tremor.x.toFixed(1) + 'px,' + tremor.y.toFixed(1) + 'px)';
+    atualizarPlacar();
+  }
 
+  function atualizarPlacar() {
+    const { d, tela } = duelo;
     d.lutadores.forEach((f, i) => {
       const lado = tela.querySelector('[data-lado="' + i + '"]'), vida = lado.querySelector('.vida');
       vida.firstChild.style.width = 100 * f.vida / f.total + '%';
       vida.classList.toggle('baixa', f.vida < f.total * 0.3);
       vida.setAttribute('aria-label', 'Vida: ' + Math.ceil(f.vida) + ' de ' + f.total);
-      lado.querySelector('.energia').firstChild.style.width = (f.estado === 'carga' ? 100 : f.energia) + '%';
+      lado.querySelector('.energia').firstChild.style.width = f.energia + '%';
       lado.classList.toggle('pronto', f.energia >= 100);
+      const estados = [f.estado === 'congelado' ? '❄️ congelado' : '', f.molhado > 0 ? '💧 molhado' : '', f.clones.length ? '👥 ' + f.clones.length + (f.clones.length > 1 ? ' clones' : ' clone') : ''].filter(Boolean).join(' · ');
+      const el = lado.querySelector('.du-estados');
+      if (el.textContent !== estados) el.textContent = estados;
     });
     tela.querySelector('.du-relogio').textContent = Math.max(0, Math.ceil(D.DURACAO - d.passos * D.PASSO)) + ' s';
 
-    const eu = d.lutadores[0], ativo = !d.fim && duelo.contagem <= 0, livre = eu.estado === 'livre' || eu.estado === 'golpe';
-    const agua = tela.querySelector('[data-duelo="especial"]'), esquiva = tela.querySelector('[data-duelo="desviar"]');
-    agua.disabled = !(ativo && livre && eu.energia >= 100);
-    agua.firstChild.style.width = eu.energia + '%';
-    agua.classList.toggle('pronto', !agua.disabled);
-    esquiva.disabled = !(ativo && livre && eu.recarga <= 0);
-    esquiva.firstChild.style.width = 100 * (1 - eu.recarga / D.DESVIO.recarga) + '%';
+    const eu = d.lutadores[0], ativo = !d.fim && duelo.contagem <= 0;
+    tela.querySelectorAll('.du-botao.golpe').forEach((botao) => {
+      const id = botao.dataset.golpe, motivo = D.impedimento(d, 0, id), pode = ativo && !motivo;
+      botao.disabled = !pode;
+      botao.querySelector('i').style.width = Math.min(100, 100 * eu.energia / G[id].custo) + '%';
+      botao.classList.toggle('pronto', pode);
+      /* Há combinação à vista: o rival está vulnerável ou há cópias para repetir o ataque. */
+      const combo = ativo && id !== 'clones' && (D.combina(d, 0, id) || eu.clones.length > 0);
+      botao.querySelector('b').hidden = !combo;
+      botao.classList.toggle('combo', combo && pode);
+    });
+    const esquiva = tela.querySelector('[data-duelo="desviar"]');
+    esquiva.disabled = !(ativo && (eu.estado === 'livre' || eu.estado === 'golpe') && eu.recarga <= 0);
+    esquiva.querySelector('i').style.width = 100 * (1 - eu.recarga / D.DESVIO.recarga) + '%';
     const ele = d.lutadores[1];
-    if (ele.estado !== 'carga' && ele.estado !== 'jato') duelo.ameaca = false;
+    if (ele.estado !== 'carga' && !d.ataques.some((a) => a.de === 1 && a.t < 0.7)) duelo.ameaca = false;
     esquiva.classList.toggle('urgente', duelo.ameaca && !esquiva.disabled);
   }
 
@@ -298,6 +483,7 @@
       duelo.acumulado += dt;
       while (duelo.acumulado >= D.PASSO && !d.fim) { D.avancar(d); consumir(); duelo.acumulado -= D.PASSO; }
       if (d.fim) {
+        duelo.grito = 0;
         if (d.vencedor === 0) gritar('You won!', 'Você venceu!', 3);
         else gritar(d.porTempo ? 'Time is up!' : 'You lost!', d.porTempo ? 'O tempo acabou!' : 'Você perdeu!', 3, 'perigo');
       }
@@ -312,9 +498,10 @@
   }
 
   /* ---------- Comandos e resultado ---------- */
-  function comandar(acao) {
+  function comandar(acao, golpe) {
     if (!duelo || !duelo.d || duelo.contagem > 0) return;
-    if (D[acao](duelo.d, 0)) { BL.vibrar(15); consumir(); }
+    const feito = acao === 'desviar' ? D.desviar(duelo.d, 0) : D.especial(duelo.d, 0, golpe);
+    if (feito) { BL.vibrar(15); consumir(); }
   }
 
   function fechar() {
@@ -343,7 +530,7 @@
       BL.som('errado');
       BL.falar('It ran away!');
       await BL.dialogo({
-        titulo: 'O ' + p.nome.toLowerCase() + ' fugiu', texto: chances + ' Guarde o desvio para a linha vermelha e dispare o jato assim que a energia encher.',
+        titulo: 'O ' + p.nome.toLowerCase() + ' fugiu', texto: chances + ' Desvie nos avisos vermelhos e combine os golpes: os clones antes de um ataque causam muito mais dano.',
         corpo: '<p><b lang="en">It ran away!</b> (Ele fugiu!)</p>', botoes: [{ rotulo: 'Continuar', valor: true }]
       });
       return;
@@ -375,24 +562,31 @@
     const el = ev.target.closest('[data-duelo]');
     if (!el || el.disabled || !duelo) return;
     const acao = el.dataset.duelo;
-    if (acao === 'lutar') lutar(el.dataset.id);
-    else if (acao === 'sair') terminar();
-    /* Acionamentos pelo teclado chegam como clique sem coordenadas de toque. */
-    else if (ev.detail === 0) comandar(acao);
+    if (acao === 'sair') terminar();
+    else if (!duelo.d) {
+      if (acao === 'animal') escolherAnimal(el.dataset.id);
+      else if (acao === 'golpe') marcarGolpe(el.dataset.id);
+      else if (acao === 'lutar') lutar();
+    } else if (ev.detail === 0) {
+      /* Acionamentos pelo teclado chegam como clique sem coordenadas de toque. */
+      comandar(acao, el.dataset.golpe);
+    }
   });
   /* No toque, o comando vale no instante em que o botão é pressionado. */
   document.addEventListener('pointerdown', (ev) => {
     const el = ev.target.closest && ev.target.closest('.du-botao');
     if (!el || el.disabled || ev.button > 0) return;
     ev.preventDefault();
-    comandar(el.dataset.duelo);
+    comandar(el.dataset.duelo, el.dataset.golpe);
   });
   document.addEventListener('keydown', (ev) => {
     if (!duelo || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    if (ev.key === 'Escape') terminar();
-    else if (duelo.d && (ev.key === ' ' || ev.key === 'd' || ev.key === 'D')) {
+    if (ev.key === 'Escape') { terminar(); return; }
+    if (!duelo.d) return;
+    const golpe = duelo.d.lutadores[0].golpes[['1', '2', '3'].indexOf(ev.key)];
+    if (golpe || ev.key === ' ' || ev.key === 'd' || ev.key === 'D') {
       ev.preventDefault();
-      if (!ev.repeat) comandar(ev.key === ' ' ? 'especial' : 'desviar');
+      if (!ev.repeat) comandar(golpe ? 'especial' : 'desviar', golpe);
     }
   });
 
