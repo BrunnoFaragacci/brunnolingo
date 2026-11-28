@@ -39,11 +39,17 @@
   /* Os baús são recompensas: não bloqueiam o avanço. */
   const recompensa = (n) => n.tipo === 'bau';
   const feito = (n) => (n.tipo === 'bau' ? !!BL.estado.baus[n.id] : !!BL.estado.progresso[n.id]);
-  /* O nó atual é a primeira lição ou revisão ainda não concluída. */
-  const noAtual = (lista) => lista.find((n) => !feito(n) && !recompensa(n));
+  /* Posição da lição ou revisão concluída mais adiante na trilha. */
+  const maisAdiante = (lista) => lista.reduce((k, n, i) => (!recompensa(n) && feito(n) ? i : k), -1);
+  /* O nó atual é a primeira lição ou revisão pendente depois dela; não havendo, a primeira pendente.
+     Assim, unidades acrescentadas antes ficam abertas, sem fazer o progresso voltar. */
+  const noAtual = (lista) => {
+    const k = maisAdiante(lista), pendente = (n) => !feito(n) && !recompensa(n);
+    return lista.find((n, i) => i > k && pendente(n)) || lista.find(pendente);
+  };
   function aberto(lista, n) {
     if (feito(n) || n === noAtual(lista)) return true;
-    if (!recompensa(n)) return false;
+    if (!recompensa(n)) return lista.indexOf(n) < maisAdiante(lista);
     const daUnidade = lista.filter((x) => x.unidade === n.unidade);
     return daUnidade.slice(0, daUnidade.indexOf(n)).filter((x) => !recompensa(x)).every(feito);
   }
@@ -167,7 +173,7 @@
     BL.tema().unidades.forEach((u, ui) => {
       const daUnidade = lista.filter((n) => n.unidade === u);
       const unidadeAtual = !!atual && atual.unidade === u;
-      const alcancada = daUnidade.some(feito) || unidadeAtual || !atual;
+      const alcancada = daUnidade.some(feito) || unidadeAtual || !atual || daUnidade.some((n) => !recompensa(n) && aberto(lista, n));
       html += '<section class="unidade cor-' + u.cor + '"><header class="faixa"><div><span>Unidade ' + u.numero + ' · ' + u.nivel + '</span>' +
         '<h2>' + esc(u.titulo) + '</h2></div><button type="button" class="botao-guia" data-acao="guia" data-id="' + ui + '">📖 Guia</button></header>';
       if (!alcancada) html += '<button type="button" class="botao contorno pular-para" data-acao="teste" data-id="' + ui + '">⏩ Fazer teste e começar aqui</button>';

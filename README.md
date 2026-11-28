@@ -6,7 +6,7 @@ Site para aprender inglês com lições curtas, em português.
 
 ## Recursos
 
-- Nove temas: Inglês geral (12 unidades), Pokémon e Investimentos (4 cada), Saúde e Etiqueta (4 cada), Viagens, Culinária, Filmes e séries e Esportes (2 cada).
+- Treze temas, com 89 unidades e 356 lições (2.136 palavras e 2.136 frases): Inglês geral (37 unidades, do A1 ao B2), Investimentos (7), Pokémon, Saúde e Etiqueta (6 cada), Viagens (5), Culinária, Filmes e séries e Esportes (4 cada), Trabalho e carreira e Tecnologia (3 cada), Música e Natureza e animais (2 cada).
 - Escolha dos interesses no primeiro acesso, com alteração a qualquer momento.
 - Três níveis de dificuldade: fácil, médio e difícil.
 - Exercícios de vocabulário, pares, tradução, escuta, ditado, lacuna, escrita e fala.
@@ -35,7 +35,7 @@ Site para aprender inglês com lições curtas, em português.
 
 ## Manutenção
 
-O conteúdo fica em `js/curso.js` (geral) e nos arquivos `js/temas*.js` (temas). Após alterar, execute:
+O conteúdo fica em `js/curso.js` (geral), nos arquivos `js/temas*.js` (temas) e nos arquivos `js/conteudo-*.js`, escritos em texto simples (formato descrito em `js/formato.js`); para novas unidades, prefira estes últimos. Após alterar, execute:
 
 ```
 node testes/validar.js
@@ -55,7 +55,7 @@ As aparências dos níveis 5, 10 e 15 usam o nome do animal seguido de 1, 2 ou 3
 
 O cão de guarda usa uma folha de 4 poses (parado, abanando a cauda, preparando o bote e mordendo), gerada em uma única imagem em grade 2 x 2 com fundo magenta. Salve a imagem em `imagens/originais/` e execute `python ferramentas/poses.py`, que grava `imagens/<nome>-poses.webp` e `js/poses.js`. No nível 5, o gerador omitiu o capacete na pose agachada; `python ferramentas/capacete.py` faz esse ajuste antes de `poses.py`.
 
-Um arquivo de tema novo deve ser incluído em `index.html`, em `sw.js` e em `testes/validar.js`.
+Um arquivo de conteúdo novo deve ser incluído em `index.html`, em `sw.js` e em `testes/validar.js`.
 
 O resultado de cada batalha é calculado no aparelho de quem ataca; o servidor confere o escudo e o limite por hora e calcula o saque.
 
