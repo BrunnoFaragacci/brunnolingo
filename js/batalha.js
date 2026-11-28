@@ -196,7 +196,7 @@
     if (!luta) return;
     const rapidez = luta.repeticao ? 2 : 1;
     luta.tela.querySelectorAll('[data-anim]').forEach((el) => {
-      const a = ANIMADOS[el.dataset.anim], tropa = el.closest('[data-tropa], [data-selvagem]');
+      const a = ANIMADOS[el.dataset.anim], tropa = el.closest('[data-tropa]');
       let n = 0;
       if (calmo.matches) n = 0;
       else if (tropa && tropa.dataset.golpe && agora - tropa.dataset.golpe < DURACAO_GOLPE / rapidez) {
@@ -230,8 +230,6 @@
       return '<polygon class="terra" points="' + losango(0, 0, 40, 20) + '"/>' + (a.id ? '<g transform="scale(.9)">' + BL.sprites.cultura(a.id, 'maduro') + '</g>' : '');
     }
     const sombra = '<ellipse class="sombra" cx="0" cy="7" rx="22" ry="8"/>';
-    /* O animal selvagem é maior que os do atacante. */
-    if (a.t === 'selvagem') return '<g class="bt-selvagem bt-' + a.id + (ANIMADOS[a.id] ? ' bt-video' : '') + '" data-selvagem><g transform="scale(1.8)">' + sombra + sprite(a.id, 1) + '</g></g>';
     if (a.t === 'animal') return sombra + BL.sprites.animal(a.id);
     if (a.t === 'enfeite') return sombra + BL.sprites.enfeite(a.id);
     /* As defesas se viram para o alvo e se movem ao atacar. */
@@ -254,7 +252,7 @@
     const sentido = (a) => (a.id === 'cerca' ? BL.sprites.sentidoDaCerca(temCerca, a.x, a.y, c, l) : '');
     const alvos = b.alvos.map((a, i) => [a, i]).sort(([p], [q]) => p.x + p.y - q.x - q.y).map(([a, i]) =>
       '<g class="bt-lugar" style="transform:translate(' + centro(a.x, a.y).map((v) => v + 'px').join(',') + ')"><g data-alvo="' + i + '">' + desenhoDoAlvo(a, sentido(a)) +
-        (a.t === 'selvagem' ? vida(76, voa(a.id) ? -160 : -118) : vida(40, 14)) + '</g></g>').join('');
+        vida(40, 14) + '</g></g>').join('');
     return '<svg viewBox="' + esquerda + ' ' + alto + ' ' + (direita - esquerda) + ' ' + (baixo - alto) + '" role="group" aria-label="Campo de batalha">' +
       chao + '<g class="bt-itens">' + alvos + '</g><g class="bt-animais"></g><g class="bt-tiros"></g></svg>';
   }
@@ -288,13 +286,6 @@
         if (a.vida < Number(g.dataset.vida || a.total)) mover(g, passos('none', 'translate(-3px,1px) scale(1.05,.94)', 'translate(3px,0)', 'none'), 220 / rapidez);
         g.dataset.vida = a.vida;
         barraDeVida(g, a.vida, a.total);
-      } else if (a.t === 'selvagem') {
-        if (g.classList.contains('caido')) return;
-        /* O selvagem vencido fica tonto, pronto para a captura. */
-        g.classList.add('caido');
-        barraDeVida(g, 0, a.total);
-        g.insertAdjacentHTML('beforeend', '<g class="bt-estouro">' + emoji('💫', 0, -70, 34) + '</g>');
-        mover(g.querySelector('[data-selvagem]'), [{ transform: 'none' }, { transform: 'translate(0,6px) scale(1.1,.8)' }], 420 / rapidez, { fill: 'forwards' });
       } else if (!g.classList.contains('caido')) {
         g.classList.add('caido');
         g.innerHTML = '<polygon class="bt-entulho" points="' + losango(0, 0, 30, 15) + '"/><g class="bt-estouro">' + emoji('💥', 0, -6, 26) + '</g>';
@@ -332,22 +323,6 @@
         setTimeout(() => g.setAttribute('hidden', ''), 600);
       }
     });
-    const selvagem = b.captura && b.alvos[0];
-    if (selvagem && selvagem.vida > 0) {
-      const g = tela.querySelector('[data-selvagem]'), [px, py] = centro(selvagem.x, selvagem.y);
-      const lugar = px.toFixed(1) + ',' + py.toFixed(1);
-      if (avancou) g.classList.toggle('andando', !!g.dataset.lugar && g.dataset.lugar !== lugar);
-      g.dataset.lugar = lugar;
-      const dele = g.closest('.bt-lugar');
-      dele.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
-      /* Fica atrás de quem está mais à frente no campo e à frente dos demais. */
-      const adiante = b.tropas.filter((t) => t.x + t.y > selvagem.x + selvagem.y).map((t) => camada.querySelector('[data-tropa="' + t.n + '"]'));
-      const depois = Array.from(camada.children).find((el) => adiante.includes(el)) || null;
-      if (dele.parentNode !== camada || dele.nextElementSibling !== depois) camada.insertBefore(dele, depois);
-      /* Olha para o atacante mais próximo. */
-      const perto = b.tropas.filter((t) => t.vida > 0).sort((p, q) => Math.hypot(p.x - selvagem.x, p.y - selvagem.y) - Math.hypot(q.x - selvagem.x, q.y - selvagem.y))[0];
-      if (perto) g.querySelector('.bt-figura').setAttribute('transform', centro(perto.x, perto.y)[0] < px - 1 ? 'scale(-1,1)' : '');
-    }
     const tiros = tela.querySelector('.bt-tiros');
     (avancou ? b.tiros : []).forEach((t) => {
       if (t.tipo === 'golpe') {
@@ -358,16 +333,6 @@
         return;
       }
       const [x1, y1] = centro(t.de.x, t.de.y), [x2, y2] = centro(t.para.x, t.para.y);
-      if (t.tipo === 'bote') {
-        const g = tela.querySelector('[data-selvagem]');
-        if (g.querySelector('.pose')) {
-          const largura = g.querySelector('.pose').viewBox.baseVal.width, quadro = (n, offset) => ({ transform: 'translateX(' + -n * largura + 'px)', easing: 'step-end', offset });
-          mover(g.querySelector('.pose image'), [quadro(2, 0), quadro(3, 0.25), quadro(0, 0.82), quadro(0, 1)], 560, { easing: 'linear' });
-          mover(g.querySelector('.bt-golpe'), GOLPES.cao, 460);
-        } else if (g.querySelector('[data-anim]')) g.dataset.golpe = performance.now();
-        else mover(g.querySelector('.bt-golpe'), GOLPES[selvagem.id], 360);
-        return;
-      }
       const defesa = tela.querySelector('[data-alvo="' + b.alvos.indexOf(t.de) + '"]');
       if (defesa.querySelector('.pose')) { morder(defesa, t.tipo, x2 - x1, y2 - y1, rapidez); return; }
       if (t.tipo === 'canhao') defesa.querySelector('.bt-flip').setAttribute('transform', x2 < x1 ? 'scale(-1,1)' : '');
@@ -385,9 +350,8 @@
       setTimeout(() => el.remove(), t.tipo === 'canhao' ? 360 / rapidez : 220);
     });
     tela.querySelector('.bt-relogio').textContent = Math.max(0, Math.ceil(B.DURACAO - b.passos * B.PASSO)) + ' s';
-    /* Na captura, o que importa é a vida que resta ao selvagem. */
-    tela.querySelector('.bt-destruicao').textContent = selvagem ? '❤️ ' + Math.ceil(100 * selvagem.vida / selvagem.total) + '%' : b.destruicao + '%';
-    tela.querySelector('.bt-estrelas').textContent = selvagem ? '' : estrelas(b.estrelas);
+    tela.querySelector('.bt-destruicao').textContent = b.destruicao + '%';
+    tela.querySelector('.bt-estrelas').textContent = estrelas(b.estrelas);
   }
 
   const doExercito = (b) => Object.keys(B.TROPAS).filter((id) => b.exercito[id]);
@@ -409,10 +373,10 @@
     luta.tela.querySelector('.bt-dica').textContent = b.vagas ? 'Toque ou arraste na faixa clara para lançar os animais. Vagas restantes: ' + b.vagas + '.' : 'Todos os animais foram lançados.';
   }
 
-  /* opcoes: { mapa ou captura (animal selvagem), nivel, exercito, titulo, subtitulo, repeticao (lançamentos gravados), aoLancar, aoTerminar(b) } */
+  /* opcoes: { mapa, nivel, exercito, titulo, subtitulo, repeticao (lançamentos gravados), aoLancar, aoTerminar(b) } */
   function abrir(opcoes) {
     if (luta) return;
-    const b = opcoes.captura ? B.criarCaptura(opcoes.captura, opcoes.nivel, opcoes.exercito) : B.criar(opcoes.mapa, opcoes.nivel, opcoes.exercito);
+    const b = B.criar(opcoes.mapa, opcoes.nivel, opcoes.exercito);
     const tela = BL.el('<div class="batalha-tela" role="dialog" aria-modal="true" aria-label="Batalha"><div class="bt-caixa">' +
       '<header><button type="button" class="bt-fechar" data-guerra="encerrar" aria-label="Encerrar">✕</button><div><strong></strong><small></small></div>' +
       '<span class="bt-relogio"></span><span class="bt-destruicao"></span><span class="bt-estrelas" aria-label="Estrelas"></span></header>' +
@@ -573,52 +537,6 @@
     });
   }
 
-  /* ---------- Captura ---------- */
-  function capturar() {
-    const hoje = BL.dia(), id = B.selvagemDe(BL.estado, hoje);
-    if (!id || !B.chancesDeCaptura(BL.estado, hoje)) return;
-    const p = F.PERSONAGENS[id];
-    abrir({
-      captura: id, nivel: F.nivel(BL.estado), exercito: B.exercitoDe(BL.estado),
-      titulo: p.nome + ' selvagem', subtitulo: 'Derrote-o para capturá-lo.',
-      aoLancar: () => { const ok = B.gastarChance(BL.estado, hoje, Date.now()); if (ok) BL.salvar(); return ok; },
-      aoTerminar: async (b) => {
-        if (!b.eventos.length) return;
-        const r = B.concluirCaptura(BL.estado, id, b.alvos[0].vida <= 0, Date.now());
-        BL.salvar();
-        depois();
-        atualizarAnimais();
-        const restam = B.chancesDeCaptura(BL.estado, BL.dia());
-        const chances = restam ? 'Restam ' + restam + (restam === 1 ? ' chance' : ' chances') + ' hoje.' : 'As chances de hoje acabaram.';
-        if (!r.capturado) {
-          BL.som('errado');
-          BL.falar('It ran away!');
-          await BL.dialogo({
-            titulo: 'O ' + p.nome.toLowerCase() + ' fugiu', texto: chances + ' Lance animais por vários lados, ou evolua os que você tem.',
-            corpo: '<p><b lang="en">It ran away!</b> (Ele fugiu!)</p>', botoes: [{ rotulo: 'Continuar', valor: true }]
-          });
-          return;
-        }
-        await BL.dialogo({
-          titulo: 'Você venceu!', texto: 'O ' + p.nome.toLowerCase() + ' selvagem está tonto. É a hora da captura.',
-          conteudo: '<div class="premio-bicho">' + BL.sprites.personagem(id, 1, 'tonto') + '</div>', botoes: [{ rotulo: 'Capturar 🧺', valor: true }]
-        });
-        BL.som('vitoria');
-        BL.confete();
-        BL.falar('Gotcha! ' + p.palavra);
-        const texto = r.novo ? p.nome + ' entrou na sua coleção.'
-          : r.folhas ? p.nome + ' já estava no nível máximo da coleção ou chegou a ele: +' + num(r.folhas) + ' folhas.' : p.nome + ' subiu para o nível ' + r.nivel + '.';
-        await BL.dialogo({
-          titulo: 'Capturado!', texto: texto + ' ' + chances,
-          conteudo: '<div class="premio-bicho">' + BL.sprites.personagem(id, r.nivel, 'surge') + '</div>',
-          corpo: '<p><b lang="en">Gotcha! You caught the ' + p.palavra + '.</b> (Peguei! Você capturou o ' + p.nome.toLowerCase() + '.)</p>',
-          botoes: [{ rotulo: 'Continuar', valor: true }]
-        });
-      }
-    });
-  }
-  const atualizarAnimais = () => BL.fazenda.atualizarPainel('animais');
-
   /* ---------- Eventos ---------- */
   document.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-guerra]');
@@ -670,5 +588,6 @@
     if (el && BL.estado) el.textContent = textoFolego();
   }, 15000);
 
-  BL.batalha = { painel, verificar, capturar };
+  /* A figura do animal também é usada no duelo de captura. */
+  BL.batalha = { painel, verificar, figura: sprite, ALTURA };
 })();

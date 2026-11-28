@@ -730,3 +730,53 @@ body.na-fazenda .centro-pagina { max-width: 640px; }
 .brilho-2 { filter: drop-shadow(0 0 4px #b052ff) drop-shadow(0 0 1px #b052ff); }
 .brilho-3 { filter: drop-shadow(0 0 5px #ffc400) drop-shadow(0 0 2px #ffc400); }
 .abas-fazenda button, .ferramentas button { overflow: hidden; }
+
+/* ---------- Duelo de captura ---------- */
+.du-corpo { flex: 1; display: flex; flex-direction: column; gap: .6rem; }
+.du-escolha { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; }
+.du-adversario { display: flex; flex-direction: column; align-items: center; font-weight: 900; color: var(--texto-fraco); font-size: .8rem; text-transform: uppercase; }
+.du-adversario .personagem { width: 130px; height: 120px; }
+.du-opcoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.du-opcoes .cartela { width: 124px; cursor: pointer; }
+.du-opcoes .cartela .personagem { width: 100px; height: 84px; }
+.du-placar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .8rem; }
+.du-lado { display: flex; flex-direction: column; gap: .25rem; min-width: 0; line-height: 1.2; }
+.du-lado.ele { grid-column: 3; text-align: right; }
+.du-lado small { color: var(--texto-fraco); font-weight: 700; }
+.du-relogio { grid-column: 2; grid-row: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.du-barra { display: block; height: 14px; border-radius: 99px; background: var(--borda); overflow: hidden; }
+.du-barra i { display: block; height: 100%; border-radius: 99px; background: #58cc02; transition: width .2s ease-out; }
+.du-barra.baixa i { background: #ff4b4b; }
+.du-barra.energia { height: 7px; }
+.du-barra.energia i { background: #38bdf8; transition: none; }
+.du-lado.pronto .energia i { animation: du-brilhar .5s ease-in-out infinite alternate; }
+.du-lado.ele .du-barra { transform: scaleX(-1); }
+.du-palco { position: relative; width: min(100%, max(320px, calc((100dvh - 270px) * 12 / 7))); aspect-ratio: 12 / 7; margin: auto; border-radius: 18px; overflow: hidden; background: #6fb23a; user-select: none; -webkit-user-select: none; }
+.du-tremor, .du-tremor > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.du-lutador.atingido { filter: brightness(1.45) saturate(.7) hue-rotate(-8deg); }
+.du-lutador.saltando .du-pose { opacity: .7; }
+.du-sombra { fill: rgba(40, 30, 10, .28); }
+.du-grito { position: absolute; left: 0; right: 0; top: 5%; display: flex; justify-content: center; pointer-events: none; }
+.du-grito p { margin: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; color: #fff; text-shadow: 0 2px 0 #0b3a6b, 0 0 14px #0b3a6b; animation: du-surgir .28s ease-out; }
+.du-grito b { font-size: clamp(1.4rem, 5vw, 2.6rem); font-style: italic; text-transform: uppercase; }
+.du-grito small { font-size: clamp(.75rem, 2vw, 1rem); font-weight: 800; }
+.du-grito .perigo { text-shadow: 0 2px 0 #7f1d1d, 0 0 14px #7f1d1d; }
+.du-comandos { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.du-botao { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 66px; border: 2px solid var(--borda); border-bottom-width: 5px; border-radius: 16px; background: var(--superficie); color: var(--texto-fraco); font: inherit; font-weight: 900; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.du-botao i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(56, 189, 248, .28); }
+.du-botao span, .du-botao small { position: relative; }
+.du-botao span { font-size: 1.15rem; }
+.du-botao small { font-size: .7rem; font-weight: 700; opacity: .75; }
+.du-botao:disabled { cursor: default; }
+.du-botao:not(:disabled) { color: inherit; }
+.du-botao:not(:disabled):active { transform: translateY(2px); border-bottom-width: 3px; }
+.du-botao.agua.pronto { border-color: #0369a1; background: #0ea5e9; color: #fff; animation: du-chamar .6s ease-in-out infinite alternate; }
+.du-botao.agua.pronto i { background: transparent; }
+.du-botao.esquiva i { background: rgba(148, 163, 184, .25); }
+.du-botao.esquiva.urgente { border-color: #991b1b; background: #ef4444; color: #fff; animation: du-chamar .25s ease-in-out infinite alternate; }
+.du-botao.esquiva.urgente i { background: transparent; }
+@keyframes du-brilhar { to { filter: brightness(1.5); } }
+@keyframes du-chamar { to { transform: scale(1.035); } }
+@keyframes du-surgir { from { transform: scale(1.6); opacity: 0; } }
+@media (hover: none) { .du-botao small { display: none; } }
+@media (prefers-reduced-motion: reduce) { .du-botao.pronto, .du-botao.urgente, .du-grito p, .du-lado.pronto .energia i { animation: none !important; } }

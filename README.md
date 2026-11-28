@@ -15,7 +15,7 @@ Site para aprender inglês com lições curtas, em português.
 - Login com usuário e senha, com o progresso sincronizado entre aparelhos.
 - Personagem personalizável e loja de itens comprados com as moedas do jogo, com 19 conjuntos inspirados em personagens da cultura pop.
 - Níveis em tudo o que há na fazenda (animais, plantações, enfeites, defesas, construções da vila e animais de batalha), pagos com folhas e com tempo de obra de 1 minuto a 8 horas; cada lição concluída adianta as obras em 30 minutos.
-- Captura diária: três chances por dia de encontrar um animal sorteado, vencê-lo em uma batalha em tempo real e capturá-lo. Os animais de batalha vão do nível 1 ao 15, ficam mais fortes a cada nível e mudam de aparência nos níveis 5, 10 e 15; capturar um repetido sobe um nível.
+- Captura diária: três chances por dia de encontrar um animal sorteado, vencê-lo em um duelo de um contra um e capturá-lo. No duelo, os animais se movem e golpeiam sozinhos; o jogador dispara o jato d’água quando a energia enche e desvia do jato adversário. Os animais de batalha vão do nível 1 ao 15, ficam mais fortes a cada nível e mudam de aparência nos níveis 5, 10 e 15; capturar um repetido sobe um nível.
 - Batalhas entre fazendas: animais capturados, defesas, quatro rivais controlados pelo jogo, ataques entre contas com saque de folhas, troféus, escudo de proteção e repetição dos ataques.
 - Corações, XP, ofensiva diária, missões, conquistas e ranking semanal simulado.
 - Revisão de erros e de palavras fracas.
@@ -38,6 +38,7 @@ O conteúdo fica em `js/curso.js` (geral) e nos arquivos `js/temas*.js` (temas).
 node testes/validar.js
 node testes/fazenda.js
 node testes/batalha.js
+node testes/duelo.js
 ```
 
 Os sprites dos animais de ataque ficam em `imagens/` e foram gerados com o Gemini. Para criar outros, salve a imagem com fundo magenta em `imagens/originais/`, execute `python ferramentas/recortar.py` e inclua o arquivo em `sw.js`.

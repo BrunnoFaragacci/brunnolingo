@@ -133,21 +133,4 @@ const noMaximo = B.concluirCaptura(c, 'galo', true, agora);
 assert(noMaximo.nivel === 15 && noMaximo.folhas > 0 && !c.fazenda.bichos.galo.o, 'A obra no último nível é devolvida');
 assert.strictEqual(B.concluirCaptura(c, 'galo', true, agora).folhas, B.PREMIO_REPETIDO);
 
-/* Os confrontos: vencíveis com o exército completo e não com parte dele */
-function confronto(id, nivel, exercito, parte) {
-  const luta = B.criarCaptura(id, nivel, exercito);
-  const treino = B.ataqueDeTreino(B.ARENA, nivel, exercito);
-  const fila = treino.slice(0, Math.ceil(treino.length * parte)).map((ev, i) => [i * 4, ev[1], ev[2], ev[3]]);
-  while (!luta.fim) {
-    B.repetir(luta, fila);
-    B.avancar(luta);
-    if (luta.passos > fila[fila.length - 1][0] && !luta.tropas.some((t) => t.vida > 0)) luta.fim = true;
-  }
-  return luta.alvos[0].vida <= 0;
-}
-const iniciais = Object.keys(B.SELVAGENS).filter((id) => confronto(id, 1, { galo: 1 }, 1));
-assert(iniciais.length >= 4, 'No começo, quase todos os selvagens podem ser vencidos: ' + iniciais.join(', '));
-Object.keys(B.SELVAGENS).forEach((id) => assert(!confronto(id, 1, { galo: 1 }, 0.4), 'Poucos animais não bastam: ' + id));
-assert(confronto('galo', 8, { galo: 15, cabra: 15, falcao: 15, touro: 15 }, 1));
-
 console.log('Batalha: tudo certo.');

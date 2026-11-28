@@ -44,13 +44,38 @@
     certo: [[660, 0, 0.15, 'sine', 0.35], [990, 0.1, 0.25, 'sine', 0.35]],
     errado: [[330, 0, 0.18, 'square', 0.12], [247, 0.14, 0.28, 'square', 0.12]],
     toque: [[620, 0, 0.07, 'triangle', 0.2]],
+    carga: [220, 294, 370, 466, 587, 740, 932].map((f, i) => [f, i * 0.12, 0.18, 'sine', 0.18]),
     vitoria: [523, 659, 784, 1047].map((f, i) => [f, i * 0.12, 0.35, 'triangle', 0.3])
   };
 
+  /* Chiado filtrado, para água e movimento: [início, duração, frequência inicial, final, volume]. */
+  const CHIADOS = {
+    jato: [[0, 0.95, 700, 1900, 0.5], [0, 0.5, 2600, 900, 0.25]],
+    impacto: [[0, 0.5, 1400, 180, 0.6]],
+    desvio: [[0, 0.22, 500, 2400, 0.25]]
+  };
+  function chiado(c, inicio, duracao, de, para, volume) {
+    const amostras = Math.ceil(c.sampleRate * duracao), memoria = c.createBuffer(1, amostras, c.sampleRate), dados = memoria.getChannelData(0);
+    for (let i = 0; i < amostras; i++) dados[i] = Math.random() * 2 - 1;
+    const fonte = c.createBufferSource(), filtro = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + inicio;
+    fonte.buffer = memoria;
+    filtro.type = 'bandpass'; filtro.Q.value = 0.8;
+    filtro.frequency.setValueAtTime(de, t);
+    filtro.frequency.exponentialRampToValueAtTime(para, t + duracao);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duracao);
+    fonte.connect(filtro).connect(g).connect(c.destination);
+    fonte.start(t); fonte.stop(t + duracao);
+  }
+
   function tocar(nome) {
     const c = obterContexto();
-    if (!c || !EFEITOS[nome]) return;
-    const executar = () => EFEITOS[nome].forEach((n) => nota(c, ...n));
+    if (!c || !(EFEITOS[nome] || CHIADOS[nome])) return;
+    const executar = () => {
+      (EFEITOS[nome] || []).forEach((n) => nota(c, ...n));
+      (CHIADOS[nome] || []).forEach((n) => chiado(c, ...n));
+    };
     /* "suspended" e, no Safari, "interrupted": é preciso retomar antes de tocar. */
     if (c.state === 'running') executar();
     else c.resume().then(executar).catch(() => {});

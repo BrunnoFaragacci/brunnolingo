@@ -190,25 +190,6 @@
     b.tiros.push({ de: defesa, para: { x: alvo.x, y: alvo.y }, tipo: defesa.id });
   }
 
-  /* O animal selvagem persegue o atacante mais próximo e o golpeia. */
-  function atacarSelvagem(b, a) {
-    const s = a.selvagem;
-    const vivos = b.tropas.filter((t) => t.vida > 0);
-    const alvo = maisProximo(vivos, a);
-    if (!alvo) return;
-    const d = distancia(a, alvo);
-    if (d > 0.85) {
-      const passo = Math.min(s.passo * PASSO, d - 0.8);
-      a.x += (alvo.x - a.x) / d * passo;
-      a.y += (alvo.y - a.y) / d * passo;
-      return;
-    }
-    if (a.espera > 0) return;
-    a.espera = s.ritmo;
-    (s.area ? vivos.filter((t) => distancia(t, alvo) <= s.area) : [alvo]).forEach((t) => { t.vida = Math.max(0, t.vida - s.dano); });
-    b.tiros.push({ de: a, para: { x: alvo.x, y: alvo.y }, tipo: 'bote' });
-  }
-
   const acabou = (b) => b.passos >= DURACAO / PASSO || !b.alvos.some((a) => !a.muro && a.vida > 0) ||
     (!b.tropas.some((t) => t.vida > 0) && (b.eventos.length > 0 && !Object.keys(b.exercito).some((id) => TROPAS[id].vagas <= b.vagas)));
 
@@ -218,9 +199,9 @@
     b.tiros = [];
     b.tropas.forEach((t) => { if (t.vida > 0) { t.espera = Math.max(0, t.espera - PASSO); moverTropa(b, t); } });
     b.alvos.forEach((a) => {
-      if (a.vida <= 0 || !(a.arma || a.selvagem)) return;
+      if (a.vida <= 0 || !a.arma) return;
       a.espera = Math.max(0, a.espera - PASSO);
-      if (a.selvagem) atacarSelvagem(b, a); else atirar(b, a);
+      atirar(b, a);
     });
     if (acabou(b)) b.fim = true;
   }
@@ -295,16 +276,6 @@
   const CHANCES_POR_DIA = 3;
   /* Folhas entregues quando se captura um animal que já está no nível máximo. */
   const PREMIO_REPETIDO = 500;
-  /* O terreno vazio onde acontece o encontro. */
-  const ARENA = { c: 4, l: 4, itens: [] };
-  /* Força de cada animal quando selvagem, para um time no começo da fazenda. */
-  const SELVAGENS = {
-    galo: { vida: 900, dano: 30, ritmo: 0.7, passo: 1.1 },
-    cabra: { vida: 1000, dano: 38, ritmo: 0.8, passo: 1 },
-    falcao: { vida: 850, dano: 34, ritmo: 0.7, passo: 1.7, voa: true },
-    touro: { vida: 880, dano: 30, ritmo: 1, passo: 0.8, area: 0.4 },
-    cao: { vida: 860, dano: 32, ritmo: 0.7, passo: 1.3 }
-  };
 
   function chancesDeCaptura(estado, hoje) {
     const c = estado.fazenda.captura;
@@ -326,7 +297,7 @@
     }
     return { ok: true, selvagem: f.captura.selvagem };
   }
-  /* A chance é gasta no primeiro lançamento do confronto. */
+  /* A chance é gasta quando o duelo começa. */
   function gastarChance(estado, hoje, agora) {
     if (!selvagemDe(estado, hoje) || !chancesDeCaptura(estado, hoje)) return false;
     estado.fazenda.captura.usadas++;
@@ -357,20 +328,6 @@
     }
     return { id, capturado: true, nivel: meu.n, folhas };
   }
-  /* A força do selvagem acompanha o tamanho do exército e, em menor grau, o nível médio dele. */
-  function criarCaptura(id, nivel, exercito) {
-    const b = criar(ARENA, nivel, exercito), s = SELVAGENS[id];
-    const niveis = Object.values(b.exercito), media = niveis.reduce((t, n) => t + n, 0) / (niveis.length || 1);
-    const porNivel = 1 + 0.07 * (media - 1), porTamanho = capacidade(nivel) / capacidade(1);
-    const vida = Math.round(s.vida * porNivel * porTamanho);
-    b.alvos = [{
-      x: 1.5, y: 1.5, t: 'selvagem', id, n: 1, vida, total: vida, muro: false, arma: null, espera: 0,
-      selvagem: Object.assign({}, s, { dano: s.dano * porNivel * Math.sqrt(porTamanho) })
-    }];
-    b.captura = id;
-    return b;
-  }
-
   /* Desconta as folhas levadas nos ataques recebidos que ainda não foram aplicados. */
   function aplicarAtaques(estado, ataques, agora) {
     const g = estado.fazenda.guerra;
@@ -388,7 +345,7 @@
 
   const Batalha = {
     PASSO, DURACAO, MARGEM, MAX_FOLEGO, MS_FOLEGO, TROPAS, RIVAIS, capacidade, exercitoDe, validarExercito, pote, estrelasDe,
-    CHANCES_POR_DIA, PREMIO_REPETIDO, SELVAGENS, ARENA, chancesDeCaptura, selvagemDe, procurar, gastarChance, concluirCaptura, criarCaptura,
+    CHANCES_POR_DIA, PREMIO_REPETIDO, chancesDeCaptura, selvagemDe, procurar, gastarChance, concluirCaptura,
     folego, proximoFolego, gastarFolego, darFolego, mapaDe, validarMapa, criar, podeLancarEm, lancar, avancar, repetir, simular,
     ataqueDeTreino, aplicarAtaques
   };

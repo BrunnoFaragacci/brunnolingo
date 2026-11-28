@@ -97,7 +97,7 @@
     }).join('') + '</div>';
   }
 
-  const painel = () => '<p class="sub">Derrote um animal selvagem para capturá-lo. Capturar um animal repetido faz o seu subir um nível.</p>' +
+  const painel = () => '<p class="sub">Vença um animal selvagem em um duelo de um contra um para capturá-lo. Capturar um animal repetido faz o seu subir um nível.</p>' +
     captura() + '<h3>Sua coleção</h3>' + colecao();
 
   BL.bichos = { painel, ficha, tempo, nomeDe, haCaptura: () => B.chancesDeCaptura(BL.estado, BL.dia()) > 0 };

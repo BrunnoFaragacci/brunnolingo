@@ -599,7 +599,7 @@
     } else if (acao === 'procurar') {
       const r = window.Batalha.procurar(e, BL.dia(), agora);
       if (resultado(r, 'vitoria')) BL.falar('A wild ' + F.PERSONAGENS[r.selvagem].palavra + ' appeared!');
-    } else if (acao === 'enfrentar') BL.batalha.capturar();
+    } else if (acao === 'enfrentar') BL.duelo.capturar();
     else if (acao === 'semente') { semente = id; BL.som('toque'); BL.falar(F.PRODUTOS[id].palavra); }
     else if (acao === 'obra') {
       const [tipo, nome] = id.split(':');
