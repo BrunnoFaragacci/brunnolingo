@@ -33,6 +33,10 @@ VIDEOS = {
     'cabra-2': {'arquivo': 'cabra-2.mkv', 'andar': (2.4, 9.4), 'golpe': (10.0, 12.4), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     'falcao-2': {'arquivo': 'falcao-2.mkv', 'andar': (3.2, 9.9), 'golpe': (10.4, 11.9), 'chave': 'rosa', 'aparar': False},
     'touro-2': {'arquivo': 'touro-2.mkv', 'andar': (2.0, 9.6), 'golpe': (10.0, 11.5), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'galo-3': {'arquivo': 'galo-3.mkv', 'andar': (3.0, 10.0), 'golpe': (10.7, 12.8), 'chave': 'rosa', 'aparar': False, 'por_altura': True, 'limite_chave': 38},
+    'cabra-3': {'arquivo': 'cabra-3.mkv', 'andar': (5.6, 12.2), 'golpe': (12.7, 14.9), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'falcao-3': {'arquivo': 'falcao-3.mkv', 'andar': (6.0, 12.9), 'golpe': (13.5, 15.5), 'chave': 'rosa', 'aparar': False},
+    'touro-3': {'arquivo': 'touro-3.mkv', 'andar': (2.4, 9.8), 'golpe': (10.2, 12.6), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     # Fazenda: o segundo trecho é a ação (ciscar, pastar, plantar), mostrada por inteiro.
     'galinha': {'arquivo': 'galinha.mp4', 'andar': (0.4, 6.5), 'golpe': (7.4, 9.0), **FAZENDA},
     'vaca': {'arquivo': 'vaca.mp4', 'andar': (0.4, 6.4), 'golpe': (7.0, 9.9), **FAZENDA},
@@ -57,18 +61,19 @@ def ler(caminho, inicio, fim):
     return np.frombuffer(bruto, np.uint8).reshape(-1, altura, largura, 3)
 
 
-def recortar(quadro, chave='magenta'):
+def recortar(quadro, chave='magenta', limite=45):
     """Troca o fundo magenta por transparência e retira o reflexo das bordas.
 
     Na chave "rosa", vale a proporção de magenta em relação ao brilho: assim a sombra do chão,
     que é o mesmo tom mais escuro, sai junto com o fundo. Os contornos escuros permanecem.
+    O limite é a proporção a partir da qual o ponto some; é reduzido quando o fundo sai avermelhado.
     """
     r, g, b = (quadro[..., i].astype(np.int32) for i in range(3))
     magenta = np.maximum(np.minimum(r, b) - g, 0)
     if chave == 'rosa':
         base = np.minimum(r, b)
         parte = np.where(base < 70, 0, magenta * 100 // np.maximum(base, 1))
-        alfa = np.clip((45 - parte) * 255 // 20, 0, 255).astype(np.uint8)
+        alfa = np.clip((limite - parte) * 255 // 20, 0, 255).astype(np.uint8)
     else:
         alfa = np.clip((VAZIO - magenta) * 255 // (VAZIO - OPACO), 0, 255).astype(np.uint8)
     borda = np.array(Image.fromarray(alfa).filter(ImageFilter.MinFilter(7))) < 250
@@ -111,14 +116,14 @@ def montar(nomes=()):
             continue
         origem = raiz / 'imagens' / 'originais' / v['arquivo']
         caminhada = ler(origem, *v['andar'])
-        chave, corpo = v.get('chave', 'magenta'), v.get('corpo', CORPO)
+        chave, corpo, limite_chave = v.get('chave', 'magenta'), v.get('corpo', CORPO), v.get('limite_chave', 45)
         quadros_golpe = v.get('quadros_golpe', QUADROS_GOLPE)
         custo, inicio, tamanho = achar_ciclo(caminhada)
-        andar = [recortar(caminhada[inicio + round(k * tamanho / QUADROS_ANDAR)], chave) for k in range(QUADROS_ANDAR)]
+        andar = [recortar(caminhada[inicio + round(k * tamanho / QUADROS_ANDAR)], chave, limite_chave) for k in range(QUADROS_ANDAR)]
         base = unir([caixa(q) for q in andar])
         largura_base = base[2] - base[0]
 
-        ataque = [recortar(q, chave) for q in ler(origem, *v['golpe'])]
+        ataque = [recortar(q, chave, limite_chave) for q in ler(origem, *v['golpe'])]
         # No golpe, o risco de velocidade muito além do corpo é aparado.
         if v.get('aparar', True):
             limite = base[2] + largura_base // 4

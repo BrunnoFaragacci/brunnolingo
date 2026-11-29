@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   const NOMES = { galo: 'Galo', cabra: 'Cabra', falcao: 'Falcão', touro: 'Touro', galinha: 'Galinha', vaca: 'Vaca', ovelha: 'Ovelha', capi: 'Capi fazendeira',
-    'galo-1': 'Galo, nível 5', 'cabra-1': 'Cabra, nível 5', 'falcao-1': 'Falcão, nível 5', 'touro-1': 'Touro, nível 5', 'galo-2': 'Galo, nível 10', 'cabra-2': 'Cabra, nível 10', 'falcao-2': 'Falcão, nível 10', 'touro-2': 'Touro, nível 10' };
+    'galo-1': 'Galo, nível 5', 'cabra-1': 'Cabra, nível 5', 'falcao-1': 'Falcão, nível 5', 'touro-1': 'Touro, nível 5', 'galo-2': 'Galo, nível 10', 'cabra-2': 'Cabra, nível 10', 'falcao-2': 'Falcão, nível 10', 'touro-2': 'Touro, nível 10',
+    'galo-3': 'Galo, nível 15', 'cabra-3': 'Cabra, nível 15', 'falcao-3': 'Falcão, nível 15', 'touro-3': 'Touro, nível 15' };
   /* Nos animais da fazenda e na Capi, o segundo trecho é a ação: comer ou trabalhar. */
   const FAZENDA = ['galinha', 'vaca', 'ovelha', 'capi'];
   const palco = document.querySelector('main');
