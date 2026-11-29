@@ -8,6 +8,7 @@
   const F = window.Fazenda;
   const B = window.Batalha;
   const D = window.Duelo;
+  const I = window.Itens;
   const T = window.Treino;
   const A = window.Arena;
   const S = BL.sprites;
@@ -101,9 +102,9 @@
     return '<div class="du-escolha">' + adversario() +
       '<h3>1. Escolha o seu animal</h3><div class="du-opcoes">' +
       meus().map((id) => {
-        const n = nivelDe(id), a = D.atributos(id, n);
+        const n = nivelDe(id), a = D.atributos(id, n), b = I.bonusDe(BL.estado, id);
         return '<button type="button" class="cartela" data-duelo="animal" data-id="' + id + '" aria-pressed="' + (id === animal) + '">' + S.personagem(id, n) + '<b>' + F.PERSONAGENS[id].nome + '</b><small>nível ' + n +
-          '<br>❤️ ' + a.vida + ' · ⚔️ ' + Math.round(a.golpe) + '</small></button>';
+          '<br>❤️ ' + Math.round(a.vida * (1 + b.vida)) + ' · ⚔️ ' + Math.round(a.golpe * (1 + b.golpe)) + '</small>' + BL.itens.marcas(id) + '</button>';
       }).join('') + '</div>' +
       '<h3>2. Escolha três habilidades (' + golpes.length + ' de 3)</h3><div class="du-golpes">' +
       sabidos.map((id) => {
@@ -240,7 +241,7 @@
   function recomecar() {
     cancelAnimationFrame(duelo.pedido);
     const id = duelo.animal, nivel = nivelDe(id), rivais = Object.keys(D.LUTADORES).filter((r) => r !== id);
-    montar(D.criar(id, nivel, rivais[Math.floor(Math.random() * rivais.length)], nivel, Math.random, [], duelo.treino));
+    montar(D.criar(id, nivel, rivais[Math.floor(Math.random() * rivais.length)], nivel, Math.random, [], duelo.treino, I.bonusDe(BL.estado, id)));
     gritar('Treine!', 0.8);
     desenhar(0);
     duelo.pedido = requestAnimationFrame(quadro);
@@ -271,7 +272,9 @@
     BL.atualizarIndicadores();
     if (duelo.modo === 'amigo') { alternarPronto(); return; }
     const niveis = meus().map(nivelDe), media = niveis.reduce((t, n) => t + n, 0) / niveis.length;
-    comecar(duelo.modo === 'bot' ? D.criarContraBot(id, nivelDe(id), golpes, duelo.bot) : D.criar(id, nivelDe(id), duelo.selvagem, media, Math.random, golpes));
+    const bonus = I.bonusDe(BL.estado, id);
+    comecar(duelo.modo === 'bot' ? D.criarContraBot(id, nivelDe(id), golpes, duelo.bot, Math.random, bonus)
+      : D.criar(id, nivelDe(id), duelo.selvagem, media, Math.random, golpes, '', bonus));
   }
 
   function comecar(d) {
@@ -874,6 +877,7 @@
   async function fimDaCaptura(antes) {
     const id = antes.selvagem, p = F.PERSONAGENS[id];
     const r = B.concluirCaptura(BL.estado, id, antes.d.fim && antes.d.vencedor === 0, Date.now(), antes.pago);
+    const premio = r.capturado ? I.premiarCaptura(BL.estado) : null;
     BL.salvar();
     BL.atualizarIndicadores();
     BL.fazenda.refazer();
@@ -897,6 +901,7 @@
     await BL.dialogo({
       titulo: 'Capturado!', texto,
       conteudo: '<div class="premio-bicho">' + S.personagem(id, r.nivel, 'surge') + '</div>',
+      corpo: '<ul class="du-ganhos"><li>+' + premio.essencia + ' de essência</li></ul>' + (premio.item ? BL.itens.premio(premio.item) : ''),
       botoes: [{ rotulo: 'Continuar', valor: true }]
     });
   }
@@ -924,11 +929,12 @@
     if (extra.folego) ganhos.push('+1 de fôlego para atacar fazendas');
     if (extra.obras || extra.treinos) ganhos.push('Obras e treinos adiantados em ' + extra.adianta);
     if (r.primeira) ganhos.push('Produção da vila em dobro por 30 minutos');
+    ganhos.push('+' + r.essencia + ' de essência');
     const seguinte = r.primeira && A.BOTS[n + 1];
     const continuar = await BL.dialogo({
       titulo: r.divisao ? 'Divisão ' + r.divisao + ' conquistada!' : 'Vitória!', texto: 'Você venceu ' + antes.bot.nome + '.',
       conteudo: '<div class="premio-bicho">' + S.personagem(antes.animal, nivelDe(antes.animal), 'surge') + '</div>',
-      corpo: '<ul class="du-ganhos">' + ganhos.map((g) => '<li>' + g + '</li>').join('') + '</ul>',
+      corpo: '<ul class="du-ganhos">' + ganhos.map((g) => '<li>' + g + '</li>').join('') + '</ul>' + (r.item ? BL.itens.premio(r.item) : ''),
       botoes: seguinte ? [{ rotulo: 'Próximo adversário', valor: true }, { rotulo: 'Fechar', valor: false, classe: 'texto' }] : [{ rotulo: 'Continuar', valor: false }]
     });
     if (continuar) enfrentarBot(n + 1);
@@ -1024,7 +1030,7 @@
     } else if (m.t === 'estado') atualizarLuta(m);
   }
 
-  const minhaEscolha = () => ({ id: duelo.animal, nivel: nivelDe(duelo.animal), golpes: duelo.golpes.slice() });
+  const minhaEscolha = () => ({ id: duelo.animal, nivel: nivelDe(duelo.animal), golpes: duelo.golpes.slice(), itens: I.equipados(BL.estado, duelo.animal) });
   function alternarPronto() {
     if (!duelo.amigo) return;
     duelo.pronto = !duelo.pronto;
@@ -1045,7 +1051,7 @@
     if (!duelo.anfitriao || duelo.d || !duelo.pronto || !outro || !outro.pronto) return;
     const e = outro.escolha || {};
     if (!Object.prototype.hasOwnProperty.call(D.LUTADORES, e.id)) return;
-    const d = D.criarAmistoso(minhaEscolha(), { id: e.id, nivel: e.nivel, golpes: e.golpes });
+    const d = D.criarAmistoso(minhaEscolha(), { id: e.id, nivel: e.nivel, golpes: e.golpes, itens: e.itens });
     Object.assign(duelo, { pronto: false, pacote: 0, enviado: 0, saida: [], noticia: performance.now() });
     outro.pronto = false;
     enviar({ t: 'inicio', d: D.empacotar(d) });

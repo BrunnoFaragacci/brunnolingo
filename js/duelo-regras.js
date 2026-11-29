@@ -4,7 +4,9 @@
 (function (raiz) {
   'use strict';
 
-  const F = typeof module !== 'undefined' && module.exports ? require('./fazenda-regras.js') : raiz.Fazenda;
+  const node = typeof module !== 'undefined' && module.exports;
+  const F = node ? require('./fazenda-regras.js') : raiz.Fazenda;
+  const I = node ? require('./itens-regras.js') : raiz.Itens;
 
   const PASSO = 1 / 60;
   const DURACAO = 75;
@@ -161,7 +163,7 @@
     const vida = Math.round(m.vida * k * v.vida);
     return {
       id, nivel, ia: ia || null, golpes, x, y, vida, total: vida, golpe: m.golpe * k * v.golpe, forca: m.golpe * k * v.especial,
-      ritmo: m.ritmo, vel: m.vel, voa: !!m.voa, energia: ENERGIA.inicial, estado: 'livre', t: 0, dura: 0, espera: 0.4, recarga: 0, protegido: 0, molhado: 0,
+      ritmo: m.ritmo, vel: m.vel, voa: !!m.voa, energiaK: 1, furiaK: 1, energia: ENERGIA.inicial, estado: 'livre', t: 0, dura: 0, espera: 0.4, recarga: 0, protegido: 0, molhado: 0,
       furia: 0, transformado: false, transformadoEm: 0, usouEspecial: false, adiar: 0,
       andando: false, plano: { tipo: 'aproximar', t: 2.5 }, foco: null, especial: '', alvo: null, mira: null, travada: false, desvio: null, empurrao: null, feridas: [],
       preso: '', manobra: null, clones: [], reacao: null, pensando: null, paciencia: 0, proximo: ''
@@ -171,16 +173,27 @@
   const montar = (lutadores, sorteio, extra) => Object.assign({
     lutadores, treino: '', amistoso: false, ataques: [], sorteio, passos: 0, serie: 0, eventos: [], fim: false, vencedor: null, porTempo: false
   }, extra);
+  /* Soma ao animal os efeitos dos itens que ele usa (ver js/itens-regras.js). */
+  function comItens(f, bonus) {
+    if (!bonus) return f;
+    f.vida = f.total = Math.round(f.total * (1 + bonus.vida));
+    f.golpe *= 1 + bonus.golpe;
+    f.forca *= 1 + bonus.especial;
+    f.vel *= 1 + bonus.vel;
+    f.energiaK = 1 + bonus.energia;
+    f.furiaK = 1 + bonus.furia;
+    return f;
+  }
   /* O animal comandado pelo jogador, à esquerda. */
-  function proprioLado(id, nivel, golpes) {
+  function proprioLado(id, nivel, golpes, bonus) {
     const n = F.nivelDoItem({ n: nivel });
-    return lutador(id, n, F.fator(n), golpes, 250, 390);
+    return comItens(lutador(id, n, F.fator(n), golpes, 250, 390), bonus);
   }
 
   /* Captura e combate livre. media: nível médio dos animais do jogador; o selvagem acompanha metade desse
      avanço. treino: "boneco" ou "animal" no combate livre, em que todos os golpes valem e ninguém é derrotado. */
-  function criar(meu, nivel, selvagem, media = 1, sorteio = Math.random, golpes = NATURAIS[meu], treino = '') {
-    const jogador = proprioLado(meu, nivel, treino ? APRENDIVEIS.slice() : validarGolpes(golpes));
+  function criar(meu, nivel, selvagem, media = 1, sorteio = Math.random, golpes = NATURAIS[meu], treino = '', bonus) {
+    const jogador = proprioLado(meu, nivel, treino ? APRENDIVEIS.slice() : validarGolpes(golpes), bonus);
     const rival = treino === 'boneco' ? lutador('boneco', 1, F.fator(jogador.nivel), [], 690, 360)
       : lutador(selvagem, 1, 1 + 0.05 * (media - 1), NATURAIS[selvagem].slice(), 710, 340, SELVAGEM, IA_SELVAGEM);
     if (treino === 'boneco') rival.casa = { x: rival.x, y: rival.y };
@@ -189,16 +202,16 @@
   }
 
   /* Arena: contra um dos bots (ver js/arena-regras.js). */
-  function criarContraBot(meu, nivel, golpes, bot, sorteio = Math.random) {
+  function criarContraBot(meu, nivel, golpes, bot, sorteio = Math.random, bonus) {
     const n = F.nivelDoItem({ n: bot.nivel });
-    return montar([proprioLado(meu, nivel, validarGolpes(golpes)), lutador(bot.id, n, F.fator(n), bot.golpes.slice(), 710, 340, bot.vantagem, bot.ia)], sorteio);
+    return montar([proprioLado(meu, nivel, validarGolpes(golpes), bonus), lutador(bot.id, n, F.fator(n), bot.golpes.slice(), 710, 340, bot.vantagem, bot.ia)], sorteio);
   }
 
-  /* Arena: dois jogadores. Cada lado informa o animal, o nível e os golpes. */
+  /* Arena: dois jogadores. Cada lado informa o animal, o nível, os golpes e os itens. */
   function criarAmistoso(a, b, sorteio = Math.random) {
     const lado = (e, x, y) => {
       const n = F.nivelDoItem({ n: e.nivel });
-      return lutador(e.id, n, F.fator(n), validarGolpes(e.golpes), x, y);
+      return comItens(lutador(e.id, n, F.fator(n), validarGolpes(e.golpes), x, y), I.bonus(e.itens));
     };
     return montar([lado(a, 250, 390), lado(b, 710, 340)], sorteio, { amistoso: true });
   }
@@ -266,7 +279,7 @@
   function ferir(d, i, dano, especial) {
     const f = d.lutadores[i], valor = dano * (d.lutadores[1 - i].transformado ? TRANSFORMADO : 1);
     f.vida = Math.max(0, f.vida - valor);
-    if (!f.transformado && !f.casa) f.furia = Math.min(100, f.furia + valor / f.total * FURIA.dano);
+    if (!f.transformado && !f.casa) f.furia = Math.min(100, f.furia + valor / f.total * FURIA.dano * f.furiaK);
     d.eventos.push({ tipo: 'dano', em: i, valor: Math.round(valor), especial });
     return valor;
   }
@@ -725,8 +738,8 @@
       /* No combate livre, a energia e a fúria do jogador não acabam. */
       if (d.treino && !i) { f.energia = 100; f.furia = 100; }
       else {
-        energizar(f, ENERGIA.porSegundo * PASSO);
-        if (!f.transformado && !f.casa) f.furia = Math.min(100, f.furia + FURIA.porSegundo * PASSO);
+        energizar(f, ENERGIA.porSegundo * f.energiaK * PASSO);
+        if (!f.transformado && !f.casa) f.furia = Math.min(100, f.furia + FURIA.porSegundo * f.furiaK * PASSO);
       }
       if (f.ia) pensar(d, i);
       if (f.estado === 'livre') {
@@ -832,7 +845,7 @@
     try {
       return Array.isArray(d.lutadores) && d.lutadores.length === 2 && d.lutadores.every((f) => tem(LUTADORES, f.id) &&
         Number.isInteger(f.nivel) && f.nivel >= 1 && f.nivel <= F.MAX_NIVEL && f.golpes.length === 3 && f.golpes.every(golpe) &&
-        (f.especial === '' || golpe(f.especial)) && [f.x, f.y, f.vida, f.total, f.energia, f.furia].every(Number.isFinite) && Array.isArray(f.clones) && Array.isArray(f.feridas)) &&
+        (f.especial === '' || golpe(f.especial)) && [f.x, f.y, f.vida, f.total, f.energia, f.furia, f.energiaK, f.furiaK].every(Number.isFinite) && Array.isArray(f.clones) && Array.isArray(f.feridas)) &&
         d.ataques.every((a) => golpe(a.tipo) && lado(a.de)) &&
         d.eventos.every((e) => (e.golpe === undefined || golpe(e.golpe)) && (e.de === undefined || lado(e.de)) && (e.em === undefined || lado(e.em)));
     } catch (erro) {

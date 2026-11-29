@@ -10,6 +10,7 @@
   const abas = [
     ['vila', 'celeiro', 'Fazenda'],
     ['arena', 'trofeu', 'Arena'],
+    ['animais', 'estrela', 'Animais'],
     ['loja', 'carrinho', 'Loja'],
     ['personagem', 'paleta', 'Personagem'],
     ['perfil', 'perfil', 'Perfil']
@@ -59,6 +60,7 @@
 
   function telaLoja() {
     return '<h1>Loja</h1><p class="sub">Você tem <b>' + Number(BL.estado.moedas) + ' moedas</b>. Elas são obtidas com vitórias na Arena, níveis da fazenda, prêmios da vila e ataques a fazendas rivais.</p>' +
+      '<p class="sub">Os itens dos animais são obtidos em baús, na aba <a href="#/animais">Animais</a>.</p>' +
       '<h2>Para o seu personagem</h2>' + chipsCategoria() +
       (categoriaLoja === 'colecoes' ? '<p class="sub">Conjuntos inspirados na cultura pop, com 15% de desconto sobre as peças que faltam.</p>' : '') + '<div class="vitrine">' +
       (categoriaLoja === 'colecoes' ? BL.COLECOES.map(cartaoColecao).join('') : BL.ITENS.filter((i) => i.tipo === categoriaLoja && i.preco > 0).map(cartaoItem).join('')) + '</div>';
@@ -139,7 +141,7 @@
   }
 
   /* ---------- Desenho e eventos ---------- */
-  const telas = { vila: () => BL.fazenda.tela(), arena: () => BL.arena.tela(), loja: telaLoja, personagem: telaPersonagem, perfil: telaPerfil };
+  const telas = { vila: () => BL.fazenda.tela(), arena: () => BL.arena.tela(), animais: () => BL.itens.tela(), loja: telaLoja, personagem: telaPersonagem, perfil: telaPerfil };
   const rota = () => { const r = location.hash.replace('#/', ''); return Object.prototype.hasOwnProperty.call(telas, r) ? r : 'vila'; };
   let rotaDesenhada = '';
 

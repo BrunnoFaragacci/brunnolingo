@@ -1,13 +1,15 @@
 """Transforma vídeos de fundo magenta em folhas de animação (imagens/<nome>-anim.webp)
 e grava as medidas em js/animacoes.js.
 
-Uso, na pasta do projeto: python ferramentas/quadros.py
+Uso, na pasta do projeto: python ferramentas/quadros.py [nomes]
+Sem nomes, refaz todas as folhas; com nomes, somente as indicadas, mantendo as demais.
 Requer as bibliotecas Pillow e NumPy e o programa ffmpeg.
 Os vídeos ficam em imagens/originais (fora do Git). Os trechos abaixo são em segundos.
 """
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +27,12 @@ VIDEOS = {
     'galo-1': {'arquivo': 'galo-1.mp4', 'andar': (0.4, 6.4), 'golpe': (6.7, 8.3), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     'cabra-1': {'arquivo': 'cabra-1.mp4', 'andar': (0.4, 6.4), 'golpe': (7.8, 9.3), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     'falcao-1': {'arquivo': 'falcao-1.mp4', 'andar': (0.4, 6.2), 'golpe': (6.7, 8.1), 'chave': 'rosa', 'aparar': False},
+    # Gravação da tela: o primeiro trecho vem depois de o vídeo começar a rodar.
+    'touro-1': {'arquivo': 'touro-1.mkv', 'andar': (5.8, 12.0), 'golpe': (12.3, 13.8), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'galo-2': {'arquivo': 'galo-2.mkv', 'andar': (3.2, 9.2), 'golpe': (10.4, 12.3), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'cabra-2': {'arquivo': 'cabra-2.mkv', 'andar': (2.4, 9.4), 'golpe': (10.0, 12.4), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'falcao-2': {'arquivo': 'falcao-2.mkv', 'andar': (3.2, 9.9), 'golpe': (10.4, 11.9), 'chave': 'rosa', 'aparar': False},
+    'touro-2': {'arquivo': 'touro-2.mkv', 'andar': (2.0, 9.6), 'golpe': (10.0, 11.5), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     # Fazenda: o segundo trecho é a ação (ciscar, pastar, plantar), mostrada por inteiro.
     'galinha': {'arquivo': 'galinha.mp4', 'andar': (0.4, 6.5), 'golpe': (7.4, 9.0), **FAZENDA},
     'vaca': {'arquivo': 'vaca.mp4', 'andar': (0.4, 6.4), 'golpe': (7.0, 9.9), **FAZENDA},
@@ -93,9 +101,14 @@ def achar_ciclo(quadros):
     return melhor
 
 
-def montar():
+def montar(nomes=()):
     medidas = {}
+    destino_das_medidas = raiz / 'js' / 'animacoes.js'
+    if nomes:
+        medidas = json.loads(destino_das_medidas.read_text(encoding='utf-8').split('window.ANIMACOES = ')[1].strip().rstrip(';'))
     for nome, v in VIDEOS.items():
+        if nomes and nome not in nomes:
+            continue
         origem = raiz / 'imagens' / 'originais' / v['arquivo']
         caminhada = ler(origem, *v['andar'])
         chave, corpo = v.get('chave', 'magenta'), v.get('corpo', CORPO)
@@ -133,9 +146,9 @@ def montar():
         print(nome, 'ciclo de', tamanho, 'quadros, diferença', round(float(custo), 2), '| quadros no golpe', len(ataque),
               '| folha', folha.size, destino.stat().st_size, 'bytes')
 
-    (raiz / 'js' / 'animacoes.js').write_text(
+    destino_das_medidas.write_text(
         '/* Gerado por ferramentas/quadros.py: não editar à mão. */\nwindow.ANIMACOES = ' + json.dumps(medidas) + ';\n', encoding='utf-8')
 
 
 if __name__ == '__main__':
-    montar()
+    montar(sys.argv[1:])

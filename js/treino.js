@@ -168,12 +168,12 @@
   }
 
   function ficha() {
-    const id = escolhido, b = bicho(id), n = nivelDe(id), a = D.atributos(id, n), maximo = n >= F.MAX_NIVEL;
+    const id = escolhido, b = bicho(id), n = nivelDe(id), a = D.atributos(id, n), itens = window.Itens.bonusDe(BL.estado, id), maximo = n >= F.MAX_NIVEL;
     const de = T.xpDe(b), ate = T.xpNecessario(n), total = D.APRENDIVEIS.length, forma = D.TRANSFORMACOES[id], final = G[forma.especial];
     const ocupado = !b.tr && T.treinando(BL.estado).length >= T.VAGAS;
     return '<div class="cartao tr-ficha"><div class="tr-topo"><span class="ficha-imagem">' + S.personagem(id, n) + '</span><div><strong>' + nomeDe(id) + ' · nível ' + n + ' de ' + F.MAX_NIVEL + '</strong>' +
       '<span class="barra amarela"><span class="barra-cheia" style="width:' + (maximo ? 100 : Math.min(100, 100 * de / ate)) + '%"></span><em>' + (maximo ? 'Nível máximo' : num(de) + ' / ' + num(ate) + ' XP') + '</em></span>' +
-      '<small>❤️ ' + a.vida + ' de vida · ⚔️ ' + Math.round(a.golpe) + ' de força</small>' +
+      '<small>❤️ ' + Math.round(a.vida * (1 + itens.vida)) + ' de vida · ⚔️ ' + Math.round(a.golpe * (1 + itens.golpe)) + ' de força</small>' + BL.itens.marcas(id) +
       '<small>✨ Transformação: <b>' + forma.nome + '</b> · ' + final.icone + ' ' + final.nome + '</small></div>' +
       '<button type="button" class="botao vermelho pequeno" data-treino="combate">⚔️ Combate livre</button></div>' +
       (b.tr ? '<div class="tr-andamento"><div><strong>' + assunto(b.tr) + '</strong>' + andamento(id) + '<small>Cada vitória inédita na Arena adianta 30 minutos.</small></div>' +

@@ -4,6 +4,7 @@
 
   const node = typeof module !== 'undefined' && module.exports;
   const D = node ? require('./duelo-regras.js') : raiz.Duelo;
+  const I = node ? require('./itens-regras.js') : raiz.Itens;
 
   const DIVISOES = [
     { nome: 'Bronze', icone: '🥉' }, { nome: 'Prata', icone: '🥈' }, { nome: 'Ouro', icone: '🥇' },
@@ -55,7 +56,7 @@
   const liberado = (estado, n) => Number.isInteger(n) && n >= 0 && n < BOTS.length && n <= vencidos(estado);
 
   /* Encerra a luta contra o bot n. Somente a vitória conta; não há rebaixamento. */
-  function concluir(estado, n, venceu, agora) {
+  function concluir(estado, n, venceu, agora, sorteio = Math.random) {
     if (!venceu || !liberado(estado, n)) return { venceu: false };
     const primeira = n === vencidos(estado), p = premio(n, primeira);
     estado.vila.folhas += p.folhas;
@@ -63,8 +64,9 @@
     estado.arena.vitorias++;
     if (primeira) estado.arena.degrau = n + 1;
     estado.vila.mexido = agora;
-    const divisao = primeira && BOTS[n].campeao ? DIVISOES[BOTS[n].divisao].nome : '';
-    return Object.assign({ venceu: true, primeira, divisao }, p);
+    const b = BOTS[n], divisao = primeira && b.campeao ? DIVISOES[b.divisao].nome : '';
+    const itens = I.premiarBot(estado, n, b.divisao, b.campeao, primeira, sorteio);
+    return Object.assign({ venceu: true, primeira, divisao }, p, itens);
   }
 
   /* Resultado contra um amigo: 1 vitória, 0 derrota, −1 empate (não conta). */

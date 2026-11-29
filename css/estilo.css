@@ -793,3 +793,55 @@ body.no-treino { overflow: hidden; }
 .ind.verde { color: var(--verde-texto); }
 .lateral .personagem { width: 130px; height: 110px; }
 
+/* ---------- Animais: itens, baús e glossário ---------- */
+.comum { --raridade: #8f9aa6; }
+.raro { --raridade: #1cb0f6; }
+.epico { --raridade: #a855f7; }
+.lendario { --raridade: #f5a300; }
+.it-quadro { display: inline-flex; flex: none; width: 3.4rem; height: 3.4rem; border: 3px solid var(--raridade); border-radius: 14px; background: color-mix(in srgb, var(--raridade) 16%, var(--superficie)); padding: 2px; }
+.it-figura { width: 100%; height: 100%; object-fit: contain; }
+.it-raridade { color: var(--raridade); font-weight: 900; }
+.it-marcas { display: flex; justify-content: center; gap: .2rem; margin-top: .25rem; }
+.it-marcas .it-quadro { width: 1.7rem; height: 1.7rem; border-width: 2px; border-radius: 8px; padding: 1px; }
+.it-saldo { margin: .6rem 0; }
+.it-topo { display: flex; align-items: center; gap: .8rem; }
+.it-topo small, .it-linha small, .it-cartao small, .it-premio small { display: block; color: var(--texto-fraco); }
+.it-cartao small.it-raridade { color: var(--raridade); }
+.it-vagas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .6rem; }
+.it-vaga { display: flex; flex-direction: column; align-items: center; gap: .1rem; min-width: 0; border: 3px solid var(--raridade, var(--borda)); border-radius: 14px; background: var(--superficie); padding: .4rem .2rem; text-align: center; cursor: pointer; }
+.it-vaga.vazia { border-style: dashed; color: var(--texto-fraco); }
+.it-vaga .it-figura, .it-vaga > span { width: 3rem; height: 3rem; font-size: 1.8rem; line-height: 3rem; }
+.it-vaga b { font-size: .74rem; line-height: 1.2; }
+.it-vaga small { font-size: .7rem; color: var(--texto-fraco); }
+.it-vaga[aria-expanded="true"] { background: var(--azul-claro); }
+.it-opcoes { margin-top: .6rem; }
+.it-linha { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; border-top: 2px solid var(--borda); }
+.it-linha > div, .it-cartao > div { flex: 1; min-width: 0; }
+.it-cartao { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.it-cartao > div { min-width: 10rem; }
+.it-maximo { font-weight: 900; font-size: .8rem; }
+.it-baus { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .7rem; }
+.it-bau { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; }
+.it-bau .it-figura { width: 6rem; height: 6rem; }
+.it-bau.prata .it-figura { filter: grayscale(1) brightness(1.15); }
+.it-bau.ouro .it-figura { filter: sepia(1) saturate(4) hue-rotate(-8deg); }
+.it-bau .botao { white-space: nowrap; padding-left: .4rem; padding-right: .4rem; font-size: .82rem; }
+.it-bau ul { list-style: none; padding: 0; margin: 0; flex: 1; font-size: .82rem; }
+.it-premio { display: flex; align-items: center; gap: .7rem; margin: .6rem 0; text-align: left; }
+.gl-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .7rem; align-items: start; }
+.gl-animal header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+.gl-animal h3 { margin: 0; }
+.gl-selo { border: 2px solid var(--borda); border-radius: 99px; padding: .1rem .6rem; font-size: .74rem; font-weight: 900; color: var(--texto-fraco); }
+.gl-selo.meu { border-color: var(--azul); background: var(--azul-claro); color: var(--azul-texto); }
+.gl-evolucoes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+.gl-evolucoes figure { margin: 0; text-align: center; border: 2px solid var(--borda); border-radius: 12px; padding: .25rem; }
+.gl-evolucoes figure.alcancada { border-color: var(--azul); }
+.gl-evolucoes svg, .gl-evolucoes img { width: 100%; height: 4.2rem; }
+.gl-evolucoes figcaption { font-size: .68rem; font-weight: 900; color: var(--texto-fraco); }
+.gl-topo { display: flex; align-items: center; gap: .7rem; }
+.gl-topo img { width: 4.5rem; height: 4.5rem; object-fit: contain; flex: none; }
+.gl-topo svg { flex: none; }
+.gl-dados, .gl-golpes { list-style: none; padding: 0; margin: .4rem 0; font-size: .86rem; }
+.gl-dados li, .gl-golpes li { padding: .12rem 0; }
+.gl-animal details summary { cursor: pointer; font-weight: 900; color: var(--azul-texto); }
+@media (max-width: 420px) { #menu a span { font-size: 1.3rem; } }

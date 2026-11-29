@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const NOMES = { galo: 'Galo', cabra: 'Cabra', falcao: 'Falcão', touro: 'Touro', galinha: 'Galinha', vaca: 'Vaca', ovelha: 'Ovelha', capi: 'Capi fazendeira',
-    'galo-1': 'Galo, nível 5', 'cabra-1': 'Cabra, nível 5', 'falcao-1': 'Falcão, nível 5' };
+    'galo-1': 'Galo, nível 5', 'cabra-1': 'Cabra, nível 5', 'falcao-1': 'Falcão, nível 5', 'touro-1': 'Touro, nível 5', 'galo-2': 'Galo, nível 10', 'cabra-2': 'Cabra, nível 10', 'falcao-2': 'Falcão, nível 10', 'touro-2': 'Touro, nível 10' };
   /* Nos animais da fazenda e na Capi, o segundo trecho é a ação: comer ou trabalhar. */
   const FAZENDA = ['galinha', 'vaca', 'ovelha', 'capi'];
   const palco = document.querySelector('main');
@@ -17,7 +17,7 @@
     });
   });
   /* Cão de guarda: folha de 4 poses. Cada quadro é [pose, duração em milissegundos]. */
-  const NOMES_POSES = { cao: 'Cão de guarda', 'cao-1': 'Cão de guarda, nível 5' };
+  const NOMES_POSES = { cao: 'Cão de guarda', 'cao-1': 'Cão de guarda, nível 5', 'cao-2': 'Cão de guarda, nível 10', 'cao-3': 'Cão de guarda, nível 15' };
   const ROTEIROS = {
     parado: [[0, 1400], [1, 220], [0, 220], [1, 220], [0, 220], [1, 220]],
     mordida: [[0, 800], [2, 160], [3, 360]]

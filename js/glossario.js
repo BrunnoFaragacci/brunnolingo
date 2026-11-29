@@ -1,0 +1,67 @@
+/* Glossário: todos os animais do jogo, com as evoluções, os atributos e como consegui-los. */
+(function () {
+  'use strict';
+
+  const BL = window.BL;
+  const F = window.Fazenda;
+  const B = window.Batalha;
+  const D = window.Duelo;
+  const S = BL.sprites;
+  const G = D.GOLPES_ESPECIAIS;
+
+  const num = (n) => BL.vila.formatar(Math.floor(n));
+
+  const SOBRE = {
+    galo: 'Veloz nos golpes e equilibrado. Começa na coleção de todos os jogadores.',
+    cabra: 'Resistente e firme. Nas batalhas entre fazendas, é especialista em derrubar cercas.',
+    falcao: 'O mais rápido, e o único que voa. Em compensação, tem pouca vida.',
+    touro: 'O mais forte e resistente, porém o mais lento.',
+    cao: 'Ágil. É o guardião da fazenda e a mordida dele protege contra os ataques.',
+    galinha: 'Come trigo e põe ovos. É o primeiro animal de produção da fazenda.',
+    vaca: 'Come milho e dá leite.',
+    ovelha: 'Come cenouras e fornece lã.',
+    abelha: 'A colmeia usa girassóis e produz mel, o produto de animal mais valioso.'
+  };
+  /* Papel nas batalhas entre fazendas. */
+  const PAPEIS = { galo: 'ataca fazendas rivais', cabra: 'derruba cercas', falcao: 'voa sobre as cercas', touro: 'investe contra as defesas', cao: 'defende a sua fazenda' };
+  const habilidades = (lista) => lista.map((g) => '<li><span aria-hidden="true">' + G[g].icone + '</span> <b>' + G[g].nome + '</b>: ' + G[g].resumo + '</li>').join('');
+
+  function deBatalha([id, p]) {
+    const tem = F.temBicho(BL.estado, id), n = tem ? F.nivelDoItem(BL.estado.fazenda.bichos[id]) : 0;
+    const um = D.atributos(id, 1), max = D.atributos(id, F.MAX_NIVEL), t = D.TRANSFORMACOES[id], final = G[t.especial];
+    const evolucoes = [1, 5, 10, 15].map((nivel) => '<figure class="' + (n >= nivel ? 'alcancada' : '') + '">' + S.personagem(id, nivel) + '<figcaption>Nível ' + nivel + (n >= nivel ? ' ✓' : '') + '</figcaption></figure>').join('');
+    return '<article class="cartao gl-animal"><header><h3>' + p.nome + '</h3><span class="gl-selo' + (tem ? ' meu' : '') + '">' + (tem ? 'Na coleção · nível ' + n : 'Ainda não capturado') + '</span></header>' +
+      '<p>' + SOBRE[id] + '</p><div class="gl-evolucoes">' + evolucoes + '</div>' +
+      '<ul class="gl-dados"><li>❤️ Vida: <b>' + um.vida + '</b> no nível 1 e <b>' + max.vida + '</b> no nível ' + F.MAX_NIVEL + '</li>' +
+      '<li>⚔️ Golpe comum: <b>' + Math.round(um.golpe) + '</b> no nível 1 e <b>' + Math.round(max.golpe) + '</b> no nível ' + F.MAX_NIVEL + '</li>' +
+      '<li>🏰 Nas batalhas entre fazendas: ' + PAPEIS[id] + '</li>' +
+      '<li>🧺 Como conseguir: captura' + (tem ? '; capturar um repetido sobe um nível' : '') + (n >= F.MAX_NIVEL ? '' : ' (tentativa por ' + num(B.custoDaCaptura(BL.estado, id)) + ' 🍃)') + '</li></ul>' +
+      '<details><summary>Habilidades e transformação</summary><ul class="gl-golpes">' + habilidades(D.NATURAIS[id]) + '</ul>' +
+      '<p><b>✨ ' + t.nome + '</b> libera ' + final.icone + ' <b>' + final.nome + '</b>: ' + final.resumo + '</p></details></article>';
+  }
+
+  function deProducao([id, a]) {
+    const produto = F.PRODUTOS[a.produto], comida = F.PRODUTOS[a.come];
+    const quantos = Object.values(BL.estado.fazenda.lotes || {}).filter((i) => i.t === 'animal' && i.a === id).length;
+    return '<article class="cartao gl-animal producao"><header><h3>' + a.nome + '</h3><span class="gl-selo' + (quantos ? ' meu' : '') + '">' +
+      (quantos ? 'Na fazenda: ' + quantos : F.nivel(BL.estado) >= a.nivel ? 'Disponível para comprar' : 'Liberado no nível ' + a.nivel) + '</span></header>' +
+      '<div class="gl-topo">' + S.retrato(id) + '<p>' + SOBRE[id] + '</p></div>' +
+      '<ul class="gl-dados"><li>🌱 Nível da fazenda: <b>' + a.nivel + '</b></li><li>🍃 Preço: <b>' + num(a.custo) + '</b> folhas</li>' +
+      '<li>' + comida.icone + ' Alimento: <b>' + a.quantidade + ' × ' + comida.nome.toLowerCase() + '</b></li>' +
+      '<li>' + produto.icone + ' Produz: <b>' + produto.nome.toLowerCase() + '</b> em ' + BL.bichos.tempo(a.tempo) + ' (venda: ' + num(produto.venda) + ' 🍃)</li></ul></article>';
+  }
+
+  const capi = () => '<article class="cartao gl-animal producao"><header><h3>Capi, a capivara</h3><span class="gl-selo">Mascote</span></header><div class="gl-topo">' + BL.mascote('acenando', 96) +
+    '<p>Cuida da fazenda e acompanha a sua jornada. Não pode ser capturada: quem leva o nome “Capi, a Lenda Suprema” é a última adversária da Arena.</p></div></article>';
+
+  function painel() {
+    const total = Object.keys(F.PERSONAGENS).length;
+    const meus = Object.keys(F.PERSONAGENS).filter((id) => F.temBicho(BL.estado, id)).length;
+    return '<p class="sub">Todos os animais do jogo. Você tem ' + meus + ' de ' + total + ' animais de batalha. A aparência deles muda nos níveis 5, 10 e 15.</p>' +
+      '<h2>Animais de batalha</h2><div class="gl-lista">' + Object.entries(F.PERSONAGENS).map(deBatalha).join('') + '</div>' +
+      '<h2>Animais de produção</h2><div class="gl-lista">' + Object.entries(F.ANIMAIS).map(deProducao).join('') + '</div>' +
+      '<h2>Mascote</h2><div class="gl-lista">' + capi() + '</div>';
+  }
+
+  BL.glossario = { painel };
+})();

@@ -40,6 +40,8 @@
       diario: { data: BL.dia(), toques: 0 },
       /* Arena: bots vencidos na escada e resultados contra amigos (ver js/arena-regras.js). */
       arena: { degrau: 0, vitorias: 0, amigos: { v: 0, d: 0 } },
+      /* Itens dos animais (ver js/itens-regras.js). "presente": o baú grátis já foi aberto. */
+      mochila: { essencia: 0, itens: {}, presente: false },
       /* Modo idle (ver js/vila.js). "predios" guarda somente os níveis comprados. */
       vila: {
         folhas: 40, predios: {}, armazem: 0, guardado: 0, guardadoMs: 0, coletadoEm: Date.now(),
@@ -125,7 +127,7 @@
   };
 
   /* Há algo que valha a pena preservar neste estado? */
-  BL.temProgresso = (e) => !!e && (e.vila.mexido > 0 || e.arena.degrau > 0 || Object.keys(e.itens).length > 0);
+  BL.temProgresso = (e) => !!e && (e.vila.mexido > 0 || e.arena.degrau > 0 || Object.keys(e.itens).length > 0 || Object.keys(e.mochila.itens).length > 0);
 
   /* Une dois históricos sem perder itens, animais nem vitórias. O saldo vem do aparelho usado por
      último; em caso de empate, vale o segundo. */
@@ -133,6 +135,7 @@
     const recente = local.vila.mexido > remoto.vila.mexido ? local : remoto;
     const antiga = recente === local ? remoto : local;
     const r = JSON.parse(JSON.stringify(recente));
+    if (window.Itens) window.Itens.unir(r, antiga);
     const maiores = (a, b) => Object.keys(b).forEach((k) => { a[k] = Math.max(Number(a[k]) || 0, Number(b[k]) || 0); });
     Object.assign(r.itens, antiga.itens);
     maiores(r.arena.amigos, antiga.arena.amigos);

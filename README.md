@@ -16,6 +16,8 @@ Jogo de fazenda, captura de animais e duelos, em português.
 - 20 habilidades, das quais cada animal conhece três desde o início e aprende as demais no treino, além de uma transformação e um especial próprios de cada animal.
 - Combate livre: todas as habilidades liberadas e energia sem fim, contra um boneco ou um animal que reage, sem gastar nada.
 - Batalhas entre fazendas: animais capturados, defesas, quatro rivais controlados pelo jogo, ataques entre contas com saque de folhas, troféus, escudo de proteção e repetição dos ataques.
+- Itens dos animais: 15 itens em quatro raridades (comum, raro, épico e lendário), obtidos em baús, nas vitórias da Arena e em capturas. Cada animal usa uma arma, uma armadura e um amuleto; os itens evoluem até o nível 10 com essência e folhas, e os efeitos valem nos duelos (não nas batalhas entre fazendas).
+- Glossário com todos os animais, as evoluções, os atributos, as habilidades e como consegui-los.
 - Personagem personalizável e loja de itens comprados com as moedas do jogo, com 19 conjuntos inspirados em personagens da cultura pop.
 - Login com usuário e senha, com o progresso sincronizado entre aparelhos.
 - Tema claro e escuro, instalação no celular e funcionamento sem internet.
@@ -37,6 +39,7 @@ node testes/batalha.js
 node testes/duelo.js
 node testes/treino.js
 node testes/arena.js
+node testes/itens.js
 ```
 
 Os sprites dos animais de ataque ficam em `imagens/` e foram gerados com o Gemini. Para criar outros, salve a imagem com fundo magenta em `imagens/originais/`, execute `python ferramentas/recortar.py` e inclua o arquivo em `sw.js`.
