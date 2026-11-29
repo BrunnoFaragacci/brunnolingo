@@ -10,7 +10,8 @@
 
   const DESCANSO_RIVAL = 4 * 60 * 60 * 1000;
   const guerra = () => BL.estado.fazenda.guerra;
-  const sessao = () => (BL.conta ? BL.conta.sessao() : null);
+  /* No modo game master não há batalhas pela rede, para não prejudicar quem joga normalmente. */
+  const sessao = () => (BL.conta && !BL.mestre.ativo() ? BL.conta.sessao() : null);
   const num = (n) => BL.vila.formatar(Math.floor(Number(n) || 0));
   const estrelas = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
   const protegida = (a) => Date.parse(a.escudo_ate) > Date.now();
@@ -113,6 +114,7 @@
     '<button type="button" class="botao pequeno ' + classe + '" data-guerra="' + acao + '" data-id="' + esc(id) + '"' + (desativado ? ' disabled' : '') + '>' + rotulo + '</button>';
 
   function listaDePessoas(sem) {
+    if (BL.mestre.ativo()) return '<div class="cartao centro">No modo game master, os ataques a fazendas de outras pessoas ficam desativados. Desligue o modo no Perfil para atacar.</div>';
     if (!sessao()) return '<div class="cartao centro">Entre com uma conta para atacar a fazenda de outras pessoas e ser atacado.</div>';
     if (rede.de !== sessao().id) return '<div class="cartao centro">Procurando fazendas...</div>';
     if (rede.erro) return '<div class="cartao centro">' + esc(rede.erro) + '<br>' + botao('recarregar', '', 'Tentar novamente', false, 'azul') + '</div>';

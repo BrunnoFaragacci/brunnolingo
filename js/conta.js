@@ -153,6 +153,10 @@
 
   conta.sincronizar = function () {
     if (!conta.sessao()) return Promise.resolve(false);
+    if (BL.mestre.ativo()) {
+      situacao('Modo game master: este progresso fica somente neste aparelho.');
+      return Promise.resolve(false);
+    }
     if (andamento) return andamento;
     clearTimeout(agendado);
     situacao('Sincronizando...');
@@ -190,6 +194,8 @@
 
   conta.sair = async function () {
     if (!conta.sessao()) { telaLogin(); return; }
+    /* Antes de sair, o progresso normal volta a ser o perfil aberto, para ser enviado. */
+    BL.mestre.fechar();
     await conta.sincronizar();
     if (!conta.sessao()) return;
     if (BL.meta().pendente) {
@@ -197,7 +203,7 @@
         titulo: 'Sair sem sincronizar?', texto: 'Há progresso que ainda não foi enviado. Ele ficará guardado neste aparelho até o próximo acesso.',
         botoes: [{ rotulo: 'Cancelar', valor: false, classe: 'azul' }, { rotulo: 'Sair', valor: true, classe: 'texto vermelho' }]
       });
-      if (!ok) return;
+      if (!ok) { await BL.mestre.iniciar(); BL.desenhar(); return; }
     }
     const s = conta.sessao();
     if (s) pedir('/auth/v1/logout?scope=local', { metodo: 'POST', token: s.token }).catch(() => {});
@@ -234,6 +240,7 @@
     }
     if (!BL.estado.nome) BL.estado.nome = s.usuario;
     await conta.sincronizar();
+    await BL.mestre.iniciar();
     BL.atualizarDia();
     mostrarSite();
   }
@@ -312,6 +319,7 @@
       document.body.appendChild(espera);
       await Promise.race([conta.sincronizar(), new Promise((r) => setTimeout(r, 5000))]);
       if (!conta.sessao()) return;
+      await BL.mestre.iniciar();
       BL.atualizarDia();
       mostrarSite();
     } else if (ler(CHAVE_VISITANTE)) {

@@ -19,9 +19,10 @@
 
   /* ---------- Barra de indicadores ---------- */
   function indicadores() {
-    const e = BL.estado;
-    return '<a href="#/loja" class="ind amarelo" title="Moedas">' + BL.icone('moeda') + ' ' + Number(e.moedas) + '</a>' +
-      '<a href="#/vila" class="ind verde" title="Folhas">' + BL.sprites.icone('item-folha', 'ic') + ' ' + num(e.vila.folhas) + '</a>' +
+    const e = BL.estado, mestre = BL.mestre.ativo();
+    return (mestre ? '<a href="#/perfil" class="ind amarelo" title="Modo game master ligado">👑</a>' : '') +
+      '<a href="#/loja" class="ind amarelo" title="Moedas">' + BL.icone('moeda') + ' ' + (mestre ? '∞' : Number(e.moedas)) + '</a>' +
+      '<a href="#/vila" class="ind verde" title="Folhas">' + BL.sprites.icone('item-folha', 'ic') + ' ' + (mestre ? '∞' : num(e.vila.folhas)) + '</a>' +
       '<a href="#/arena" class="ind azul" title="Bots vencidos na Arena">' + BL.icone('trofeu') + ' ' + A.vencidos(e) + ' / ' + A.BOTS.length + '</a>';
   }
 
@@ -99,8 +100,8 @@
     const s = BL.conta.sessao();
     if (s) {
       return '<div class="cartao"><p><strong>Usuário: ' + esc(s.usuario) + '</strong></p><p class="sub" data-situacao>' +
-        esc(BL.conta.situacao || 'Progresso salvo na sua conta.') + '</p><div class="acoes">' +
-        '<button type="button" class="botao azul" data-acao="sincronizar">Sincronizar agora</button>' +
+        esc(BL.mestre.ativo() ? 'Modo game master: este progresso fica somente neste aparelho.' : BL.conta.situacao || 'Progresso salvo na sua conta.') + '</p><div class="acoes">' +
+        (BL.mestre.ativo() ? '' : '<button type="button" class="botao azul" data-acao="sincronizar">Sincronizar agora</button>') +
         '<button type="button" class="botao contorno" data-acao="sair">Sair da conta</button></div></div>';
     }
     return '<div class="cartao"><p class="sub">Você está sem conta: o progresso fica somente neste navegador.</p>' +
@@ -119,7 +120,7 @@
     const opcao = (v, rotulo, atual) => '<option value="' + v + '"' + (String(v) === String(atual) ? ' selected' : '') + '>' + rotulo + '</option>';
     return '<div class="perfil-topo"><a href="#/personagem" title="Personalizar">' + BL.avatar(e.personagem, 100, { rotulo: 'Seu personagem' }) + '</a><div><h1>' + esc(e.nome || 'Meu perfil') + '</h1><p class="sub">Jogando desde ' +
       esc(String(e.criado).split('-').reverse().join('/')) + '</p></div></div>' +
-      '<h2>Minha conta</h2>' + cartaoConta() +
+      '<h2>Minha conta</h2>' + cartaoConta() + BL.mestre.cartao() +
       '<h2>Estatísticas</h2><div class="stats">' + stat(BL.icone('celeiro'), F.nivel(e), 'Nível da fazenda') + stat(BL.icone('estrela'), meusAnimais().length, 'Animais capturados') +
       stat(BL.icone('trofeu'), Number(e.arena.vitorias), 'Vitórias contra bots') + stat(BL.icone('medalha'), Number(amigos.v) + ' – ' + Number(amigos.d), 'Vitórias e derrotas contra amigos') + '</div>' +
       '<h2>Conquistas</h2><div class="cartao">' + conquistas().map(([icone, nome, valor, metas, un]) => {
@@ -133,8 +134,10 @@
       '<label class="linha-config"><span>Seu nome</span><input type="text" maxlength="30" data-nome value="' + esc(e.nome) + '"></label>' +
       '<label class="linha-config"><span>Aparência</span><select data-config="tema">' + opcao('auto', 'Automática', c.tema) + opcao('claro', 'Clara', c.tema) + opcao('escuro', 'Escura', c.tema) + '</select></label>' +
       '<label class="linha-config"><span>Efeitos sonoros e vibração</span><input type="checkbox" data-config="som"' + (c.som ? ' checked' : '') + '></label>' +
-      '</div>' + cartaoSom() +
-      '<h2>Cópia de segurança</h2><div class="cartao"><p class="sub">Guarde uma cópia do progresso em um arquivo.</p>' +
+      '</div>' + cartaoSom() + (BL.mestre.ativo() ? '' : cartaoCopia());
+  }
+  function cartaoCopia() {
+    return '<h2>Cópia de segurança</h2><div class="cartao"><p class="sub">Guarde uma cópia do progresso em um arquivo.</p>' +
       '<div class="acoes"><button type="button" class="botao azul" data-acao="exportar">Exportar</button>' +
       '<label class="botao contorno">Importar<input type="file" accept="application/json,.json" data-importar hidden></label>' +
       '<button type="button" class="botao texto vermelho" data-acao="zerar">Apagar progresso</button></div></div>';
@@ -183,6 +186,7 @@
     /* A fazenda ocupa também a coluna lateral nas telas largas. */
     document.body.classList.toggle('na-fazenda', r === 'vila');
     document.getElementById('conteudo').innerHTML = telas[r]();
+    if (r === 'perfil') BL.mestre.preencher();
     BL.atualizarIndicadores();
     BL.vila.atualizar();
     document.getElementById('lateral').innerHTML = lateral(r);

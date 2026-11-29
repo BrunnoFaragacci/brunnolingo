@@ -114,6 +114,8 @@
     if (salvo && !salvo.vila) gravar(chaveDe(perfil), gravado);
   };
   BL.salvar = function () {
+    /* No modo game master, repõe os saldos e encerra as esperas antes de gravar (ver js/mestre.js). */
+    if (BL.antesDeSalvar) BL.antesDeSalvar();
     const texto = JSON.stringify(BL.estado);
     if (texto === gravado) return;
     /* Um estado recém-criado ainda não é uma alteração a enviar. */

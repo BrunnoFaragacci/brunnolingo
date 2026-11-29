@@ -23,6 +23,8 @@ Jogo de fazenda, captura de animais e duelos, em português.
 - Tema claro e escuro, instalação no celular e funcionamento sem internet.
 - Interface ajustada para celular (em pé e deitado), tablet e computador, com atalhos de teclado.
 
+- Papéis: o usuário master concede e retira o papel de game master na tela Perfil. Master e game master têm o modo "tudo liberado", que usa uma cópia do progresso, guardada somente no aparelho; o progresso normal não é alterado. Os papéis são decididos no banco (`supabase/migrations/0003_papeis.sql`); a troca do master é feita somente no painel do Supabase.
+
 ## Observações
 
 - Não há recuperação de senha: as contas não usam e-mail.
@@ -40,6 +42,7 @@ node testes/duelo.js
 node testes/treino.js
 node testes/arena.js
 node testes/itens.js
+node testes/mestre.js
 ```
 
 Os sprites dos animais de ataque ficam em `imagens/` e foram gerados com o Gemini. Para criar outros, salve a imagem com fundo magenta em `imagens/originais/`, execute `python ferramentas/recortar.py` e inclua o arquivo em `sw.js`.
