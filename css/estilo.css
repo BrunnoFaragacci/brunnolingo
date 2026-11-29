@@ -644,6 +644,22 @@ body.na-fazenda .ind.verde { display: none; }
 [data-golpe="orbes"] { --cor: #6b21a8; --fundo-do-golpe: #a855f7; }
 [data-golpe="tempestade"] { --cor: #44403c; --fundo-do-golpe: #78716c; }
 [data-golpe="drenar"] { --cor: #9f1239; --fundo-do-golpe: #e11d48; }
+[data-golpe="tronco"] { --cor: #78350f; --fundo-do-golpe: #a16207; }
+[data-golpe="espirito"] { --cor: #166534; --fundo-do-golpe: #16a34a; }
+[data-golpe="grito"] { --cor: #991b1b; --fundo-do-golpe: #dc2626; }
+[data-golpe="tornado"] { --cor: #334155; --fundo-do-golpe: #64748b; }
+[data-golpe="reflexo"] { --cor: #075985; --fundo-do-golpe: #0284c7; }
+[data-golpe="flechas"] { --cor: #854d0e; --fundo-do-golpe: #b45309; }
+[data-golpe="veneno"] { --cor: #3f6212; --fundo-do-golpe: #65a30d; }
+[data-golpe="barril"] { --cor: #7c2d12; --fundo-do-golpe: #b45a24; }
+[data-golpe="anzol"] { --cor: #1e293b; --fundo-do-golpe: #475569; }
+[data-golpe="feixe"] { --cor: #7f1d1d; --fundo-do-golpe: #ea580c; }
+[data-golpe="canhao"] { --cor: #1e3a8a; --fundo-do-golpe: #2563eb; }
+[data-golpe="couraca"] { --cor: #854d0e; --fundo-do-golpe: #ca8a04; }
+[data-golpe="manto"] { --cor: #312e81; --fundo-do-golpe: #4f46e5; }
+[data-golpe="disparada"] { --cor: #713f12; --fundo-do-golpe: #d97706; }
+[data-golpe="machado"] { --cor: #334155; --fundo-do-golpe: #52525b; }
+[data-golpe="porquinho"] { --cor: #9d174d; --fundo-do-golpe: #db2777; }
 [data-golpe="transformacao"] { --cor: #b45309; --fundo-do-golpe: #e08a06; }
 [data-golpe="sopro"] { --cor: #9a3412; --fundo-do-golpe: #ea580c; }
 [data-golpe="nevasca"] { --cor: #155e75; --fundo-do-golpe: #0891b2; }
@@ -686,7 +702,12 @@ body.na-fazenda .ind.verde { display: none; }
 .du-livre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
 .du-rivais { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-weight: 900; font-size: .85rem; }
 .du-livre .du-botao { min-height: 52px; min-width: 170px; }
-.du-paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .45rem; }
+.du-paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .45rem; max-height: min(34vh, 320px); overflow-y: auto; padding: 3px; }
+.du-porco { display: none; }
+.porco .du-porco { display: inline; }
+.porco .du-pose > :not(.du-espelho) { display: none; }
+.du-lutador.sumido { opacity: .45; }
+.du-lutador.invisivel { opacity: .08; }
 .du-botao.curto { min-height: 58px; padding: .25rem; }
 .du-botao.curto small { font-size: .68rem; line-height: 1.15; text-align: center; opacity: 1; }
 .du-botao.curto span { font-size: 1.25rem; }

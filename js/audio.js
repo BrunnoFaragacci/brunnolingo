@@ -55,7 +55,11 @@
     dreno: [523, 466, 392, 349, 311].map((f, i) => [f, i * 0.16, 0.22, 'triangle', 0.16]),
     evolucao: [392, 523, 659, 784, 1047, 1319].map((f, i) => [f, i * 0.09, 0.4, 'triangle', 0.2]),
     queda: [[70, 0, 0.5, 'sine', 0.55]],
-    choque: [[130, 0, 1, 'sawtooth', 0.1], [196, 0, 1, 'square', 0.07]]
+    choque: [[130, 0, 1, 'sawtooth', 0.1], [196, 0, 1, 'square', 0.07]],
+    cura: [659, 880, 1109, 1319].map((f, i) => [f, i * 0.09, 0.3, 'sine', 0.18]),
+    grito: [[196, 0, 0.18, 'sawtooth', 0.14], [294, 0.1, 0.35, 'sawtooth', 0.14]],
+    espelho: [[1319, 0, 0.12, 'triangle', 0.2], [1976, 0.06, 0.25, 'sine', 0.18]],
+    porco: [[247, 0, 0.12, 'square', 0.13], [185, 0.13, 0.12, 'square', 0.13], [277, 0.27, 0.16, 'square', 0.13]]
   };
 
   /* Chiado filtrado, para água e movimento: [início, duração, frequência inicial, final, volume]. */

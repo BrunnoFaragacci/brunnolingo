@@ -30,10 +30,25 @@
     drenar: ['254,205,211', '#fda4af', 'dreno'], esfera: ['196,181,253', '#c4b5fd', 'mente'], psiquico: ['251,207,232', '#f9a8d4', 'mente'],
     telecinese: ['245,208,254', '#f0abfc', 'mente'], tempestade: ['231,229,228', '#e7e5e4', 'vento'], transformacao: ['254,240,138', '#fde047', 'evolucao'],
     sopro: ['253,186,116', '#fb923c', 'fogo'], nevasca: ['207,250,254', '#a5f3fc', 'gelo'], trovoada: ['254,240,138', '#fde047', 'raio'],
-    meteoros: ['254,202,202', '#fca5a5', 'vento'], matilha: ['233,213,255', '#d8b4fe', 'orbe']
+    meteoros: ['254,202,202', '#fca5a5', 'vento'], matilha: ['233,213,255', '#d8b4fe', 'orbe'],
+    tronco: ['231,196,150', '#fcd34d', 'terra'], espirito: ['187,247,208', '#86efac', 'cura'], grito: ['254,202,202', '#fca5a5', 'grito'],
+    tornado: ['226,232,240', '#e2e8f0', 'vento'], reflexo: ['224,242,254', '#bae6fd', 'espelho'], flechas: ['254,243,199', '#fde68a', 'vento'],
+    veneno: ['190,242,100', '#bef264', 'jato'], barril: ['253,215,170', '#fdba74', 'pedras'], anzol: ['226,232,240', '#e2e8f0', 'desvio'],
+    feixe: ['254,215,170', '#fb923c', 'fogo'], canhao: ['207,250,254', '#7dd3fc', 'explosao'], couraca: ['254,240,138', '#fde047', 'raio'],
+    manto: ['221,214,254', '#c4b5fd', 'clone'], disparada: ['254,240,138', '#fde047', 'terra'], machado: ['226,232,240', '#e2e8f0', 'desvio'],
+    porquinho: ['251,207,232', '#f9a8d4', 'porco']
   };
+  /* Sinais exibidos no placar enquanto os efeitos temporários durarem. */
+  const EFEITOS_NO_PLACAR = { reflexo: '🪞 reflexo', grito: '📣 enfurecido', couraca: '🛡️ couraça', manto: '🫥 invisível', porquinho: '🐷 porquinho', lento: '🧪 lento' };
+  /* Porquinho que substitui a figura de quem foi amaldiçoado. */
+  const PORQUINHO = '<g class="du-porco"><g stroke="#9d174d" stroke-width="3" stroke-linejoin="round">' +
+    '<g fill="#db6a9c"><rect x="-34" y="-18" width="13" height="19" rx="5"/><rect x="-12" y="-16" width="13" height="17" rx="5"/><rect x="14" y="-18" width="13" height="19" rx="5"/></g>' +
+    '<path d="M-48 -46q-18 -4 -10 -18q9 -4 6 8" fill="none" stroke="#db6a9c" stroke-width="5" stroke-linecap="round"/>' +
+    '<ellipse cx="-6" cy="-40" rx="46" ry="30" fill="#f9a8d4"/><path d="M18 -82l4 -26 20 18zM50 -92l24 -12 -4 26z" fill="#f472b6"/>' +
+    '<circle cx="40" cy="-60" r="29" fill="#fbcfe8"/><ellipse cx="58" cy="-52" rx="15" ry="12" fill="#f472b6"/></g>' +
+    '<g fill="#500724"><circle cx="34" cy="-70" r="4"/><circle cx="52" cy="-72" r="4"/><circle cx="53" cy="-52" r="2.6"/><circle cx="64" cy="-52" r="2.6"/></g></g>';
   /* Nomes femininos, para dizer "dupla" ou "duplo" quando as cópias repetem o golpe. */
-  const FEMININOS = ['fogo', 'gelo', 'pedras', 'descarga', 'escavar', 'orbes', 'esfera', 'telecinese', 'tempestade', 'nevasca', 'trovoada', 'meteoros', 'matilha'];
+  const FEMININOS = ['fogo', 'gelo', 'pedras', 'descarga', 'escavar', 'orbes', 'esfera', 'telecinese', 'tempestade', 'nevasca', 'trovoada', 'meteoros', 'matilha', 'flechas', 'veneno', 'disparada', 'porquinho'];
   /* Golpes que arremessam o alvo. */
   const ARREMESSAM = ['pedras', 'salto', 'escavar', 'tempestade'];
   const forma = (tipo) => G[tipo].forma;
@@ -116,7 +131,7 @@
       (faltam ? '<p class="sub">No Campo de treino, o animal pode aprender outras ' + faltam + ' habilidades.</p>' : '') +
       '<div class="cartao du-forma"><p><b>✨ Transformação: ' + muda.nome + '</b></p><p class="sub">Com a barra de fúria cheia, o animal se transforma, causa 25% a mais de dano e libera ' +
       final.icone + ' <b>' + final.nome + '</b>, uma vez por luta.</p></div>' +
-      '<p class="du-combos"><b>Combinações:</b> 👥 e depois um ataque · 💧 ou 🌊 e depois ❄️, ⚡ ou 🔆 · ❄️ e depois 🪨, 🔥, ♨️, 🦘 ou 🛞 · 🌪️, 🔮 ou ✋ e depois 🌀, ☄️ ou 🟣</p>' +
+      '<p class="du-combos"><b>Combinações:</b> 👥 e depois um ataque · 💧 ou 🌊 e depois ❄️, ⚡ ou 🔆 · ❄️ e depois 🪨, 🔥, ♨️, 🦘, 🛞, 🪵, 🐎 ou 🪓 · 🌪️, 🔮, ✋, 🌬️ ou 🪝 e depois 🌀, ☄️ ou 🟣</p>' +
       botaoDeLutar() + '</div>';
   }
 
@@ -194,7 +209,7 @@
     g.setAttribute('class', 'du-lutador bt-' + f.id + ((window.ANIMACOES || {})[f.id] ? ' bt-video' : ''));
     const desenho = f.id === 'boneco' ? '<g class="bt-figura"><g transform="scale(1.4)">' + BL.treino.boneco() + '</g></g>'
       : '<g transform="translate(0,' + -11 * ESCALA + ') scale(' + ESCALA + ')">' + BL.batalha.figura(f.id, f.nivel) + '</g>';
-    g.innerHTML = '<ellipse class="du-sombra" cx="0" cy="0" rx="' + alturaDe(f) * 0.75 + '" ry="13"/><g class="du-pose">' + desenho + '</g>';
+    g.innerHTML = '<ellipse class="du-sombra" cx="0" cy="0" rx="' + alturaDe(f) * 0.75 + '" ry="13"/><g class="du-pose">' + desenho + '<g class="du-espelho">' + PORQUINHO + '</g></g>';
     return g;
   }
 
@@ -323,10 +338,10 @@
   function pontosDaCarga(f, golpe) {
     const o = corpo(f), u = direcao(f, f.mira);
     if (golpe === 'agua') return bocas(f, f.mira);
-    if (['fogo', 'lancachamas', 'raio', 'psiquico'].includes(golpe)) return [{ x: o.x + u.x * 80, y: o.y + u.y * 40 - 10 }];
+    if (['fogo', 'lancachamas', 'raio', 'psiquico', 'canhao', 'feixe', 'anzol', 'machado'].includes(golpe)) return [{ x: o.x + u.x * 80, y: o.y + u.y * 40 - 10 }];
     if (golpe === 'gelo') return [{ x: f.x + u.x * 75, y: f.y + u.y * 35 - 18 }];
-    if (['pedras', 'escavar', 'rolamento', 'salto'].includes(golpe)) return [{ x: f.x - 68, y: f.y - 6 }, { x: f.x + 68, y: f.y - 6 }];
-    if (['tempestade', 'telecinese', 'esfera', 'orbes'].includes(golpe)) return [{ x: o.x, y: o.y - 105 }];
+    if (['pedras', 'escavar', 'rolamento', 'salto', 'tronco', 'disparada'].includes(golpe)) return [{ x: f.x - 68, y: f.y - 6 }, { x: f.x + 68, y: f.y - 6 }];
+    if (['tempestade', 'telecinese', 'esfera', 'orbes', 'tornado', 'flechas', 'veneno', 'barril', 'porquinho', 'espirito'].includes(golpe)) return [{ x: o.x, y: o.y - 105 }];
     return [{ x: o.x - 75, y: o.y }, { x: o.x + 75, y: o.y }];
   }
   const prolongar = (de, ate, mais) => { const u = direcao(de, ate); return { x: de.x + u.x * (u.n + mais), y: de.y + u.y * (u.n + mais) }; };
@@ -341,7 +356,7 @@
       if (e.tipo === 'carga') {
         BL.som('carga');
         if (doRival && forma(e.golpe) !== 'apoio') gritar('Cuidado: ' + G[e.golpe].nome.toLowerCase() + '!', 0.9, 'perigo');
-      } else if (e.tipo === 'trava' && doRival) {
+      } else if ((e.tipo === 'trava' || e.tipo === 'ligou') && doRival) {
         duelo.ameaca = true;
         gritar('Desvie!', 0.8, 'perigo');
       } else if (e.tipo === 'lancar') {
@@ -355,6 +370,34 @@
         if (doRival) { if (g.final) gritar(g.nome + '!', 1.2, 'perigo'); return; }
         if (e.copias) gritar(g.nome + ' ' + (e.copias > 1 ? 'tripl' : 'dupl') + (FEMININOS.includes(e.golpe) ? 'a' : 'o') + '!', 1.4, 'combo');
         else gritar(g.nome + '!', g.final ? 1.3 : 0.9, g.final ? 'combo' : '');
+      } else if (e.tipo === 'apoio') {
+        const o = corpo(f), g = G[e.golpe];
+        BL.som(ESTILO[e.golpe][2]);
+        if (g.cura) {
+          efeitos.cura(o.x, o.y);
+          efeitos.numero(o.x, o.y - 60, '+' + (Number(e.valor) || 0), true, null, '#86efac');
+        } else {
+          efeitos.anel(o.x, o.y, 150, ESTILO[e.golpe][0], 0.55);
+          efeitos.linhas(o.x, o.y, ESTILO[e.golpe][0]);
+          if (e.golpe === 'manto') efeitos.fumaca(f.x, f.y);
+        }
+        gritar(doRival ? 'Rival: ' + g.nome + '!' : g.nome + '!', 1, doRival ? 'perigo' : '');
+      } else if (e.tipo === 'refletiu') {
+        const o = corpo(f);
+        efeitos.anel(o.x, o.y, 170, '224,242,254', 0.5);
+        efeitos.piscar(0.6);
+        BL.som('espelho');
+        gritar('Devolvido!', 1, doRival ? 'perigo' : 'combo');
+      } else if (e.tipo === 'revide') {
+        const o = corpo(d.lutadores[1 - e.de]);
+        efeitos.relampago(corpo(f), o, 0.8, 0.6);
+        BL.som('raio');
+      } else if (e.tipo === 'enfeiticou') {
+        const o = corpo(f);
+        efeitos.fumaca(f.x, f.y);
+        efeitos.anel(o.x, o.y, 130, '244,114,182', 0.5);
+        BL.som('porco');
+        gritar(e.em === eu ? 'Você virou porquinho!' : 'Porquinho!', 1.2, e.em === eu ? 'perigo' : 'combo');
       } else if (e.tipo === 'clones') {
         [0, -D.CLONES.afastamento, D.CLONES.afastamento].forEach((dy) => efeitos.fumaca(f.x, f.y + dy));
         BL.som('clone');
@@ -404,7 +447,15 @@
         efeitos.explosao(e.x, e.y);
         BL.som('explosao');
       } else if (e.tipo === 'erupcao') {
-        if (e.golpe === 'pedras') { efeitos.estouroDePedras(e.x, e.y); BL.som('explosao'); }
+        if (e.golpe === 'barril') {
+          efeitos.pedacos(e.x, e.y - 20, 16, 460, '160,101,47', 'pedra');
+          efeitos.vapor(e.x, e.y - 20, 8, 50, '214,190,150');
+          BL.som('queda');
+        } else if (e.golpe === 'flechas') {
+          efeitos.vapor(e.x, e.y, 6, 110, '214,190,150');
+          efeitos.tremer(8);
+          BL.som('toque');
+        } else if (e.golpe === 'pedras') { efeitos.estouroDePedras(e.x, e.y); BL.som('explosao'); }
         else if (visual(e.golpe) === 'tempestade') {
           [-90, 0, 90].forEach((dx) => efeitos.estouroDePedras(e.x + dx, e.y));
           if (G[e.golpe].final) efeitos.explosao(e.x, e.y);
@@ -494,7 +545,7 @@
     let dx = 0, dy = 0, giro = 0, ex = 1, ey = 1, roda = 0, oculto = false;
     if (m) {
       const k = Math.min(1, m.t / G[m.tipo].percurso), arco = Math.sin(Math.PI * k);
-      if (m.tipo === 'investida') { ex = 1.3; ey = 0.82; giro = lado * 9; }
+      if (m.tipo === 'investida' || m.tipo === 'disparada') { ex = 1.3; ey = 0.82; giro = lado * 9; }
       else if (m.tipo === 'rolamento') { roda = calmo.matches ? 0 : lado * k * 1080; ex = ey = 0.82; }
       else if (m.tipo === 'salto') { dy = -250 * arco; giro = lado * (k * 50 - 15); }
       else { oculto = k > 0.12 && k < 0.95; dy = k <= 0.12 ? k / 0.12 * 34 : 0; ey = k <= 0.12 ? 1 - k * 3 : 1; }
@@ -506,13 +557,13 @@
       dx = -lado * 14 * k + (calmo.matches ? 0 : Math.sin(tempo * 70) * 3 * k); ex = 1 + 0.08 * k; ey = 1 - 0.08 * k;
     } else if (f.estado === 'lancando') {
       const k = Math.sin(Math.PI * Math.min(1, f.t / f.dura)), tipo = forma(f.especial);
-      if (tipo === 'jato') { dx = -lado * 24 + (calmo.matches ? 0 : Math.sin(tempo * 80) * 3); giro = -lado * 6; }
-      else if (['bola', 'dreno', 'orbes'].includes(tipo)) { dx = lado * 24 * k; giro = lado * 9 * k; }
+      if (tipo === 'jato' || tipo === 'continuo') { dx = -lado * 24 + (calmo.matches ? 0 : Math.sin(tempo * 80) * 3); giro = -lado * 6; }
+      else if (['bola', 'dreno', 'orbes', 'rolo', 'anzol', 'bumerangue', 'bando'].includes(tipo)) { dx = lado * 24 * k; giro = lado * 9 * k; }
       /* Gelo e pedras: o animal salta e golpeia o chão. */
       else if (tipo === 'trilha' || f.especial === 'pedras') { dy = -36 * k; giro = lado * 10 * k; ex = 1 + 0.05 * k; }
       /* Redemoinho: o animal gira; descarga: treme. */
       else if (visual(f.especial) === 'redemoinho') { ex = calmo.matches ? 1 : Math.cos(f.t * 22); dy = -20 * k; }
-      else if (tipo === 'area') { dy = -24 * k; ey = 1 + 0.1 * k; giro = -lado * 8 * k; }
+      else if (tipo === 'area' || tipo === 'nuvem') { dy = -24 * k; ey = 1 + 0.1 * k; giro = -lado * 8 * k; }
       else if (f.especial === 'descarga') { dx = calmo.matches ? 0 : Math.sin(tempo * 90) * 6; ex = ey = 1 + 0.1 * k; }
     } else if (f.estado === 'preso') {
       dy = -elevacao(f);
@@ -543,12 +594,17 @@
     sombra.setAttribute('transform', 'scale(' + Math.max(0.45, 1 + Math.min(0, dy) / 400).toFixed(2) + ')');
     const virar = g.querySelector('.bt-figura');
     virar.setAttribute('transform', lado < 0 ? 'scale(-1,1)' : '');
+    g.querySelector('.du-espelho').setAttribute('transform', 'scale(' + (lado < 0 ? -1.25 : 1.25) + ',1.25)');
     g.classList.toggle('andando', f.andando);
     g.classList.toggle('atingido', f.estado === 'atingido' && (!!f.feridas.length || f.t < 0.2));
     g.classList.toggle('congelado', f.estado === 'congelado');
     g.classList.toggle('preso', f.estado === 'preso' && f.preso !== 'giro');
     g.classList.toggle('evoluido', !!f.transformado);
     g.classList.toggle('saltando', f.estado === 'desvio');
+    g.classList.toggle('porco', f.porquinho > 0);
+    /* Invisível: o próprio animal fica translúcido; o rival quase desaparece. */
+    g.classList.toggle('sumido', f.manto > 0 && f.vida > 0 && i === duelo.eu);
+    g.classList.toggle('invisivel', f.manto > 0 && f.vida > 0 && i !== duelo.eu);
     quadroDoAnimal(g, f, fase, p);
   }
 
@@ -604,7 +660,33 @@
     const cheio = porte * (g.final ? 1.45 : 1);
     /* Aparece em "entra" segundos e some nos últimos "sai". */
     const forca = (entra, sai) => Math.max(0, Math.min(1, a.t / entra, (g.duracao - a.t) / sai));
-    if (g.forma === 'jato') {
+    if (g.forma === 'rolo') {
+      const u = direcao(a.origem, a.mira), ao = D.alcance(a);
+      efeitos.tronco(a.origem.x + u.x * ao, a.origem.y + u.y * ao, u.x, ao / 60, forca(0.05, 0.25), porte);
+    } else if (g.forma === 'anzol') {
+      const u = direcao(a.origem, a.mira), ao = D.alcance(a), de = saidaDe(origem, a.mira);
+      /* Preso o rival, a linha o acompanha; senão, a ponta segue o lançamento. */
+      const k = Math.min(1, ao / u.n), altura = alturaDoCorpo(origem) * (1 - k) + alturaDoCorpo(alvo) * k;
+      efeitos.anzol(de, { x: a.origem.x + u.x * ao, y: a.origem.y + u.y * ao - altura }, forca(0.02, 0.2));
+    } else if (g.forma === 'bumerangue') {
+      efeitos.machado(a.x === undefined ? a.origem.x : a.x, (a.y === undefined ? a.origem.y : a.y) - alturaDoCorpo(alvo), tempo * 22, porte * 1.1);
+    } else if (g.forma === 'continuo') {
+      if (!a.ligado) return;
+      const cresce = (a.feitos || 0) / g.partes, de = saidaDe(vulto(dono, a.quem), a.mira);
+      efeitos.feixe(de, corpo(alvo), 'feixe', (16 + 42 * cresce) * porte, 1, tempo * (1 + cresce * 2), false);
+    } else if (g.forma === 'nuvem') {
+      if (a.estourou) efeitos.nuvem(a.mira.x, a.mira.y, g.raio * porte, forca(g.atraso + 0.3, 0.6), tempo, a.n);
+      else efeitos.barril(a.mira.x, a.mira.y - 40 - 200 * (1 - a.t / g.atraso), tempo * 6, 0.5);
+    } else if (g.forma === 'bando') {
+      if (a.t < 0) {
+        if (a.ordem) return;
+        const k = 1 + a.t / g.atraso, de = corpo(origem);
+        efeitos.barril(de.x + (a.mira.x - de.x) * k, de.y + (a.mira.y - 30 - de.y) * k - Math.sin(Math.PI * k) * 170, k * 9, porte);
+      } else if (a.estourou) {
+        const pulo = calmo.matches ? 0 : Math.abs(Math.sin(tempo * 13 + a.ordem * 2)) * 9;
+        efeitos.capivara(a.x, a.y, alvo.x < a.x ? -1 : 1, pulo, porte * 1.15);
+      }
+    } else if (g.forma === 'jato') {
       const acertou = a.atingidos.includes(alvo), longe = prolongar(a.origem, a.mira, 260);
       const destino = acertou ? corpo(alvo) : { x: longe.x, y: longe.y - alturaDoCorpo(alvo) };
       const saida = tipo === 'agua' ? corpo(origem) : saidaDe(origem, a.mira), inteiro = Math.hypot(destino.x - saida.x, destino.y - saida.y) || 1;
@@ -612,7 +694,7 @@
       if (tipo === 'agua') efeitos.jato(bocas(origem, a.mira), destino, avanco, forca(0.08, 0.2), tempo, porte);
       else if (tipo === 'raio') (g.final ? [-70, 0, 70] : [0]).forEach((dy) => efeitos.relampago(saida, { x: destino.x, y: destino.y + dy }, forca(0.02, 0.25), cheio));
       else if (tipo === 'lancachamas') efeitos.torrente(saida, ponta, forca(0.1, 0.25), tempo, cheio);
-      else efeitos.feixe(saida, ponta, tipo, 64 * porte, forca(0.1, 0.2), tempo);
+      else efeitos.feixe(saida, ponta, tipo, (tipo === 'canhao' ? 112 : 64) * porte, forca(0.1, 0.2), tempo);
     } else if (g.forma === 'trilha') {
       efeitos.trilha(a.origem, a.mira, D.alcance(a), Math.min(1, (g.duracao - a.t) / 0.3), a.n, porte);
     } else if (g.forma === 'area') desenharArea(a, g, dono, alvo, porte);
@@ -625,6 +707,7 @@
     } else if (g.forma === 'corpo') {
       const q = vulto(dono, a.quem), k = a.t / g.percurso;
       if (a.tipo === 'investida') efeitos.feixe(corpo(origem), corpo(q), 'investida', 50 * porte, 0.8, tempo, false);
+      else if (a.tipo === 'disparada') { efeitos.feixe(corpo(origem), corpo(q), 'disparada', (24 + 60 * k) * porte, 0.85, tempo, false); efeitos.poeira(q.x, q.y); }
       else if (a.tipo === 'rolamento') { const o = corpo(q); efeitos.giro(o.x, o.y, 72 * porte, tempo); efeitos.poeira(q.x, q.y); }
       else if (a.tipo === 'escavar') { if (k > 0.08) efeitos.monte(q.x, q.y, tempo); }
       else if (k > 0.55 && Math.random() < 0.4) efeitos.poeira(a.destino.x, a.destino.y);
@@ -632,10 +715,10 @@
       if (a.t < 0) {
         /* Antes de partir, as esferas giram em torno de quem as criou. */
         const o = corpo(vulto(dono, a)), angulo = a.ordem * Math.PI * 2 / g.quantos + tempo * 4;
-        efeitos.orbe(o.x + Math.cos(angulo) * 88 * porte, o.y - 35 + Math.sin(angulo) * 48 * porte, 13 * cheio, tempo);
+        efeitos.esfera(o.x + Math.cos(angulo) * 88 * porte, o.y - 35 + Math.sin(angulo) * 48 * porte, 13 * cheio, tempo, tipo);
       } else {
         const sobe = alturaDoCorpo(dono) + (alturaDoCorpo(alvo) - alturaDoCorpo(dono)) * Math.min(1, a.t / 0.25);
-        efeitos.orbe(a.x, a.y - sobe, 16 * cheio, tempo);
+        efeitos.esfera(a.x, a.y - sobe, (a.tipo === 'porquinho' ? 24 : 16) * cheio, tempo, tipo);
       }
     } else if (g.forma === 'dreno') {
       if (a.ligado) efeitos.laco(corpo(vulto(dono, a.quem)), corpo(alvo), tempo, porte);
@@ -656,7 +739,14 @@
     const k = a.estourou ? idade / (g.duracao - g.atraso) : a.t / g.atraso - 1;
     const sumindo = Math.max(0, Math.min(1, idade / 0.2, (g.duracao - a.t) / 0.4));
     const preso = alvo.estado === 'preso' && a.atingidos.includes(alvo);
-    if (a.tipo === 'pedras') efeitos.erupcao(a.mira.x, a.mira.y, g.raio * porte, k, tempo, a.n);
+    if (a.tipo === 'tornado') {
+      if (a.estourou) efeitos.tornado(a.mira.x, a.mira.y, g.raio * porte, sumindo, tempo);
+      else efeitos.tornado(a.mira.x, a.mira.y, g.raio * 0.5 * porte, a.t / g.atraso * 0.6, tempo);
+    } else if (a.tipo === 'flechas') {
+      const proxima = a.onda || 0, falta = g.atraso + proxima * g.intervalo - a.t;
+      if (proxima < g.ondas) efeitos.flechas(a.mira.x, a.mira.y, g.raio * porte, 1 - falta / g.intervalo, 1, a.n + proxima);
+      if (proxima) efeitos.flechas(a.mira.x, a.mira.y, g.raio * porte, 1, Math.max(0, 1 - (a.t - a.estourouEm) / 0.45), a.n + proxima - 1);
+    } else if (a.tipo === 'pedras') efeitos.erupcao(a.mira.x, a.mira.y, g.raio * porte, k, tempo, a.n);
     else if (visual(a.tipo) === 'tempestade') {
       efeitos.meteoros(a.mira.x, a.mira.y, g.raio * porte, k, tempo, a.n);
       /* Os meteoros do Touro de Magma deixam o chão em brasa. */
@@ -683,14 +773,15 @@
     const { d, efeitos, tempo } = duelo, rival = 1 - duelo.eu, f = d.lutadores[rival], vermelho = '239,68,68';
     if (f.estado === 'carga' && f.travada) {
       const g = G[f.especial], area = (p, raio) => efeitos.area(p.x, p.y, raio, tempo, vermelho);
-      if (g.forma === 'jato' || g.forma === 'trilha') {
-        [f, ...f.clones].forEach((origem, n) => efeitos.mira(origem, prolongar(origem, f.mira, g.forma === 'jato' ? 260 : 140), g.largura * (n ? 0.8 : 1.5), tempo, vermelho));
+      const alem = { jato: 260, trilha: 140, anzol: 200, rolo: 320, bumerangue: g.alem }[g.forma];
+      if (alem) {
+        [f, ...f.clones].forEach((origem, n) => efeitos.mira(origem, prolongar(origem, f.mira, alem), g.largura * (n ? 0.8 : 1.5), tempo, vermelho));
       } else if (g.forma === 'volta') area(f, g.raio);
       else if (g.forma === 'corpo') {
         [f, ...f.clones].forEach((origem, n) => efeitos.mira(origem, prolongar(origem, f.mira, g.alem || 0), (g.largura || 26) * (n ? 0.6 : 1), tempo, vermelho));
         if (g.raio) area(f.mira, g.raio);
       } else {
-        if (g.forma !== 'area') efeitos.mira(f, f.mira, g.forma === 'dreno' ? 18 : 34, tempo, vermelho);
+        if (!['area', 'nuvem', 'bando'].includes(g.forma)) efeitos.mira(f, f.mira, ['dreno', 'continuo'].includes(g.forma) ? 18 : 34, tempo, vermelho);
         area(f.mira, g.raio || 60);
       }
     }
@@ -714,10 +805,19 @@
     efeitos.escurecer(d.fim ? 0 : escuro);
     if (!d.fim) avisos();
     d.lutadores.forEach((f, i) => {
-      if (f.energia >= 100 && !d.fim && !d.treino) efeitos.aura(f, tempo);
-      if (f.transformado && !d.fim) efeitos.poder(f, alturaDe(f) * ESCALA * 1.4, tempo, D.TRANSFORMACOES[f.id].cor);
+      const oculto = f.manto > 0 && i !== duelo.eu;
+      if (f.energia >= 100 && !d.fim && !d.treino && !oculto) efeitos.aura(f, tempo);
+      if (f.transformado && !d.fim && !oculto) efeitos.poder(f, alturaDe(f) * ESCALA * 1.4, tempo, D.TRANSFORMACOES[f.id].cor);
       if (f.estado === 'carga' && !d.fim) efeitos.carga(visual(f.especial), pontosDaCarga(f, visual(f.especial)), f.t / G[f.especial].carga, f, tempo);
-      if (f.molhado > 0 && !d.fim) { const o = corpo(f); efeitos.pingar(o.x, o.y); }
+      if (d.fim) return;
+      const o = corpo(f), raio = alturaDe(f) * ESCALA * 0.75;
+      if (f.molhado > 0) efeitos.pingar(o.x, o.y);
+      /* De um rival invisível, nada o denuncia. */
+      if (f.manto > 0 && i !== duelo.eu) return;
+      if (f.reflexo > 0) efeitos.escudo(o.x, o.y, raio, tempo);
+      if (f.couraca > 0) efeitos.arcos(o.x, o.y, raio * 0.9);
+      if (f.grito > 0) efeitos.subindo(o.x, o.y, '248,113,113', 0.5);
+      if (f.lento > 0) efeitos.subindo(o.x, o.y, '163,230,53', 0.3);
     });
     if (!acabou) d.ataques.forEach(desenharAtaque);
     d.lutadores.forEach((f, i) => {
@@ -748,7 +848,8 @@
       }
       lado.classList.toggle('pronto', f.energia >= 100 && !d.treino);
       const estados = [f.estado === 'congelado' ? '❄️ congelado' : '', f.estado === 'preso' ? '⛓️ preso' : '', f.molhado > 0 ? '💧 molhado' : '', f.transformado ? '✨ transformado' : '',
-        f.clones.length ? '👥 ' + f.clones.length + (f.clones.length > 1 ? ' clones' : ' clone') : ''].filter(Boolean).join(' · ');
+        f.clones.length ? '👥 ' + f.clones.length + (f.clones.length > 1 ? ' clones' : ' clone') : '',
+        ...Object.keys(EFEITOS_NO_PLACAR).map((k) => (f[k] > 0 ? EFEITOS_NO_PLACAR[k] : ''))].filter(Boolean).join(' · ');
       const el = lado.querySelector('.du-estados');
       if (el.textContent !== estados) el.textContent = estados;
     });
@@ -779,7 +880,7 @@
     esquiva.disabled = !(ativo && (eu.estado === 'livre' || eu.estado === 'golpe') && eu.recarga <= 0);
     esquiva.querySelector('i').style.width = 100 * (1 - eu.recarga / D.DESVIO.recarga) + '%';
     const ele = d.lutadores[1 - duelo.eu];
-    if (ele.estado !== 'carga' && !d.ataques.some((a) => a.de !== duelo.eu && a.t < Math.max(0.7, G[a.tipo].atraso || 0))) duelo.ameaca = false;
+    if (ele.estado !== 'carga' && !d.ataques.some((a) => a.de !== duelo.eu && (a.ligado && forma(a.tipo) === 'continuo' || a.t < Math.max(0.7, G[a.tipo].atraso || 0)))) duelo.ameaca = false;
     esquiva.classList.toggle('urgente', duelo.ameaca && !esquiva.disabled);
   }
 

@@ -51,6 +51,16 @@
       '<li>' + produto.icone + ' Produz: <b>' + produto.nome.toLowerCase() + '</b> em ' + BL.bichos.tempo(a.tempo) + ' (venda: ' + num(produto.venda) + ' 🍃)</li></ul></article>';
   }
 
+  /* Todas as habilidades que podem ser escolhidas, com o custo, o tempo de treino e quem já as conhece. */
+  function habilidade(g) {
+    const m = G[g], donos = Object.keys(D.NATURAIS).filter((id) => D.NATURAIS[id].includes(g)).map((id) => F.PERSONAGENS[id].nome);
+    return '<li><span aria-hidden="true">' + m.icone + '</span> <b>' + m.nome + '</b> (⚡ ' + m.custo + '): ' + m.resumo +
+      ' <small>' + (donos.length ? 'Própria de: ' + donos.join(', ') + '. Os demais aprendem' : 'Aprendida') + ' no Campo de treino em ' + BL.bichos.tempo(m.aula * 60000) + '.</small></li>';
+  }
+  const todasAsHabilidades = () => '<h2>Habilidades</h2><p class="sub">São ' + D.APRENDIVEIS.length + ' habilidades. Em cada duelo, o animal leva três das que conhece; no combate livre, é possível experimentar todas.</p>' +
+    '<div class="cartao gl-animal"><details><summary>Ver todas as habilidades</summary><ul class="gl-golpes">' +
+    D.APRENDIVEIS.slice().sort((a, b) => G[a].nome.localeCompare(G[b].nome, 'pt-BR')).map(habilidade).join('') + '</ul></details></div>';
+
   const capi = () => '<article class="cartao gl-animal producao"><header><h3>Capi, a capivara</h3><span class="gl-selo">Mascote</span></header><div class="gl-topo">' + BL.mascote('acenando', 96) +
     '<p>Cuida da fazenda e acompanha a sua jornada. Não pode ser capturada: quem leva o nome “Capi, a Lenda Suprema” é a última adversária da Arena.</p></div></article>';
 
@@ -59,6 +69,7 @@
     const meus = Object.keys(F.PERSONAGENS).filter((id) => F.temBicho(BL.estado, id)).length;
     return '<p class="sub">Todos os animais do jogo. Você tem ' + meus + ' de ' + total + ' animais de batalha. A aparência deles muda nos níveis 5, 10 e 15.</p>' +
       '<h2>Animais de batalha</h2><div class="gl-lista">' + Object.entries(F.PERSONAGENS).map(deBatalha).join('') + '</div>' +
+      todasAsHabilidades() +
       '<h2>Animais de produção</h2><div class="gl-lista">' + Object.entries(F.ANIMAIS).map(deProducao).join('') + '</div>' +
       '<h2>Mascote</h2><div class="gl-lista">' + capi() + '</div>';
   }

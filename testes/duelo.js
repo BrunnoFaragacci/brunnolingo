@@ -65,7 +65,7 @@ assert(!D.especial(d, 0, 'gelo') && !D.desviar(d, 0), 'Quem carrega não repete 
 /* Todos os ataques atingem um alvo parado e erram quem desvia depois da mira. */
 const ATAQUES = TODOS.filter((g) => G[g].forma !== 'apoio');
 const FINAIS = Object.keys(D.TRANSFORMACOES).map((id) => D.TRANSFORMACOES[id].especial);
-assert.strictEqual(TODOS.length, 20);
+assert.strictEqual(TODOS.length, 36);
 assert.strictEqual(new Set(FINAIS).size, 5);
 FINAIS.forEach((g) => assert(G[g].final && !TODOS.includes(g), g));
 /* Os golpes em volta exigem o rival por perto. */
@@ -104,7 +104,7 @@ function comClones(golpe) {
   return danoEm(eventos, 1);
 }
 /* Presos ou erguidos, o rival já sofre o golpe inteiro; os demais ganham força com as cópias. */
-ATAQUES.filter((g) => !['esfera', 'turbilhao', 'telecinese'].includes(g)).forEach((g) => {
+ATAQUES.filter((g) => !['esfera', 'turbilhao', 'telecinese', 'tornado'].includes(g)).forEach((g) => {
   const base = bancada();
   aproximar(base, g);
   D.especial(base.d, 0, g);
@@ -165,6 +165,122 @@ b.ele.energia = 100;
 D.especial(b.d, 0, 'drenar');
 eventos = passar(b.d, 3);
 assert(b.eu.vida > 100 + danoEm(eventos, 1) * 0.7 && b.ele.energia < 100);
+
+/* Apoios: curar, enfurecer, refletir, proteger e sumir. */
+b = bancada();
+assert.strictEqual(D.impedimento(b.d, 0, 'espirito'), 'cheia');
+b.eu.vida = 100;
+D.especial(b.d, 0, 'espirito');
+passar(b.d, 1);
+assert(Math.abs(b.eu.vida - 100 - b.eu.total * G.espirito.cura) < 1, 'Cura');
+['grito', 'reflexo', 'couraca', 'manto'].forEach((g) => {
+  const c = bancada();
+  D.especial(c.d, 0, g);
+  passar(c.d, 0.7);
+  assert(c.eu[g] > 0 && D.impedimento(c.d, 0, g) === 'ativo', g);
+  passar(c.d, G[g].dura);
+  assert.strictEqual(c.eu[g], 0, 'O efeito de ' + g + ' acaba');
+});
+/* O grito aumenta o dano dos especiais. */
+b = bancada();
+D.especial(b.d, 0, 'grito');
+passar(b.d, 0.7);
+b.preparar();
+D.especial(b.d, 0, 'raio');
+assert(Math.abs(danoEm(passar(b.d, 1.5), 1) - b.eu.forca * G.raio.forca * D.GRITO.dano) < 3);
+/* O Reflexo devolve jatos e projéteis; os demais golpes passam. */
+['raio', 'fogo', 'orbes', 'anzol', 'machado', 'canhao'].forEach((g) => {
+  const c = bancada();
+  c.ele.energia = 100;
+  c.ele.reflexo = 9;
+  D.especial(c.d, 0, g);
+  const ev = passar(c.d, 5);
+  assert(ev.some((e) => e.tipo === 'refletiu'), 'Refletir ' + g);
+  assert.strictEqual(danoEm(ev, 1), 0, g + ' não atinge quem reflete');
+  assert(danoEm(ev, 0) > 0, g + ' volta a quem lançou');
+});
+b = bancada();
+b.ele.reflexo = 9;
+D.especial(b.d, 0, 'pedras');
+assert(danoEm(passar(b.d, 3), 1) > 0, 'Pedras não são refletidas');
+/* A couraça fere quem ataca. */
+b = bancada();
+b.ele.couraca = 9;
+D.especial(b.d, 0, 'raio');
+assert(danoEm(passar(b.d, 1.5), 0) > 0, 'Couraça contra especial');
+b = bancada();
+b.ele.couraca = 9;
+Object.assign(b.eu, { x: b.ele.x - 100, espera: 0, plano: { tipo: 'aproximar', t: 2 } });
+assert(passar(b.d, 0.6).some((e) => e.tipo === 'revide'), 'Couraça contra golpe comum');
+/* Invisível, o rival não é atingido por golpes comuns nem seguido pela mira. */
+b = bancada();
+Object.assign(b.eu, { x: b.ele.x - 100, espera: 0, plano: { tipo: 'aproximar', t: 2 } });
+b.ele.manto = 3;
+b.ele.visto = { x: b.ele.x, y: b.ele.y };
+assert.strictEqual(passar(b.d, 0.6).filter((e) => e.tipo === 'dano').length, 0);
+b = bancada();
+b.ele.energia = 100;
+assert(D.especial(b.d, 1, 'manto'));
+passar(b.d, 0.3);
+b.preparar();
+D.especial(b.d, 0, 'raio');
+b.ele.y = 480;
+assert.strictEqual(danoEm(passar(b.d, 1.5), 1), 0, 'A mira não acompanha o invisível');
+/* A maldição tira as habilidades por instantes. */
+b = bancada();
+b.ele.energia = 100;
+D.especial(b.d, 0, 'porquinho');
+passar(b.d, 2.2);
+assert(b.ele.porquinho > 0 && D.impedimento(b.d, 1, 'raio') === 'porquinho' && D.impedimento(b.d, 1, 'transformacao') === 'porquinho');
+passar(b.d, G.porquinho.maldicao);
+assert.notStrictEqual(D.impedimento(b.d, 1, 'raio'), 'porquinho');
+/* O anzol traz o rival para perto; o tornado o leva rumo ao centro. */
+b = bancada();
+D.especial(b.d, 0, 'anzol');
+passar(b.d, 1.4);
+assert(Math.abs(b.ele.x - b.eu.x) < 140, 'Anzol: ' + b.ele.x);
+b = bancada();
+b.ele.x = 800;
+D.especial(b.d, 0, 'tornado');
+passar(b.d, 2);
+assert(b.ele.x < 720, 'Tornado: ' + b.ele.x);
+/* O feixe fere cada vez mais; a nuvem deixa lento. */
+b = bancada();
+D.especial(b.d, 0, 'feixe');
+const pulsos = passar(b.d, 4).filter((e) => e.tipo === 'dano' && e.em === 1).map((e) => e.valor);
+assert(pulsos.length === G.feixe.partes && pulsos.every((v, i) => !i || v >= pulsos[i - 1]) && pulsos[G.feixe.partes - 1] > pulsos[0] * 5, pulsos.join());
+b = bancada();
+D.especial(b.d, 0, 'veneno');
+passar(b.d, 2);
+assert(b.ele.lento > 0);
+/* A carga imparável ganha força com a distância. */
+const corrida = (x) => { const c = bancada(); c.ele.x = x; D.especial(c.d, 0, 'disparada'); return danoEm(passar(c.d, 2.5), 1); };
+assert(corrida(760) > corrida(430) * 1.2);
+/* O machado acerta duas vezes. */
+b = bancada();
+D.especial(b.d, 0, 'machado');
+assert.strictEqual(passar(b.d, 3).filter((e) => e.tipo === 'contato').length, 2);
+/* Bots com os golpes novos lutam sem travar e usam os apoios. */
+const NOVOS = TODOS.slice(TODOS.indexOf('tronco'));
+assert.strictEqual(NOVOS.length, 16);
+const usados = new Set();
+for (let s = 1; s <= 160; s++) {
+  const tres = [NOVOS[s % 16], NOVOS[(s * 5 + 3) % 16], 'fogo'];
+  const l = D.criarContraBot('galo', 5, D.validarGolpes(tres), { id: 'touro', nivel: 5, golpes: D.validarGolpes([NOVOS[(s * 3) % 16], NOVOS[(s * 7 + 1) % 16], 'pedras']), vantagem: { vida: 1, golpe: 1, especial: 1 }, ia: D.IA_SELVAGEM }, semente(s));
+  const sorte = semente(s + 5);
+  while (!l.fim) {
+    l.eventos = [];
+    if (sorte() < 0.05) D.especial(l, 0, l.lutadores[0].golpes[Math.floor(sorte() * 3)]);
+    if (sorte() < 0.008) D.desviar(l, 0);
+    D.avancar(l);
+    l.eventos.forEach((e) => { if (e.golpe && e.de === 1) usados.add(e.golpe); });
+    dentroDoCampo(l);
+    assert(l.ataques.length < 60);
+    if (l.passos % 120 === 0) assert(D.conferir(D.desempacotar(JSON.parse(JSON.stringify(D.empacotar(l))))), 'Rede no passo ' + l.passos);
+  }
+  assert(l.lutadores.every((f) => [f.x, f.y, f.vida, f.energia, f.furia].every(Number.isFinite)));
+}
+NOVOS.forEach((g) => assert(usados.has(g), 'O bot nunca usou ' + g));
 
 /* Transformação: exige a fúria cheia, vale até o fim e libera um especial, uma única vez. */
 b = bancada();

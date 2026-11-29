@@ -36,7 +36,12 @@
      final: transformação e especial de cada transformação, que não são escolhidos nem treinados;
      como: golpe cujo desenho é aproveitado; congela: deixa o rival preso no gelo.
      forma: "jato" (feixe em linha), "trilha", "bola", "area" (sobre o alvo), "volta" (ao redor de quem
-     lança), "corpo" (o próprio animal avança), "orbes", "dreno" ou "apoio" (não atinge o rival). */
+     lança), "corpo" (o próprio animal avança), "orbes", "dreno", "rolo" (corre pelo campo), "anzol",
+     "bumerangue" (vai e volta), "continuo" (feixe mantido), "nuvem" (área que permanece), "bando"
+     (ajudantes) ou "apoio" (não atinge o rival).
+     Nos apoios, "dura" é o tempo do efeito, guardado no animal sob o nome do golpe. Em área: "puxa" a
+     arrasta para o centro do campo, "redondo" faz o desvio afastar-se do centro dela e "ondas" repete o
+     golpe. */
   const GOLPES_ESPECIAIS = {
     agua: { nome: 'Jato d’água', icone: '💧', forma: 'jato', aula: 15, custo: 60, carga: 1, trava: 0.55, recuo: 0.9, duracao: 0.9, forca: 3.8, largura: 70, velocidade: 2400,
       partes: 5, atordoa: 0.85, empurrao: 130, molha: true, resumo: 'Dois jatos que empurram e deixam o rival molhado.' },
@@ -80,6 +85,39 @@
     tempestade: { nome: 'Tempestade de pedras', icone: '☄️', forma: 'area', aula: 60, custo: 75, carga: 1, trava: 0.6, recuo: 0.6, duracao: 2, forca: 5.2, raio: 160, atraso: 1.3,
       atordoa: 1, quebra: true, resumo: 'Rochas flutuam e desabam sobre uma área enorme.' },
 
+    tronco: { nome: 'Tronco rolante', icone: '🪵', forma: 'rolo', aula: 5, custo: 35, carga: 0.45, trava: 0.25, recuo: 0.35, duracao: 1.1, forca: 2, largura: 70, velocidade: 720,
+      atordoa: 0.6, empurrao: 200, quebra: true, resumo: 'Um tronco atravessa o campo e empurra o rival.' },
+    espirito: { nome: 'Espírito curativo', icone: '💚', forma: 'apoio', aula: 30, custo: 55, carga: 0.5, trava: 9, recuo: 0.2, duracao: 0, forca: 0, cura: 0.13,
+      resumo: 'Recupera parte da vida.' },
+    grito: { nome: 'Grito de guerra', icone: '📣', forma: 'apoio', aula: 15, custo: 40, carga: 0.35, trava: 9, recuo: 0.15, duracao: 0, forca: 0, dura: 7,
+      resumo: 'Por alguns instantes, corre mais, golpeia mais depressa e causa mais dano.' },
+    tornado: { nome: 'Tornado', icone: '🌬️', forma: 'area', aula: 30, custo: 50, carga: 0.65, trava: 0.4, recuo: 0.3, duracao: 2.1, forca: 1.9, raio: 135, atraso: 0.3,
+      puxa: true, redondo: true, prende: { tipo: 'vento', dura: 1.7, partes: 4, intervalo: 0.4 }, resumo: 'Puxa o rival ao centro do campo e o segura, pronto para uma combinação.' },
+    reflexo: { nome: 'Reflexo', icone: '🪞', forma: 'apoio', aula: 30, custo: 30, carga: 0.15, trava: 9, recuo: 0.1, duracao: 0, forca: 0, dura: 3.5,
+      resumo: 'Devolve o próximo jato ou projétil ao rival.' },
+    flechas: { nome: 'Chuva de flechas', icone: '🏹', forma: 'area', aula: 15, custo: 55, carga: 0.75, trava: 0.45, recuo: 0.5, duracao: 1.5, forca: 3, raio: 165, atraso: 0.35,
+      ondas: 3, intervalo: 0.35, redondo: true, atordoa: 0.25, resumo: 'Três ondas de flechas cobrem uma área ampla.' },
+    veneno: { nome: 'Nuvem venenosa', icone: '🧪', forma: 'nuvem', aula: 30, custo: 45, carga: 0.65, trava: 0.4, recuo: 0.3, duracao: 4, forca: 3, raio: 135, atraso: 0.35,
+      partes: 8, intervalo: 0.45, redondo: true, resumo: 'Uma nuvem fere aos poucos e deixa o rival lento.' },
+    barril: { nome: 'Barril surpresa', icone: '🛢️', forma: 'bando', aula: 30, custo: 55, carga: 0.6, trava: 0.35, recuo: 0.35, duracao: 3.4, forca: 4, raio: 110, atraso: 0.6,
+      quantos: 3, partes: 4, intervalo: 0.65, velocidade: 200, resumo: 'Um barril cai e solta três ajudantes que perseguem o rival. O desvio os despista.' },
+    anzol: { nome: 'Anzol', icone: '🪝', forma: 'anzol', aula: 15, custo: 30, carga: 0.45, trava: 0.25, recuo: 0.3, duracao: 0.7, forca: 1.5, largura: 55, velocidade: 1400,
+      puxao: 0.8, resumo: 'Fisga o rival e o traz para perto.' },
+    feixe: { nome: 'Feixe crescente', icone: '🐲', forma: 'continuo', aula: 30, custo: 50, carga: 0.6, trava: 0.35, recuo: 2, duracao: 2, forca: 6.4, alcance: 560, partes: 8, intervalo: 0.22,
+      resumo: 'O dano aumenta enquanto o feixe dura. O desvio o rompe.' },
+    canhao: { nome: 'Canhão carregado', icone: '💥', forma: 'jato', aula: 60, custo: 85, carga: 2.3, trava: 1.8, recuo: 0.9, duracao: 0.7, forca: 8, largura: 90, velocidade: 3000,
+      partes: 3, atordoa: 1, empurrao: 200, resumo: 'Um preparo muito longo para um disparo devastador.' },
+    couraca: { nome: 'Couraça elétrica', icone: '🛡️', forma: 'apoio', aula: 15, custo: 35, carga: 0.3, trava: 9, recuo: 0.15, duracao: 0, forca: 0, dura: 7,
+      resumo: 'Por alguns instantes, fere quem o atacar.' },
+    manto: { nome: 'Manto invisível', icone: '🫥', forma: 'apoio', aula: 60, custo: 35, carga: 0.2, trava: 9, recuo: 0.1, duracao: 0, forca: 0, dura: 4,
+      resumo: 'Fica invisível por um instante e golpeia mais depressa.' },
+    disparada: { nome: 'Carga imparável', icone: '🐎', forma: 'corpo', aula: 15, custo: 45, carga: 0.55, trava: 0.35, recuo: 0.9, duracao: 0.85, forca: 1.9, largura: 78, percurso: 0.7, alem: 150,
+      impulso: 0.8, atordoa: 0.8, empurrao: 140, quebra: true, resumo: 'Quanto mais longa a corrida, mais forte o impacto.' },
+    machado: { nome: 'Machado bumerangue', icone: '🪓', forma: 'bumerangue', aula: 15, custo: 45, carga: 0.5, trava: 0.3, recuo: 0.6, duracao: 1.2, forca: 2.8, largura: 62, alem: 150,
+      ondas: 2, atordoa: 0.35, quebra: true, resumo: 'Acerta o rival na ida e na volta.' },
+    porquinho: { nome: 'Maldição do porquinho', icone: '🐷', forma: 'orbes', aula: 60, custo: 55, carga: 0.8, trava: 0.45, recuo: 0.4, duracao: 1.4, forca: 2.4, quantos: 1, velocidade: 800,
+      maldicao: 3.5, resumo: 'O rival vira porquinho e fica sem as habilidades por um instante.' },
+
     transformacao: { nome: 'Transformação', icone: '✨', forma: 'apoio', final: true, como: 'evolucao', custo: 0, carga: 0.8, trava: 9, recuo: 0.5, duracao: 0, forca: 0,
       resumo: 'Muda de forma até o fim da luta, causa 25% a mais de dano e libera um especial.' },
     sopro: { nome: 'Sopro da Fênix', icone: '🐦‍🔥', forma: 'jato', final: true, como: 'lancachamas', custo: 0, carga: 0.8, trava: 0.45, recuo: 1.2, duracao: 1.2, forca: 6, largura: 85, velocidade: 1300,
@@ -120,7 +158,7 @@
   const COMBOS = {
     gelo: REFORCADO, nevasca: REFORCADO,
     raio: SUPER, descarga: SUPER, trovoada: SUPER,
-    pedras: QUEBROU, salto: QUEBROU, rolamento: QUEBROU,
+    pedras: QUEBROU, salto: QUEBROU, rolamento: QUEBROU, tronco: QUEBROU, disparada: QUEBROU, machado: QUEBROU,
     fogo: CHOQUE_TERMICO, lancachamas: CHOQUE_TERMICO, sopro: CHOQUE_TERMICO,
     psiquico: CRITICO, tempestade: CRITICO, meteoros: CRITICO, orbes: CRITICO, matilha: CRITICO
   };
@@ -137,6 +175,16 @@
   /* A fúria, que permite a transformação, enche com o tempo e com o dano recebido. */
   const FURIA = { porSegundo: 4, dano: 90 };
   const DRENO = { cura: 0.8, tirada: 4, ganha: 3 };
+  /* Efeitos temporários: apoios, maldição do porquinho e lentidão. */
+  const GRITO = { dano: 1.25, vel: 1.35, ritmo: 0.7 };
+  /* Força da descarga contra quem ataca a couraça, em golpes comuns. */
+  const COURACA = { golpe: 0.7, especial: 0.9 };
+  const MANTO = { ritmo: 0.45 };
+  const LENTIDAO = { vel: 0.55, dura: 0.7 };
+  const EFEITOS = ['reflexo', 'grito', 'couraca', 'manto', 'porquinho', 'lento'];
+  /* Formas de golpe que o Reflexo devolve. */
+  const REFLETIVEIS = ['jato', 'bola', 'orbes', 'anzol', 'bumerangue'];
+  const CENTRO = { x: 480, y: 360 };
 
   const tem = (objeto, chave) => Object.prototype.hasOwnProperty.call(objeto, chave);
   const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -166,7 +214,8 @@
       ritmo: m.ritmo, vel: m.vel, voa: !!m.voa, energiaK: 1, furiaK: 1, energia: ENERGIA.inicial, estado: 'livre', t: 0, dura: 0, espera: 0.4, recarga: 0, protegido: 0, molhado: 0,
       furia: 0, transformado: false, transformadoEm: 0, usouEspecial: false, adiar: 0,
       andando: false, plano: { tipo: 'aproximar', t: 2.5 }, foco: null, especial: '', alvo: null, mira: null, travada: false, desvio: null, empurrao: null, feridas: [],
-      preso: '', manobra: null, clones: [], reacao: null, pensando: null, paciencia: 0, proximo: ''
+      preso: '', manobra: null, clones: [], reacao: null, pensando: null, paciencia: 0, proximo: '', arrasto: null, visto: null,
+      reflexo: 0, grito: 0, couraca: 0, manto: 0, porquinho: 0, lento: 0
     };
   }
 
@@ -232,7 +281,8 @@
   }
 
   function caminhar(f, destino, rapidez) {
-    const dx = destino.x - f.x, dy = destino.y - f.y, dist = Math.hypot(dx, dy), passo = f.vel * rapidez * PASSO;
+    const ritmo = rapidez * (f.grito > 0 ? GRITO.vel : 1) * (f.lento > 0 ? LENTIDAO.vel : 1);
+    const dx = destino.x - f.x, dy = destino.y - f.y, dist = Math.hypot(dx, dy), passo = f.vel * ritmo * PASSO;
     if (dist < 4) return;
     const p = dentro({ x: f.x + dx / dist * Math.min(passo, dist), y: f.y + dy / dist * Math.min(passo, dist) });
     f.andando = Math.hypot(p.x - f.x, p.y - f.y) > passo * 0.15;
@@ -241,7 +291,13 @@
   }
 
   /* O golpe ainda está a caminho e pode ser evitado? */
-  const aCaminho = (a) => !a.fim && forma(a.tipo) !== 'dreno' && a.t < Math.max(0.7, GOLPES_ESPECIAIS[a.tipo].atraso || 0);
+  const aCaminho = (a) => !a.fim && !['dreno', 'continuo'].includes(forma(a.tipo)) && a.t < Math.max(0.7, GOLPES_ESPECIAIS[a.tipo].atraso || 0);
+
+  /* O ponto está sob uma nuvem ou uma chuva do adversário que ainda fere? */
+  const sobZona = (d, i, p) => d.ataques.some((a) => {
+    const g = GOLPES_ESPECIAIS[a.tipo];
+    return a.de !== i && !a.fim && (g.forma === 'nuvem' || (g.forma === 'area' && g.ondas && a.onda < g.ondas)) && emRaio(p, a.mira, g.raio + 8);
+  });
 
   /* Há um especial mirado ou a caminho contra este lado? */
   const ameacado = (d, i) => {
@@ -256,12 +312,18 @@
        demorada, não volta para a área. */
     const demorado = d.ataques.some((a) => a.de !== i && !a.estourou && GOLPES_ESPECIAIS[a.tipo].atraso > 1);
     const rapidez = demorado ? 0 : ameacado(d, i) ? 0.2 : 1;
+    const andar = (destino, ritmo) => {
+      const antes = { x: f.x, y: f.y };
+      caminhar(f, destino, ritmo);
+      if (sobZona(d, i, f) && !sobZona(d, i, antes)) Object.assign(f, antes, { andando: false });
+    };
     if (!f.foco || !existe(outro, f.foco)) f.foco = escolher(d, presencas(outro));
+    if (outro.manto > 0 && f.foco === outro && f.plano.tipo === 'aproximar') planejar(d, f, outro, 'rodear');
     f.plano.t -= PASSO;
     if (f.plano.tipo === 'esperar') {
       if (f.plano.t <= 0) planejar(d, f, outro, 'aproximar');
     } else if (f.plano.tipo === 'rodear') {
-      caminhar(f, f.plano.ponto, 0.8 * rapidez);
+      andar(f.plano.ponto, 0.8 * rapidez);
       if (f.plano.t <= 0) planejar(d, f, outro, 'aproximar');
     } else {
       const alvo = f.foco;
@@ -270,14 +332,14 @@
       if (alvo.x + lado * junto < LIMITES.x0 || alvo.x + lado * junto > LIMITES.x1) lado = -lado;
       if (aoAlcance(f, alvo)) {
         if (f.espera <= 0) { f.estado = 'golpe'; f.t = 0; f.acertou = false; d.eventos.push({ tipo: 'golpe', de: i }); }
-      } else caminhar(f, { x: alvo.x + lado * junto, y: alvo.y }, rapidez);
+      } else andar({ x: alvo.x + lado * junto, y: alvo.y }, rapidez);
       if (f.plano.t <= 0) planejar(d, f, outro, 'rodear');
     }
   }
 
   /* Transformado, quem ataca causa mais dano. O dano recebido enche a fúria. */
   function ferir(d, i, dano, especial) {
-    const f = d.lutadores[i], valor = dano * (d.lutadores[1 - i].transformado ? TRANSFORMADO : 1);
+    const f = d.lutadores[i], quem = d.lutadores[1 - i], valor = dano * (quem.transformado ? TRANSFORMADO : 1) * (quem.grito > 0 ? GRITO.dano : 1);
     f.vida = Math.max(0, f.vida - valor);
     if (!f.transformado && !f.casa) f.furia = Math.min(100, f.furia + valor / f.total * FURIA.dano * f.furiaK);
     d.eventos.push({ tipo: 'dano', em: i, valor: Math.round(valor), especial });
@@ -294,14 +356,14 @@
   }
 
   function livrar(d, f, outro) {
-    Object.assign(f, { estado: 'livre', t: 0, empurrao: null, preso: '', manobra: null });
+    Object.assign(f, { estado: 'livre', t: 0, empurrao: null, preso: '', manobra: null, arrasto: null });
     planejar(d, f, outro, 'rodear');
   }
 
   /* Interrompe o que o animal fazia. Quem preparava um especial recupera parte da energia. */
   function interromper(f, estado, dura) {
     if (f.estado === 'carga') f.energia = Math.min(100, f.energia + GOLPES_ESPECIAIS[f.especial].custo * ENERGIA.devolvida);
-    Object.assign(f, { estado, t: 0, dura, andando: false, reacao: null, empurrao: null, preso: '', manobra: null });
+    Object.assign(f, { estado, t: 0, dura, andando: false, reacao: null, empurrao: null, preso: '', manobra: null, arrasto: null });
   }
 
   /* ---------- Comandos ---------- */
@@ -310,6 +372,7 @@
   function impedimento(d, i, tipo) {
     const f = d.lutadores[i], g = tem(GOLPES_ESPECIAIS, tipo) ? GOLPES_ESPECIAIS[tipo] : null, forma = tem(TRANSFORMACOES, f.id) ? TRANSFORMACOES[f.id] : null;
     if (d.fim || !g) return 'indisponivel';
+    if (f.porquinho > 0) return 'porquinho';
     if (tipo === 'transformacao') {
       if (!forma) return 'indisponivel';
       if (f.transformado) return 'ativo';
@@ -323,7 +386,10 @@
     }
     if (!f.golpes.includes(tipo)) return 'indisponivel';
     if (!podeAgir(f)) return 'ocupado';
-    if (tipo === 'clones' && f.clones.length) return 'ativo';
+    if (g.forma === 'apoio') {
+      if (tipo === 'clones' ? f.clones.length : f[tipo] > 0) return 'ativo';
+      if (g.cura && !d.treino && f.vida >= f.total) return 'cheia';
+    }
     return f.energia < g.custo ? 'energia' : '';
   }
 
@@ -333,12 +399,21 @@
     return !!c && (c.quando === 'molhado' ? outro.molhado > 0.8 : outro.estado === c.quando);
   }
 
+  /* Os golpes que puxam são lançados entre o alvo e o centro do campo. */
+  function mirar(tipo, p) {
+    if (!GOLPES_ESPECIAIS[tipo].puxa) return { x: p.x, y: p.y };
+    const dx = CENTRO.x - p.x, dy = CENTRO.y - p.y, n = Math.hypot(dx, dy) || 1, k = Math.min(110, n) / n;
+    return { x: p.x + dx * k, y: p.y + dy * k };
+  }
+
   /* Usa um golpe especial do lutador i. */
   function especial(d, i, tipo) {
     if (impedimento(d, i, tipo)) return false;
     const f = d.lutadores[i], outro = d.lutadores[1 - i], alvo = escolher(d, presencas(outro));
     f.energia -= GOLPES_ESPECIAIS[tipo].custo;
-    Object.assign(f, { estado: 'carga', especial: tipo, t: 0, andando: false, travada: false, pensando: null, alvo, mira: { x: alvo.x, y: alvo.y } });
+    /* De um rival invisível, só se sabe o lugar em que sumiu. */
+    const onde = alvo === outro && outro.manto > 0 && outro.visto ? outro.visto : alvo;
+    Object.assign(f, { estado: 'carga', especial: tipo, t: 0, andando: false, travada: false, pensando: null, alvo, mira: mirar(tipo, onde) });
     d.eventos.push({ tipo: 'carga', de: i, golpe: tipo });
     return true;
   }
@@ -351,11 +426,12 @@
     const golpe = voando ? voando.tipo : outro.estado === 'carga' ? outro.especial : '';
     const origem = voando ? voando.origem : outro, ameaca = voando ? voando.mira : outro.estado === 'carga' ? outro.mira : f;
     let para;
-    if (golpe && forma(golpe) === 'volta') {
-      /* Dos golpes em volta, o salto afasta-se de quem os lança. */
-      const rumo = Math.atan2(f.y - origem.y, f.x - origem.x || 1);
+    if (golpe && (forma(golpe) === 'volta' || GOLPES_ESPECIAIS[golpe].redondo)) {
+      /* Dos golpes em volta e das áreas amplas, o salto afasta-se do centro. */
+      const centro = forma(golpe) === 'volta' ? origem : ameaca;
+      const rumo = Math.atan2(f.y - centro.y, f.x - centro.x || 1);
       para = [0, 1.1, -1.1].map((giro) => dentro({ x: f.x + Math.cos(rumo + giro) * 250, y: f.y + Math.sin(rumo + giro) * 250 }))
-        .sort((a, b) => distancia(b, origem) - distancia(a, origem))[0];
+        .sort((a, b) => distancia(b, centro) - distancia(a, centro))[0];
     } else {
       /* O salto é perpendicular à linha da ameaça, para o lado com mais espaço. */
       const dx = ameaca.x - origem.x, dy = ameaca.y - origem.y, n = Math.hypot(dx, dy) || 1;
@@ -402,16 +478,17 @@
     const f = d.lutadores[i], outro = d.lutadores[1 - i], g = GOLPES_ESPECIAIS[f.especial];
     if (!f.travada && g.forma !== 'apoio') {
       if (!existe(outro, f.alvo)) f.alvo = outro;
-      /* Quem salta no instante da mira deixa-a no ponto de partida. */
-      const p = f.alvo === outro && outro.estado === 'desvio' ? outro.desvio.de : f.alvo;
-      f.mira = { x: p.x, y: p.y };
+      /* Quem salta no instante da mira deixa-a no ponto de partida; quem fica invisível, no ponto em que sumiu. */
+      if (!(f.alvo === outro && outro.manto > 0)) f.mira = mirar(f.especial, f.alvo === outro && outro.estado === 'desvio' ? outro.desvio.de : f.alvo);
       if (f.t >= g.trava) {
         f.travada = true;
         d.eventos.push({ tipo: 'trava', de: i, golpe: f.especial });
         if (outro.ia) {
           /* Contra um jato, o animal do jogo às vezes responde com o seu. */
           const jato = g.forma === 'jato' && outro.golpes.find((x) => forma(x) === 'jato' && !impedimento(d, 1 - i, x));
-          if (jato && d.sorteio() < outro.ia.confronto) especial(d, 1 - i, jato);
+          const espelho = REFLETIVEIS.includes(g.forma) && outro.golpes.includes('reflexo') && !impedimento(d, 1 - i, 'reflexo');
+          if (espelho && d.sorteio() < outro.ia.confronto) especial(d, 1 - i, 'reflexo');
+          else if (jato && d.sorteio() < outro.ia.confronto) especial(d, 1 - i, jato);
           else if (d.sorteio() < outro.ia.esquiva) outro.reacao = 0.1 + d.sorteio() * 0.3;
         }
       }
@@ -425,9 +502,17 @@
     Object.assign(f, { estado: 'lancando', t: 0, dura: g.recuo });
     if (g.forma === 'apoio') {
       if (tipo === 'clones') criarClones(d, i);
-      else {
+      else if (tipo === 'transformacao') {
         Object.assign(f, { transformado: true, transformadoEm: d.passos, furia: 0 });
         d.eventos.push({ tipo: 'transformou', de: i });
+      } else {
+        let valor = 0;
+        if (g.cura) {
+          valor = Math.min(f.total - f.vida, f.total * g.cura);
+          f.vida += valor;
+        } else f[tipo] = g.dura;
+        if (tipo === 'manto') f.visto = { x: f.x, y: f.y };
+        d.eventos.push({ tipo: 'apoio', de: i, golpe: tipo, valor: Math.round(valor) });
       }
       return;
     }
@@ -443,11 +528,13 @@
         : n ? dentro({ x: (origem.x + f.mira.x) / 2, y: (origem.y + f.mira.y) / 2 }) : origem;
       const base = {
         tipo, de: i, quem, origem, mira, forca: f.forca * g.forca * (n ? CLONES.forca : 1), copia: n > 0, t: 0, atingidos: [],
-        estourou: false, estourouEm: 0, acertou: false, pulso: 0, fim: false, mudo: false, choque: null
+        estourou: false, estourouEm: 0, acertou: false, pulso: 0, fim: false, mudo: false, choque: null, onda: 0, feitos: 0, voltou: false, refletido: false, revidado: false
       };
-      if (g.forma === 'orbes') {
+      if (g.forma === 'orbes' || g.forma === 'bando') {
         for (let k = 0; k < g.quantos; k++) {
-          d.ataques.push(Object.assign({}, base, { n: ++d.serie, ordem: k, t: -(0.3 + 0.14 * k), x: quem.x, y: quem.y, rumo: null, alvo: f.alvo, forca: base.forca / g.quantos, atingidos: [], mudo: k < g.quantos - 1 }));
+          /* Os ajudantes chegam juntos, dentro do barril; as esferas partem uma após a outra. */
+          const t = g.forma === 'bando' ? -g.atraso : -(0.3 + 0.14 * k);
+          d.ataques.push(Object.assign({}, base, { n: ++d.serie, ordem: k, t, x: quem.x, y: quem.y, rumo: null, alvo: f.alvo, forca: base.forca / g.quantos, atingidos: [], mudo: k < g.quantos - 1 }));
         }
         return;
       }
@@ -505,7 +592,7 @@
   /* Distância percorrida por um golpe que avança em linha, medida no chão. */
   function alcance(a) {
     const g = GOLPES_ESPECIAIS[a.tipo], ate = Math.hypot(a.mira.x - a.origem.x, a.mira.y - a.origem.y);
-    const alem = g.forma === 'jato' ? 260 : g.forma === 'trilha' ? 140 : 0;
+    const alem = { jato: 260, trilha: 140, anzol: 200, rolo: 320 }[g.forma] || 0;
     return Math.min(g.velocidade * a.t, ate + alem);
   }
   /* O ponto está sobre a linha já percorrida pelo golpe? */
@@ -515,20 +602,64 @@
     return ao >= 0 && ao <= alcance(a) + 40 && lado <= meia;
   }
 
+  /* O Reflexo devolve o golpe ao rival, partindo de quem o refletiu. */
+  function refletir(d, a, alvo) {
+    const i = 1 - a.de, f = d.lutadores[i], tipo = forma(a.tipo);
+    if (alvo !== f || !(f.reflexo > 0) || a.refletido || !REFLETIVEIS.includes(tipo)) return false;
+    const rival = d.lutadores[a.de];
+    d.ataques.push(Object.assign({}, a, {
+      n: ++d.serie, de: i, quem: f, origem: { x: f.x, y: f.y }, mira: { x: rival.x, y: rival.y }, t: 0, atingidos: [], estourou: false, estourouEm: 0, acertou: false, pulso: 0,
+      fim: false, copia: false, mudo: false, choque: null, onda: 0, voltou: false, refletido: true, x: f.x, y: f.y, rumo: null, alvo: rival
+    }));
+    Object.assign(a, { fim: true, mudo: true });
+    /* As demais esferas da mesma rajada também voltam. */
+    f.reflexo = tipo === 'orbes' ? Math.min(f.reflexo, 1) : 0;
+    d.eventos.push({ tipo: 'refletiu', de: i, golpe: a.tipo });
+    return true;
+  }
+
+  /* A couraça fere quem lançou o especial, uma vez por golpe. */
+  function revidar(d, i, dano) {
+    const f = d.lutadores[i];
+    ferir(d, 1 - i, f.forca * dano, true);
+    d.eventos.push({ tipo: 'revide', de: i });
+  }
+
   /* Efeito de um especial sobre quem ele alcançou. */
   function acertar(d, a, alvo) {
     const i = 1 - a.de, f = d.lutadores[i], g = GOLPES_ESPECIAIS[a.tipo];
+    if (refletir(d, a, alvo)) return;
     a.atingidos.push(alvo);
     if (alvo !== f) { desfazerClone(d, i, alvo); return; }
     a.acertou = true;
     const congelado = f.estado === 'congelado', valeu = combina(d, a.de, a.tipo);
-    const dano = a.forca * (valeu ? COMBOS[a.tipo].vezes : 1);
+    const impulso = g.impulso ? 1 + Math.min(g.impulso, distancia(a.origem, a.quem) / 600) : 1;
+    const dano = a.forca / (g.ondas || 1) * impulso * (valeu ? COMBOS[a.tipo].vezes : 1);
     d.eventos.push({ tipo: 'contato', em: i, golpe: a.tipo });
     if (valeu) d.eventos.push({ tipo: 'combo', de: a.de, golpe: a.tipo });
+    if (f.couraca > 0 && !a.revidado) { a.revidado = true; revidar(d, i, COURACA.especial); }
+    if (g.maldicao) {
+      ferir(d, i, dano, true);
+      f.porquinho = g.maldicao;
+      d.eventos.push({ tipo: 'enfeiticou', em: i });
+      if (f.estado === 'carga') interromper(f, 'atingido', 0.35);
+      return;
+    }
+    if (g.puxao) {
+      ferir(d, i, dano, true);
+      if (f.estado === 'preso') return;
+      const dono = d.lutadores[a.de], lado = Math.sign(f.x - dono.x) || 1;
+      interromper(f, 'preso', g.puxao);
+      f.preso = 'anzol';
+      f.arrasto = { para: dentro({ x: dono.x + lado * 115, y: dono.y }), resta: g.puxao * 0.6 };
+      d.eventos.push({ tipo: 'preso', em: i, golpe: a.tipo });
+      return;
+    }
     if (g.prende) {
       /* O dano é aplicado aos poucos, enquanto o alvo está preso. */
       interromper(f, 'preso', g.prende.dura);
       f.preso = g.prende.tipo;
+      if (g.puxa) f.arrasto = { para: { x: a.mira.x, y: a.mira.y }, resta: g.prende.dura * 0.5 };
       f.feridas.push({ restam: g.prende.partes, proximo: 0, valor: dano / g.prende.partes, intervalo: g.prende.intervalo });
       d.eventos.push({ tipo: 'preso', em: i, golpe: a.tipo });
       return;
@@ -542,7 +673,8 @@
     }
     if (g.congela) {
       ferir(d, i, dano, true);
-      if (f.estado === 'preso') return;
+      /* A carga imparável não é detida nem pelo gelo. */
+      if (f.estado === 'preso' || (f.manobra && GOLPES_ESPECIAIS[f.manobra.tipo].impulso)) return;
       const resto = congelado ? f.dura - f.t : 0;
       f.molhado = 0;
       interromper(f, 'congelado', Math.max(valeu ? ESTADOS.congeladoMolhado : ESTADOS.congelado, resto));
@@ -595,14 +727,103 @@
       return;
     }
     /* A esfera segue o alvo que anda; um salto para longe da mira a despista. */
-    const alvo = existe(f, a.alvo) && distancia(a.alvo, a.mira) < 90 ? a.alvo : a.mira, perto = distancia(a, alvo);
+    const alvo = existe(f, a.alvo) && distancia(a.alvo, a.mira) < 90 && !(a.alvo === f && f.manto > 0) ? a.alvo : a.mira, perto = distancia(a, alvo);
     /* Já perto, ela segue reto. */
     if (!a.rumo || perto > 130) a.rumo = { x: (alvo.x - a.x) / (perto || 1), y: (alvo.y - a.y) / (perto || 1) };
     a.x += a.rumo.x * g.velocidade * PASSO;
     a.y += a.rumo.y * g.velocidade * PASSO;
     const tocou = alvos().find((p) => emRaio(p, a, 45));
     if (tocou) { acertar(d, a, tocou); a.fim = true; }
+    else if (a.refletido && a.t >= g.duracao) a.fim = true;
     else if (a.t >= g.duracao) a.fim = true;
+  }
+
+  /* O machado vai até além do alvo e volta a quem o lançou, acertando nas duas passagens. */
+  function avancarBumerangue(d, a, alvos) {
+    const g = GOLPES_ESPECIAIS[a.tipo], dono = d.lutadores[a.de], k = Math.min(1, a.t / g.duracao);
+    if (!a.voltou && k >= 0.5) { a.voltou = true; a.atingidos = []; }
+    const dx = a.mira.x - a.origem.x, dy = a.mira.y - a.origem.y, n = Math.hypot(dx, dy) || 1;
+    const ponta = { x: a.origem.x + dx / n * (n + g.alem), y: a.origem.y + dy / n * (n + g.alem) };
+    const base = !a.voltou ? a.origem : existe(dono, a.quem) ? a.quem : dono, s = Math.sin(Math.PI * k);
+    a.x = base.x + (ponta.x - base.x) * s;
+    a.y = base.y + (ponta.y - base.y) * s;
+    alvos().filter((p) => emRaio(p, a, g.largura)).forEach((p) => { if (!a.fim) acertar(d, a, p); });
+  }
+
+  /* Feixe mantido por quem o lançou: cada pulso fere mais que o anterior. */
+  function avancarContinuo(d, a) {
+    const g = GOLPES_ESPECIAIS[a.tipo], i = 1 - a.de, f = d.lutadores[i], dono = d.lutadores[a.de];
+    if (!existe(dono, a.quem) || dono.estado !== 'lancando') { a.fim = true; return; }
+    a.mira = { x: f.x, y: f.y };
+    a.origem = { x: a.quem.x, y: a.quem.y };
+    if (!a.ligado) {
+      if (distancia(a.quem, f) <= g.alcance && f.protegido <= 0 && f.manto <= 0) {
+        a.ligado = a.acertou = true;
+        d.eventos.push({ tipo: 'contato', em: i, golpe: a.tipo });
+        d.eventos.push({ tipo: 'ligou', de: a.de, golpe: a.tipo });
+        if (f.ia && !a.copia && d.sorteio() < f.ia.esquiva) f.reacao = 0.5 + d.sorteio() * 0.8;
+        if (f.couraca > 0) revidar(d, i, COURACA.especial);
+      } else if (a.t > 0.1) a.fim = true;
+      return;
+    }
+    if (f.estado === 'desvio' || f.manto > 0 || distancia(a.quem, f) > g.alcance + 90) { a.fim = true; return; }
+    a.pulso += PASSO;
+    if (a.pulso < g.intervalo) return;
+    a.pulso -= g.intervalo;
+    a.feitos++;
+    ferir(d, i, a.forca * a.feitos * 2 / (g.partes * (g.partes + 1)), true);
+    if (a.feitos >= g.partes) a.fim = true;
+  }
+
+  /* A nuvem permanece no lugar: fere aos poucos e atrasa quem estiver dentro. */
+  function avancarNuvem(d, a) {
+    const g = GOLPES_ESPECIAIS[a.tipo], i = 1 - a.de, f = d.lutadores[i];
+    if (a.t < g.atraso) return;
+    if (!a.estourou) {
+      a.estourou = true;
+      a.estourouEm = a.t;
+      a.pulso = g.intervalo;
+      d.eventos.push({ tipo: 'erupcao', golpe: a.tipo, x: a.mira.x, y: a.mira.y, de: a.de });
+    }
+    const dentroDela = f.protegido <= 0 && emRaio(f, a.mira, g.raio);
+    if (dentroDela) f.lento = LENTIDAO.dura;
+    a.pulso += PASSO;
+    if (a.pulso < g.intervalo || a.feitos >= g.partes) return;
+    a.pulso = 0;
+    a.feitos++;
+    f.clones.filter((c) => emRaio(c, a.mira, g.raio)).forEach((c) => desfazerClone(d, i, c));
+    if (!dentroDela) return;
+    if (!a.acertou) { a.acertou = true; d.eventos.push({ tipo: 'contato', em: i, golpe: a.tipo }); }
+    ferir(d, i, a.forca / g.partes, true);
+  }
+
+  /* Ajudantes do barril: caem junto à mira, perseguem o rival e o mordem até se cansarem. */
+  function avancarBando(d, a) {
+    const g = GOLPES_ESPECIAIS[a.tipo], i = 1 - a.de, f = d.lutadores[i];
+    if (a.t < 0) return;
+    if (!a.estourou) {
+      a.estourou = true;
+      if (!a.ordem) d.eventos.push({ tipo: 'erupcao', golpe: a.tipo, x: a.mira.x, y: a.mira.y, de: a.de });
+      /* Se o barril cai longe de todos, ninguém sai atrás deles. */
+      if (f.protegido > 0 || !emRaio(f, a.mira, g.raio)) { a.fim = true; return; }
+      Object.assign(a, dentro({ x: a.mira.x + [-62, 62, 0][a.ordem % 3], y: a.mira.y + [10, 10, 45][a.ordem % 3] }));
+    }
+    const dist = distancia(a, f);
+    if (f.estado === 'desvio' && dist < 190) { a.fim = true; d.eventos.push({ tipo: 'sumiu', de: a.de, x: a.x, y: a.y }); return; }
+    if (dist > 70) {
+      a.x += (f.x - a.x) / dist * g.velocidade * PASSO;
+      a.y += (f.y - a.y) / dist * g.velocidade * PASSO;
+    }
+    a.pulso -= PASSO;
+    if (dist <= 80 && a.pulso <= 0 && f.protegido <= 0) {
+      a.pulso = g.intervalo;
+      if (!a.acertou) { a.acertou = true; d.eventos.push({ tipo: 'contato', em: i, golpe: a.tipo }); }
+      ferir(d, i, a.forca / g.partes, true);
+      a.feitos++;
+      /* A couraça afugenta o ajudante que a morder. */
+      if (f.couraca > 0) { revidar(d, i, COURACA.golpe / 2); a.fim = true; }
+    }
+    if (a.feitos >= g.partes || a.t >= g.duracao) a.fim = true;
   }
 
   /* O laço liga quem lançou ao rival e transfere vida e energia enquanto durar. */
@@ -612,7 +833,7 @@
     a.mira = { x: f.x, y: f.y };
     a.origem = { x: a.quem.x, y: a.quem.y };
     if (!a.ligado) {
-      if (distancia(a.quem, f) <= g.alcance && f.protegido <= 0) {
+      if (distancia(a.quem, f) <= g.alcance && f.protegido <= 0 && f.manto <= 0) {
         a.ligado = a.acertou = true;
         a.feitos = 0;
         d.eventos.push({ tipo: 'contato', em: i, golpe: a.tipo });
@@ -646,11 +867,34 @@
     } else if (g.forma === 'volta') {
       const raio = g.raio * Math.min(1, a.t / g.abre);
       if (a.t <= g.abre + 0.1) alvos().filter((p) => emRaio(p, a.mira, raio)).forEach((p) => acertar(d, a, p));
+    } else if (g.forma === 'rolo') {
+      /* O tronco só atinge quem está junto à frente dele. */
+      const frente = alcance(a), dx = a.mira.x - a.origem.x, dy = a.mira.y - a.origem.y, n = Math.hypot(dx, dy) || 1;
+      alvos().filter((p) => Math.abs(((p.x - a.origem.x) * dx + (p.y - a.origem.y) * dy) / n - frente) <= 55 && naLinha(a, p, g.largura)).forEach((p) => acertar(d, a, p));
+    } else if (g.forma === 'anzol') {
+      alvos().filter((p) => naLinha(a, p, g.largura)).forEach((p) => {
+        if (a.fim) return;
+        acertar(d, a, p);
+        if (p === f) a.fim = true;
+      });
     } else if (g.forma === 'corpo') avancarCorpo(d, a, alvos);
     else if (g.forma === 'orbes') avancarOrbe(d, a, alvos);
     else if (g.forma === 'dreno') avancarDreno(d, a);
+    else if (g.forma === 'bumerangue') avancarBumerangue(d, a, alvos);
+    else if (g.forma === 'continuo') avancarContinuo(d, a);
+    else if (g.forma === 'nuvem') avancarNuvem(d, a);
+    else if (g.forma === 'bando') avancarBando(d, a);
     else if (g.forma === 'area') {
-      if (!a.estourou && a.t >= g.atraso) {
+      if (g.ondas) {
+        while (a.onda < g.ondas && a.t >= g.atraso + a.onda * g.intervalo) {
+          a.onda++;
+          a.estourou = true;
+          a.estourouEm = a.t;
+          a.atingidos = [];
+          d.eventos.push({ tipo: 'erupcao', golpe: a.tipo, x: a.mira.x, y: a.mira.y, de: a.de });
+          alvos().filter((p) => emRaio(p, a.mira, g.raio)).forEach((p) => acertar(d, a, p));
+        }
+      } else if (!a.estourou && a.t >= g.atraso) {
         a.estourou = true;
         a.estourouEm = a.t;
         d.eventos.push({ tipo: 'erupcao', golpe: a.tipo, x: a.mira.x, y: a.mira.y, de: a.de });
@@ -668,6 +912,7 @@
       const dist = Math.hypot(a.mira.x - a.origem.x, a.mira.y - a.origem.y) || 1, k = alcance(a) / dist;
       const bola = { x: a.origem.x + (a.mira.x - a.origem.x) * k, y: a.origem.y + (a.mira.y - a.origem.y) * k };
       const tocou = alvos().find((p) => emRaio(p, bola, 55));
+      if (tocou && refletir(d, a, tocou)) return;
       if (tocou || k >= 0.999) {
         a.estourou = true;
         a.estourouEm = a.t;
@@ -688,10 +933,10 @@
   function acabou(a) {
     if (a.fim) return true;
     if (a.choque) return false;
-    if (a.tipo === 'fogo') return a.estourou && a.t - a.estourouEm > CHAMAS.duracao;
     const g = GOLPES_ESPECIAIS[a.tipo];
-    /* Esferas, avanços e laços decidem sozinhos quando terminam. */
-    return !['orbes', 'corpo'].includes(g.forma) && a.t >= g.duracao;
+    if (g.forma === 'bola') return a.estourou && a.t - a.estourouEm > CHAMAS.duracao;
+    /* Esferas, avanços e ajudantes decidem sozinhos quando terminam. */
+    return !['orbes', 'corpo', 'bando'].includes(g.forma) && a.t >= g.duracao;
   }
 
   /* ---------- O animal comandado pelo jogo ---------- */
@@ -700,7 +945,8 @@
     const f = d.lutadores[i], outro = d.lutadores[1 - i], ia = f.ia;
     if (f.reacao !== null && (f.reacao -= PASSO) <= 0) { f.reacao = null; desviar(d, i); }
     if (ia.transforma && outro.estado !== 'carga' && outro.estado !== 'lancando' && !impedimento(d, i, 'transformacao')) { especial(d, i, 'transformacao'); return; }
-    const ativo = (g) => g === 'clones' && f.clones.length > 0;
+    /* Apoio sem serventia no momento: já ativo ou, na cura, com a vida quase cheia. */
+    const ativo = (g) => forma(g) === 'apoio' && (g === 'clones' ? f.clones.length > 0 : GOLPES_ESPECIAIS[g].cura ? f.vida > f.total * 0.75 : f[g] > 0);
     const ultimo = f.transformado && !f.usouEspecial && f.adiar <= 0 ? TRANSFORMACOES[f.id].especial : '';
     const combo = f.golpes.find((g) => combina(d, i, g) && f.energia >= GOLPES_ESPECIAIS[g].custo);
     if (ultimo) {
@@ -717,7 +963,9 @@
     if (f.pensando > 0 || outro.estado === 'lancando') return;
     /* Golpes de curto alcance esperam a aproximação; demorando demais, ele troca de golpe. */
     const g = GOLPES_ESPECIAIS[f.proximo], longe = distancia(f, outro);
-    if ((g.forma === 'volta' && longe > g.raio * 0.8) || (g.forma === 'dreno' && longe > g.alcance * 0.9)) {
+    /* Contra um rival invisível, espera que ele reapareça. */
+    if (!g || (outro.manto > 0 && g.forma !== 'apoio')) return;
+    if ((g.forma === 'volta' && longe > g.raio * 0.8) || (['dreno', 'continuo'].includes(g.forma) && longe > g.alcance * 0.9)) {
       if ((f.paciencia += PASSO) > 2.5) {
         if (g.final) f.adiar = 4;
         f.proximo = '';
@@ -734,7 +982,7 @@
       const outro = d.lutadores[1 - i];
       f.andando = false;
       f.t += PASSO;
-      ['espera', 'recarga', 'protegido', 'molhado', 'adiar'].forEach((k) => { f[k] = Math.max(0, f[k] - PASSO); });
+      ['espera', 'recarga', 'protegido', 'molhado', 'adiar', ...EFEITOS].forEach((k) => { f[k] = Math.max(0, f[k] - PASSO); });
       /* No combate livre, a energia e a fúria do jogador não acabam. */
       if (d.treino && !i) { f.energia = 100; f.furia = 100; }
       else {
@@ -749,17 +997,23 @@
       } else if (f.estado === 'golpe') {
         if (!f.acertou && f.t >= GOLPE.impacto) {
           f.acertou = true;
+          /* O golpe comum também espanta os ajudantes que estiverem ao alcance. */
+          d.ataques.forEach((a) => { if (a.de !== i && forma(a.tipo) === 'bando' && a.estourou && !a.fim && aoAlcance(f, a, 1.25)) a.fim = true; });
           const alvo = f.foco && existe(outro, f.foco) ? f.foco : outro;
           if (aoAlcance(f, alvo, 1.25)) {
             if (alvo !== outro) desfazerClone(d, 1 - i, alvo);
-            else if (outro.protegido <= 0) {
+            else if (outro.protegido <= 0 && outro.manto <= 0) {
               ferir(d, 1 - i, f.golpe * (0.85 + d.sorteio() * 0.3), false);
               energizar(f, ENERGIA.golpeDado);
               energizar(outro, ENERGIA.golpeRecebido);
+              if (outro.couraca > 0) revidar(d, 1 - i, COURACA.golpe);
             }
           }
         }
-        if (f.t >= GOLPE.duracao) { f.espera = f.ritmo; livrar(d, f, outro); }
+        if (f.t >= GOLPE.duracao) {
+          f.espera = f.ritmo * (f.grito > 0 ? GRITO.ritmo : 1) * (f.manto > 0 ? MANTO.ritmo : 1);
+          livrar(d, f, outro);
+        }
       } else if (f.estado === 'carga') carregar(d, i);
       else if (f.estado === 'lancando') { if (f.t >= f.dura) livrar(d, f, outro); }
       else if (f.estado === 'desvio') {
@@ -769,6 +1023,11 @@
         if (p >= 1) { f.estado = 'livre'; f.t = 0; f.plano = { tipo: 'esperar', t: 0.45 }; }
       } else {
         /* Atingido, congelado ou preso. */
+        if (f.arrasto) {
+          const { para, resta } = f.arrasto, k = Math.min(1, PASSO / resta);
+          Object.assign(f, dentro({ x: f.x + (para.x - f.x) * k, y: f.y + (para.y - f.y) * k }));
+          if ((f.arrasto.resta -= PASSO) <= 0) f.arrasto = null;
+        }
         if (f.empurrao) {
           Object.assign(f, dentro({ x: f.x + f.empurrao.x * PASSO, y: f.y + f.empurrao.y * PASSO }));
           if ((f.empurrao.resta -= PASSO) <= 0) f.empurrao = null;
@@ -845,7 +1104,7 @@
     try {
       return Array.isArray(d.lutadores) && d.lutadores.length === 2 && d.lutadores.every((f) => tem(LUTADORES, f.id) &&
         Number.isInteger(f.nivel) && f.nivel >= 1 && f.nivel <= F.MAX_NIVEL && f.golpes.length === 3 && f.golpes.every(golpe) &&
-        (f.especial === '' || golpe(f.especial)) && [f.x, f.y, f.vida, f.total, f.energia, f.furia, f.energiaK, f.furiaK].every(Number.isFinite) && Array.isArray(f.clones) && Array.isArray(f.feridas)) &&
+        (f.especial === '' || golpe(f.especial)) && [f.x, f.y, f.vida, f.total, f.energia, f.furia, f.energiaK, f.furiaK, ...EFEITOS.map((k) => f[k])].every(Number.isFinite) && Array.isArray(f.clones) && Array.isArray(f.feridas)) &&
         d.ataques.every((a) => golpe(a.tipo) && lado(a.de)) &&
         d.eventos.every((e) => (e.golpe === undefined || golpe(e.golpe)) && (e.de === undefined || lado(e.de)) && (e.em === undefined || lado(e.em)));
     } catch (erro) {
@@ -855,7 +1114,7 @@
 
   const Duelo = {
     PASSO, DURACAO, CAMPO, LIMITES, LUTADORES, SELVAGEM, IA_SELVAGEM, GOLPES_ESPECIAIS, APRENDIVEIS, NATURAIS, TRANSFORMACOES, TRANSFORMADO, COMBOS, GOLPE, DESVIO, ENERGIA, FURIA,
-    CLONES, ESTADOS, CHAMAS, CHOQUE,
+    CLONES, ESTADOS, CHAMAS, CHOQUE, GRITO, COURACA, MANTO, REFLETIVEIS,
     validarGolpes, atributos, criar, criarContraBot, criarAmistoso, avancar, especial, impedimento, combina, desviar, alcance, encontro, empacotar, desempacotar, conferir
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Duelo;

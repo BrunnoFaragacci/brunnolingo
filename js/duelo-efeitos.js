@@ -33,10 +33,26 @@
     esfera: ['196,181,253', '124,58,237', '59,7,100', '15,5,40'],
     telecinese: ['255,255,255', '245,208,254', '217,70,239', '134,25,143'],
     tempestade: ['255,255,255', '231,229,228', '168,162,158', '68,64,60'],
-    evolucao: ['255,255,255', '254,240,138', '251,191,36', '180,83,9']
+    evolucao: ['255,255,255', '254,240,138', '251,191,36', '180,83,9'],
+    tronco: ['255,247,237', '231,196,150', '161,110,60', '92,56,24'],
+    espirito: ['255,255,255', '187,247,208', '74,222,128', '21,128,61'],
+    grito: ['255,255,255', '254,202,202', '239,68,68', '153,27,27'],
+    tornado: ['255,255,255', '226,232,240', '148,163,184', '71,85,105'],
+    reflexo: ['255,255,255', '224,242,254', '125,211,252', '3,105,161'],
+    flechas: ['255,255,255', '254,243,199', '217,160,80', '120,72,20'],
+    veneno: ['247,254,231', '190,242,100', '101,163,13', '63,98,18'],
+    barril: ['255,247,237', '253,215,170', '180,110,50', '100,60,25'],
+    anzol: ['255,255,255', '226,232,240', '148,163,184', '51,65,85'],
+    feixe: ['255,255,235', '254,215,170', '249,80,40', '127,29,29'],
+    canhao: ['255,255,255', '207,250,254', '56,189,248', '30,58,138'],
+    couraca: ['255,255,255', '254,249,195', '250,204,21', '202,138,4'],
+    manto: ['255,255,255', '221,214,254', '129,140,248', '49,46,129'],
+    disparada: ['255,255,255', '254,240,138', '234,179,8', '133,77,14'],
+    machado: ['255,255,255', '226,232,240', '148,163,184', '71,85,105'],
+    porquinho: ['255,255,255', '251,207,232', '244,114,182', '157,23,77']
   };
   /* Efeito de contato de cada golpe que não tem um próprio. */
-  const FAMILIAS = { redemoinho: 'agua', lancachamas: 'fogo', turbilhao: 'fogo', raio: 'eletrico', descarga: 'eletrico', psiquico: 'mente', telecinese: 'mente', esfera: 'mente', orbes: 'leve', drenar: 'leve' };
+  const FAMILIAS = { redemoinho: 'agua', lancachamas: 'fogo', turbilhao: 'fogo', raio: 'eletrico', descarga: 'eletrico', psiquico: 'mente', telecinese: 'mente', esfera: 'mente', orbes: 'leve', drenar: 'leve', tornado: 'leve', porquinho: 'leve', canhao: 'eletrico' };
 
   /* calmo(): verdadeiro quando o aparelho pede menos animação. */
   BL.efeitosDoDuelo = function (chao, frente, calmo) {
@@ -575,6 +591,162 @@
       x.beginPath(); x.ellipse(px, py - 30, raio * 1.35, raio, 0, 0, TAU); x.fill();
     }
 
+    /* ---------- Objetos lançados ---------- */
+    /* Desenha, em torno de (px, py), uma figura girada. */
+    function girado(px, py, giro, porte, desenho) {
+      x.save();
+      x.translate(px, py);
+      x.rotate(giro);
+      x.scale(porte, porte);
+      desenho();
+      x.restore();
+    }
+    const oval = (cor, ox, oy, rx, ry, borda) => {
+      x.fillStyle = cor;
+      x.beginPath(); x.ellipse(ox, oy, rx, ry, 0, 0, TAU); x.fill();
+      if (borda) { x.strokeStyle = borda; x.lineWidth = 3; x.stroke(); }
+    };
+    /* Tronco deitado, atravessado em relação ao caminho; "volta" é o giro dos anéis. */
+    function tronco(px, py, dx, volta, forca, porte = 1) {
+      if (forca <= 0.02) return;
+      x.globalAlpha = forca;
+      /* Atravessado ao rumo: quanto mais horizontal o caminho, mais em pé o tronco aparece. */
+      girado(px, py - 30 * porte, dx < 0 ? -1.15 : 1.15, porte, () => {
+        x.fillStyle = '#8b5a2b'; x.strokeStyle = '#4a2c12'; x.lineWidth = 4;
+        x.beginPath(); x.rect(-78, -30, 156, 60); x.fill(); x.stroke();
+        for (let i = 0; i < 4; i++) {
+          const oy = -30 + ((volta * 34 + i * 17) % 60 + 60) % 60;
+          linha([{ x: -70 + 12 * fixo(i), y: oy }, { x: 60 - 20 * fixo(i + 3), y: oy }], 3, '#6b4220');
+        }
+        [-78, 78].forEach((ox) => { oval('#d9a86c', ox, 0, 14, 30, '#4a2c12'); oval('#b8834a', ox, 0, 6, 13); });
+      });
+      x.globalAlpha = 1;
+      if (Math.random() < 0.8) vapor(px, py - 8, 1, 40, '214,190,150');
+    }
+    function capivara(px, py, lado, pulo, porte = 1) {
+      c.fillStyle = 'rgba(40,30,10,.28)';
+      c.beginPath(); c.ellipse(px, py + 3, 30 * porte, 8 * porte, 0, 0, TAU); c.fill();
+      x.save();
+      x.translate(px, py - pulo);
+      x.scale(lado * porte, porte);
+      [-16, -4, 10, 20].forEach((ox) => oval('#7a4a24', ox, -5, 5, 7));
+      oval('#b57a45', -2, -22, 28, 18, '#5b3616');
+      oval('#b57a45', 24, -36, 17, 14, '#5b3616');
+      oval('#8a5a30', 38, -32, 7, 8);
+      oval('#7a4a24', 17, -50, 4.5, 5.5);
+      oval('#1f130a', 28, -39, 2.6, 2.6);
+      x.restore();
+    }
+    function barril(px, py, giro, porte = 1) {
+      girado(px, py, giro, porte, () => {
+        oval('#a0652f', 0, 0, 30, 38, '#4a2c12');
+        [-17, 17].forEach((oy) => linha([{ x: -25, y: oy }, { x: 25, y: oy }], 7, '#475569'));
+        linha([{ x: 0, y: -34 }, { x: 0, y: 34 }], 2, '#6b4220');
+      });
+    }
+    function anzol(de, para, forca) {
+      if (forca <= 0.02) return;
+      linha([de, para], 7 * forca, 'rgba(51,65,85,.55)');
+      linha([de, para], 3 * forca, '#e2e8f0');
+      girado(para.x, para.y, Math.atan2(para.y - de.y, para.x - de.x), forca, () => {
+        x.strokeStyle = '#1e293b'; x.lineWidth = 9; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(-6, 0); x.lineTo(14, 0); x.arc(14, 13, 13, -Math.PI / 2, Math.PI * 0.85); x.stroke();
+        x.strokeStyle = '#cbd5e1'; x.lineWidth = 4;
+        x.stroke();
+      });
+    }
+    function machado(px, py, giro, porte = 1) {
+      anel(px, py, 26 * porte, '226,232,240', 0.14);
+      girado(px, py, giro, porte, () => {
+        linha([{ x: 0, y: 34 }, { x: 0, y: -26 }], 11, '#4a2c12');
+        linha([{ x: 0, y: 34 }, { x: 0, y: -26 }], 6, '#a0652f');
+        x.fillStyle = '#cbd5e1'; x.strokeStyle = '#334155'; x.lineWidth = 3;
+        [1, -1].forEach((s) => {
+          x.beginPath(); x.moveTo(s * 3, -26); x.quadraticCurveTo(s * 40, -42, s * 34, -12); x.quadraticCurveTo(s * 18, -6, s * 3, -10); x.closePath(); x.fill(); x.stroke();
+        });
+      });
+    }
+
+    /* ---------- Áreas novas ---------- */
+    /* Funil de vento; os riscos giram em volta do centro. */
+    function tornado(px, py, raio, forca, tempo) {
+      if (forca <= 0.02) return;
+      c.fillStyle = 'rgba(203,213,225,' + 0.35 * forca + ')';
+      c.beginPath(); c.ellipse(px, py, raio, raio / 1.4, 0, 0, TAU); c.fill();
+      for (let andar = 0; andar < 7; andar++) {
+        const r = raio * (0.2 + andar * 0.11), oy = py - andar * 27 * forca;
+        for (let i = 0; i < 3; i++) {
+          const a = i * TAU / 3 + andar * 0.9 + (calmo() ? 0 : tempo * (13 - andar));
+          x.strokeStyle = 'rgba(' + (i ? '241,245,249' : '148,163,184') + ',' + 0.85 * forca + ')';
+          x.lineWidth = 6;
+          x.lineCap = 'round';
+          x.beginPath(); x.ellipse(px + Math.sin(tempo * 7 + andar) * 7, oy, r, r * 0.3, 0, a, a + 1.5); x.stroke();
+        }
+      }
+      if (Math.random() < 0.6 * forca) vapor(px + sortear(-raio, raio) * 0.6, py - 10, 1, 20, '203,213,225');
+    }
+    /* Flechas que caem sobre a área; k: avanço da onda, de 0 (no alto) a 1 (no chão). */
+    function flechas(px, py, raio, k, forca, n) {
+      for (let i = 0; i < 22; i++) {
+        const a = i * 2.4 + n, r = raio * Math.sqrt((i + 0.5) / 22), bx = px + Math.cos(a) * r, by = py + Math.sin(a) * r / 1.35;
+        const q = limitar(k * 1.35 - 0.35 * fixo(i + n)), alto = 300 * (1 - q), ox = alto * 0.28;
+        x.globalAlpha = forca;
+        linha([{ x: bx - ox - 11, y: by - alto - 40 }, { x: bx - ox, y: by - alto }], 4, '#6b4220');
+        linha([{ x: bx - ox - 3, y: by - alto - 11 }, { x: bx - ox, y: by - alto }], 5, '#e2e8f0');
+        linha([{ x: bx - ox - 17, y: by - alto - 47 }, { x: bx - ox - 11, y: by - alto - 40 }, { x: bx - ox - 3, y: by - alto - 47 }], 3, '#ef4444');
+        x.globalAlpha = 1;
+      }
+    }
+    /* Nuvem rasteira com bolhas. */
+    function nuvem(px, py, raio, forca, tempo, n) {
+      if (forca <= 0.02) return;
+      c.fillStyle = 'rgba(101,163,13,' + 0.32 * forca + ')';
+      c.beginPath(); c.ellipse(px, py, raio, raio / 1.35, 0, 0, TAU); c.fill();
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4 + n + (calmo() ? 0 : tempo * (0.5 + fixo(i))), r = raio * Math.sqrt((i + 0.5) / 12) * 0.85;
+        const bx = px + Math.cos(a) * r, by = py + Math.sin(a) * r / 1.35 - 26 - 14 * Math.sin(tempo * 2 + i), tam = (30 + 24 * fixo(i + 5)) * (0.5 + 0.5 * forca);
+        const g = x.createRadialGradient(bx, by, 0, bx, by, tam);
+        g.addColorStop(0, 'rgba(163,230,53,' + 0.42 * forca + ')');
+        g.addColorStop(1, 'rgba(63,98,18,0)');
+        x.fillStyle = g;
+        x.beginPath(); x.arc(bx, by, tam, 0, TAU); x.fill();
+      }
+      if (Math.random() < 0.35 * forca) gotas(px + sortear(-raio, raio) * 0.7, py - sortear(10, 60), 1, 90, -Math.PI / 2, 0.6, '190,242,100');
+    }
+
+    /* ---------- Efeitos sobre o animal ---------- */
+    /* Bolha espelhada do Reflexo. */
+    function escudo(px, py, raio, tempo) {
+      const g = x.createRadialGradient(px, py, raio * 0.4, px, py, raio);
+      g.addColorStop(0, 'rgba(224,242,254,0)');
+      g.addColorStop(1, 'rgba(125,211,252,.38)');
+      x.fillStyle = g;
+      x.beginPath(); x.arc(px, py, raio, 0, TAU); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.9)';
+      x.lineWidth = 3;
+      x.beginPath(); x.arc(px, py, raio, 0, TAU); x.stroke();
+      const a = calmo() ? 0 : tempo * 3;
+      x.lineWidth = 7;
+      x.beginPath(); x.arc(px, py, raio * 0.82, a, a + 0.7); x.stroke();
+    }
+    /* Pequenos arcos elétricos da couraça. */
+    function arcos(px, py, raio) {
+      for (let i = 0; i < 4; i++) {
+        const a = sortear(0, TAU), b = a + sortear(0.5, 1.1);
+        const raios = zigue({ x: px + Math.cos(a) * raio, y: py + Math.sin(a) * raio * 0.8 }, { x: px + Math.cos(b) * raio, y: py + Math.sin(b) * raio * 0.8 }, 4, calmo() ? 4 : 12);
+        linha(raios, 5, 'rgba(250,204,21,.8)');
+        linha(raios, 2, '#ffffff');
+      }
+    }
+    /* Elementos que sobem junto ao animal: furor, veneno e cura. */
+    function subindo(px, py, cor, chance = 0.25) {
+      if (!calmo() && Math.random() < chance) nova({ tipo: 'brilho', x: px + sortear(-45, 45), y: py + sortear(-10, 35), vy: -110, vida: 0.55, raio: sortear(3, 6), cor });
+    }
+    function cura(px, py) {
+      anel(px, py, 110, '134,239,172', 0.6);
+      for (let i = 0; i < quantas(18); i++) nova({ tipo: 'brilho', x: px + sortear(-60, 60), y: py + sortear(-30, 60), vy: sortear(-150, -60), vida: sortear(0.5, 1), raio: sortear(3, 7), cor: '134,239,172' });
+    }
+
     /* ---------- Dreno e transformação ---------- */
     /* Laço ondulado; os pontos correm do alvo para quem o lançou. */
     function laco(de, para, tempo, forca) {
@@ -788,7 +960,8 @@
     return {
       limpar, marcas, escurecer, mira, area, aura, carga, jato, bola, chamas, trilha, bloco, erupcao,
       impacto, explosao, estouroDePedras, fumaca, gotas, vapor, pedacos, pingar, anel, linhas, numero, estrela, rastro, marca, tremer, piscar, particular,
-      relampago, feixe, torrente, clarear, redemoinho, descarga, poeira, giro, monte, turbilhao, prisao, halo, orbe, meteoros, laco, poder, transformar
+      relampago, feixe, torrente, clarear, redemoinho, descarga, poeira, giro, monte, turbilhao, prisao, halo, orbe, meteoros, laco, poder, transformar,
+      esfera, tronco, capivara, barril, anzol, machado, tornado, flechas, nuvem, escudo, arcos, subindo, cura
     };
   };
 })();
