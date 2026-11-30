@@ -24,14 +24,14 @@
   };
   /* Papel nas batalhas entre fazendas. */
   const PAPEIS = { galo: 'ataca fazendas rivais', cabra: 'derruba cercas', falcao: 'voa sobre as cercas', touro: 'investe contra as defesas', cao: 'defende a sua fazenda' };
-  const habilidades = (lista) => lista.map((g) => '<li><span aria-hidden="true">' + G[g].icone + '</span> <b>' + G[g].nome + '</b>: ' + G[g].resumo + '</li>').join('');
+  const habilidades = (lista) => lista.map((g) => '<li><span aria-hidden="true">' + G[g].icone + '</span> <b>' + G[g].nome + '</b> ' + BL.elemento(G[g].el) + ': ' + G[g].resumo + '</li>').join('');
 
   function deBatalha([id, p]) {
     const tem = F.temBicho(BL.estado, id), n = tem ? F.nivelDoItem(BL.estado.fazenda.bichos[id]) : 0;
     const um = D.atributos(id, 1), max = D.atributos(id, F.MAX_NIVEL), t = D.TRANSFORMACOES[id], final = G[t.especial];
     const evolucoes = [1, 5, 10, 15].map((nivel) => '<figure class="' + (n >= nivel ? 'alcancada' : '') + '">' + S.personagem(id, nivel) + '<figcaption>Nível ' + nivel + (n >= nivel ? ' ✓' : '') + '</figcaption></figure>').join('');
     return '<article class="cartao gl-animal"><header><h3>' + p.nome + '</h3><span class="gl-selo' + (tem ? ' meu' : '') + '">' + (tem ? 'Na coleção · nível ' + n : 'Ainda não capturado') + '</span></header>' +
-      '<p>' + SOBRE[id] + '</p><div class="gl-evolucoes">' + evolucoes + '</div>' +
+      '<p>' + BL.elementosDe(id) + ' ' + SOBRE[id] + '</p><div class="gl-evolucoes">' + evolucoes + '</div>' +
       '<ul class="gl-dados"><li>❤️ Vida: <b>' + um.vida + '</b> no nível 1 e <b>' + max.vida + '</b> no nível ' + F.MAX_NIVEL + '</li>' +
       '<li>⚔️ Golpe comum: <b>' + Math.round(um.golpe) + '</b> no nível 1 e <b>' + Math.round(max.golpe) + '</b> no nível ' + F.MAX_NIVEL + '</li>' +
       '<li>🏰 Nas batalhas entre fazendas: ' + PAPEIS[id] + '</li>' +
@@ -54,12 +54,21 @@
   /* Todas as habilidades que podem ser escolhidas, com o custo, o tempo de treino e quem já as conhece. */
   function habilidade(g) {
     const m = G[g], donos = Object.keys(D.NATURAIS).filter((id) => D.NATURAIS[id].includes(g)).map((id) => F.PERSONAGENS[id].nome);
-    return '<li><span aria-hidden="true">' + m.icone + '</span> <b>' + m.nome + '</b> (⚡ ' + m.custo + '): ' + m.resumo +
+    return '<li><span aria-hidden="true">' + m.icone + '</span> <b>' + m.nome + '</b> ' + BL.elemento(m.el) + ' (⚡ ' + m.custo + '): ' + m.resumo +
       ' <small>' + (donos.length ? 'Própria de: ' + donos.join(', ') + '. Os demais aprendem' : 'Aprendida') + ' no Campo de treino em ' + BL.bichos.tempo(m.aula * 60000) + '.</small></li>';
   }
   const todasAsHabilidades = () => '<h2>Habilidades</h2><p class="sub">São ' + D.APRENDIVEIS.length + ' habilidades. Em cada duelo, o animal leva três das que conhece; no combate livre, é possível experimentar todas.</p>' +
     '<div class="cartao gl-animal"><details><summary>Ver todas as habilidades</summary><ul class="gl-golpes">' +
     D.APRENDIVEIS.slice().sort((a, b) => G[a].nome.localeCompare(G[b].nome, 'pt-BR')).map(habilidade).join('') + '</ul></details></div>';
+
+  function elementos() {
+    const todos = Object.keys(D.ELEMENTOS).filter((el) => D.ELEMENTOS[el].vence);
+    return '<h2>Elementos</h2><p class="sub">O golpe com vantagem causa 25% a mais de dano; em desvantagem, 20% a menos. Os golpes neutros não mudam. O golpe comum leva o elemento do animal.</p>' +
+      '<div class="cartao gl-animal"><ul class="gl-golpes">' + todos.map((el) => {
+        const donos = Object.keys(D.LUTADORES).filter((id) => D.elementosDe(id).includes(el)).map((id) => F.PERSONAGENS[id].nome);
+        return '<li>' + BL.elemento(el) + ' ' + BL.afinidade(el) + '.' + (donos.length ? ' <small>' + donos.join(', ') + '</small>' : '') + '</li>';
+      }).join('') + '</ul></div>';
+  }
 
   const capi = () => '<article class="cartao gl-animal producao"><header><h3>Capi, a capivara</h3><span class="gl-selo">Mascote</span></header><div class="gl-topo">' + BL.mascote('acenando', 96) +
     '<p>Cuida da fazenda e acompanha a sua jornada. Não pode ser capturada: quem leva o nome “Capi, a Lenda Suprema” é a última adversária da Arena.</p></div></article>';
@@ -69,7 +78,7 @@
     const meus = Object.keys(F.PERSONAGENS).filter((id) => F.temBicho(BL.estado, id)).length;
     return '<p class="sub">Todos os animais do jogo. Você tem ' + meus + ' de ' + total + ' animais de batalha. A aparência deles muda nos níveis 5, 10 e 15.</p>' +
       '<h2>Animais de batalha</h2><div class="gl-lista">' + Object.entries(F.PERSONAGENS).map(deBatalha).join('') + '</div>' +
-      todasAsHabilidades() +
+      elementos() + todasAsHabilidades() +
       '<h2>Animais de produção</h2><div class="gl-lista">' + Object.entries(F.ANIMAIS).map(deProducao).join('') + '</div>' +
       '<h2>Mascote</h2><div class="gl-lista">' + capi() + '</div>';
   }

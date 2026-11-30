@@ -169,8 +169,9 @@
   const vida = (largura, y) => '<g class="bt-vida" hidden><rect class="trilho" x="' + -largura / 2 + '" y="' + y + '" width="' + largura + '" height="5" rx="2.5"/><rect class="avanco" x="' + -largura / 2 + '" y="' + y + '" width="' + largura + '" height="5" rx="2.5"/></g>';
   const SVG = 'http://www.w3.org/2000/svg';
   /* Sprites dos animais de ataque (imagens/), voltados para a direita. Valor: altura no campo. */
-  const ALTURA = { galo: 56, cabra: 62, falcao: 70, touro: 80, cao: 62 };
-  const voa = (tipo) => !!(B.TROPAS[tipo] && B.TROPAS[tipo].voa);
+  const ALTURA = { galo: 56, cabra: 62, falcao: 70, touro: 80, cao: 62, galcao: 78 };
+  /* As fusões (js/duelo-regras.js) não são tropas: valem os atributos do duelo. */
+  const voa = (tipo) => !!((B.TROPAS[tipo] || window.Duelo.FICHAS_DE_FUSAO[tipo] || {}).voa);
   /* A aparência do animal depende do nível. O cão usa poses; os demais, animação quadro a quadro. */
   function sprite(tipo, nivel) {
     const lado = ALTURA[tipo], base = voa(tipo) ? -14 : 11;

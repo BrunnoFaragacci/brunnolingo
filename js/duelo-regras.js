@@ -22,6 +22,19 @@
     touro: { vida: 435, golpe: 18, ritmo: 1.15, vel: 150 },
     cao: { vida: 380, golpe: 17, ritmo: 0.9, vel: 200 }
   };
+  /* ---------- Fusão (em teste) ---------- */
+  /* Dois Feramons no nível máximo formam um terceiro, usado somente no combate livre: nada é gasto. Os
+     atributos são a média dos dois, com 10% a mais; os golpes, herdados de ambos. Não se transforma. */
+  const FUSOES = { galcao: { nome: 'Galcão', de: ['galo', 'falcao'], golpes: ['fogo', 'raio', 'clones'] } };
+  const BONUS_DA_FUSAO = 1.1;
+  const FICHAS_DE_FUSAO = Object.fromEntries(Object.entries(FUSOES).map(([id, x]) => {
+    const [a, b] = x.de.map((origem) => LUTADORES[origem]), media = (k) => (a[k] + b[k]) / 2;
+    return [id, { vida: Math.round(media('vida') * BONUS_DA_FUSAO), golpe: media('golpe') * BONUS_DA_FUSAO, ritmo: media('ritmo'), vel: Math.round(media('vel') * BONUS_DA_FUSAO), voa: !!(a.voa || b.voa) }];
+  }));
+  /* Os dois Feramons de origem estão na coleção e no nível máximo? */
+  const podeFundir = (estado, id) => Object.prototype.hasOwnProperty.call(FUSOES, id) &&
+    FUSOES[id].de.every((origem) => F.temBicho(estado, origem) && F.nivelDoItem(estado.fazenda.bichos[origem]) >= F.MAX_NIVEL);
+
   /* Alvo parado do combate livre. */
   const BONECO = { vida: 700, golpe: 0, ritmo: 9, vel: 120 };
   /* Vantagens do animal selvagem. */
@@ -131,6 +144,37 @@
     matilha: { nome: 'Matilha sombria', icone: '🌑', forma: 'orbes', final: true, como: 'orbes', custo: 0, carga: 0.8, trava: 0.4, recuo: 1, duracao: 1.2, forca: 6, quantos: 8, velocidade: 900,
       atordoa: 0.25, resumo: 'Oito sombras perseguem o rival, uma após a outra.' }
   };
+  /* ---------- Elementos ---------- */
+  /* Cada elemento vence um outro, em ciclo: Água > Fogo > Sombra > Terra > Raio > Água. Os golpes neutros
+     não têm vantagem nem desvantagem. */
+  const ELEMENTOS = {
+    agua: { nome: 'Água', icone: '💧', vence: 'fogo', cor: '56,189,248' },
+    fogo: { nome: 'Fogo', icone: '🔥', vence: 'sombra', cor: '251,113,33' },
+    sombra: { nome: 'Sombra', icone: '🌑', vence: 'terra', cor: '168,85,247' },
+    terra: { nome: 'Terra', icone: '⛰️', vence: 'raio', cor: '180,130,70' },
+    raio: { nome: 'Raio', icone: '⚡', vence: 'agua', cor: '250,204,21' },
+    neutro: { nome: 'Neutro', icone: '⚪', vence: '', cor: '203,213,225' }
+  };
+  /* Dano do golpe contra o elemento que ele vence e contra o elemento que o vence. */
+  const AFINIDADE = { forte: 1.25, fraco: 0.8 };
+  /* O elemento (ou os elementos) de cada Feramon. O boneco de treino não tem. */
+  const ELEMENTO_DE = { galo: ['fogo'], cabra: ['agua'], falcao: ['raio'], touro: ['terra'], cao: ['sombra'], galcao: ['fogo', 'raio'] };
+  const GOLPES_POR_ELEMENTO = {
+    agua: ['agua', 'gelo', 'redemoinho', 'espirito', 'anzol', 'nevasca'],
+    fogo: ['fogo', 'lancachamas', 'turbilhao', 'feixe', 'sopro'],
+    raio: ['descarga', 'raio', 'couraca', 'trovoada'],
+    terra: ['pedras', 'rolamento', 'escavar', 'salto', 'tempestade', 'tronco', 'meteoros'],
+    sombra: ['clones', 'orbes', 'drenar', 'esfera', 'psiquico', 'telecinese', 'veneno', 'manto', 'porquinho', 'matilha'],
+    neutro: ['investida', 'grito', 'tornado', 'reflexo', 'flechas', 'barril', 'canhao', 'disparada', 'machado', 'transformacao']
+  };
+  Object.keys(GOLPES_POR_ELEMENTO).forEach((el) => GOLPES_POR_ELEMENTO[el].forEach((g) => { GOLPES_ESPECIAIS[g].el = el; }));
+  const elementosDe = (id) => ELEMENTO_DE[id] || [];
+  /* Multiplicador do dano de um golpe do elemento "el" contra o Feramon "alvo". Contra quem tem dois
+     elementos, os efeitos se somam. */
+  const vantagem = (el, alvo) => elementosDe(alvo).reduce((k, defesa) => k *
+    (ELEMENTOS[el] && ELEMENTOS[el].vence === defesa ? AFINIDADE.forte : ELEMENTOS[defesa].vence === el ? AFINIDADE.fraco : 1), 1);
+  const sentido = (k) => (k > 1.001 ? 1 : k < 0.999 ? -1 : 0);
+
   /* Golpes que podem ser escolhidos e treinados. */
   const APRENDIVEIS = Object.keys(GOLPES_ESPECIAIS).filter((g) => !GOLPES_ESPECIAIS[g].final);
   /* As três habilidades que cada animal conhece desde o início. */
@@ -150,7 +194,7 @@
     cao: { nome: 'Lobo Sombrio', especial: 'matilha', cor: '168,85,247' }
   };
   /* Combinações entre os golpes: o que o alvo precisa estar sofrendo para o golpe render mais. */
-  const SUPER = { quando: 'molhado', vezes: 1.5, nome: 'Supereficaz!' };
+  const SUPER = { quando: 'molhado', vezes: 1.5, nome: 'Eletrocutou!' };
   const QUEBROU = { quando: 'congelado', vezes: 1.6, nome: 'Estilhaçou!' };
   const CHOQUE_TERMICO = { quando: 'congelado', vezes: 1.5, nome: 'Choque térmico!' };
   const CRITICO = { quando: 'preso', vezes: 1.4, nome: 'Golpe crítico!' };
@@ -207,7 +251,7 @@
 
   /* "vantagem": multiplicadores de vida e de força; "ia": comportamento, nulo quando alguém comanda. */
   function lutador(id, nivel, k, golpes, x, y, vantagem, ia) {
-    const m = LUTADORES[id] || BONECO, v = vantagem || { vida: 1, golpe: 1, especial: 1 };
+    const m = LUTADORES[id] || FICHAS_DE_FUSAO[id] || BONECO, v = vantagem || { vida: 1, golpe: 1, especial: 1 };
     const vida = Math.round(m.vida * k * v.vida);
     return {
       id, nivel, ia: ia || null, golpes, x, y, vida, total: vida, golpe: m.golpe * k * v.golpe, forca: m.golpe * k * v.especial,
@@ -242,7 +286,8 @@
   /* Captura e combate livre. media: nível médio dos animais do jogador; o selvagem acompanha metade desse
      avanço. treino: "boneco" ou "animal" no combate livre, em que todos os golpes valem e ninguém é derrotado. */
   function criar(meu, nivel, selvagem, media = 1, sorteio = Math.random, golpes = NATURAIS[meu], treino = '', bonus) {
-    const jogador = proprioLado(meu, nivel, treino ? APRENDIVEIS.slice() : validarGolpes(golpes), bonus);
+    const todos = tem(FUSOES, meu) ? FUSOES[meu].golpes : APRENDIVEIS;
+    const jogador = proprioLado(meu, nivel, treino ? todos.slice() : validarGolpes(golpes), bonus);
     const rival = treino === 'boneco' ? lutador('boneco', 1, F.fator(jogador.nivel), [], 690, 360)
       : lutador(selvagem, 1, 1 + 0.05 * (media - 1), NATURAIS[selvagem].slice(), 710, 340, SELVAGEM, IA_SELVAGEM);
     if (treino === 'boneco') rival.casa = { x: rival.x, y: rival.y };
@@ -337,12 +382,14 @@
     }
   }
 
-  /* Transformado, quem ataca causa mais dano. O dano recebido enche a fúria. */
-  function ferir(d, i, dano, especial) {
-    const f = d.lutadores[i], quem = d.lutadores[1 - i], valor = dano * (quem.transformado ? TRANSFORMADO : 1) * (quem.grito > 0 ? GRITO.dano : 1);
+  /* Transformado, quem ataca causa mais dano. O elemento do golpe conta contra o do alvo; o golpe comum
+     (sem "el") leva o elemento de quem ataca. O dano recebido enche a fúria. */
+  function ferir(d, i, dano, especial, el) {
+    const f = d.lutadores[i], quem = d.lutadores[1 - i], k = vantagem(el || elementosDe(quem.id)[0], f.id);
+    const valor = dano * k * (quem.transformado ? TRANSFORMADO : 1) * (quem.grito > 0 ? GRITO.dano : 1);
     f.vida = Math.max(0, f.vida - valor);
     if (!f.transformado && !f.casa) f.furia = Math.min(100, f.furia + valor / f.total * FURIA.dano * f.furiaK);
-    d.eventos.push({ tipo: 'dano', em: i, valor: Math.round(valor), especial });
+    d.eventos.push({ tipo: 'dano', em: i, valor: Math.round(valor), especial, af: sentido(k) });
     return valor;
   }
 
@@ -585,7 +632,7 @@
     const perdedor = d.lutadores[fraco.de];
     c.a.fim = c.b.fim = c.a.acertou = c.b.acertou = true;
     d.eventos.push({ tipo: 'rompeu', de: forte.de, golpe: forte.tipo, em: fraco.de });
-    ferir(d, fraco.de, forte.forca - fraco.forca + forte.forca * CHOQUE.resto, true);
+    ferir(d, fraco.de, forte.forca - fraco.forca + forte.forca * CHOQUE.resto, true, GOLPES_ESPECIAIS[forte.tipo].el);
     interromper(perdedor, 'atingido', 0.9);
   }
 
@@ -621,7 +668,7 @@
   /* A couraça fere quem lançou o especial, uma vez por golpe. */
   function revidar(d, i, dano) {
     const f = d.lutadores[i];
-    ferir(d, 1 - i, f.forca * dano, true);
+    ferir(d, 1 - i, f.forca * dano, true, GOLPES_ESPECIAIS.couraca.el);
     d.eventos.push({ tipo: 'revide', de: i });
   }
 
@@ -636,17 +683,19 @@
     const impulso = g.impulso ? 1 + Math.min(g.impulso, distancia(a.origem, a.quem) / 600) : 1;
     const dano = a.forca / (g.ondas || 1) * impulso * (valeu ? COMBOS[a.tipo].vezes : 1);
     d.eventos.push({ tipo: 'contato', em: i, golpe: a.tipo });
+    const af = sentido(vantagem(g.el, f.id));
+    if (af && !a.copia) d.eventos.push({ tipo: 'elemento', em: i, golpe: a.tipo, af });
     if (valeu) d.eventos.push({ tipo: 'combo', de: a.de, golpe: a.tipo });
     if (f.couraca > 0 && !a.revidado) { a.revidado = true; revidar(d, i, COURACA.especial); }
     if (g.maldicao) {
-      ferir(d, i, dano, true);
+      ferir(d, i, dano, true, g.el);
       f.porquinho = g.maldicao;
       d.eventos.push({ tipo: 'enfeiticou', em: i });
       if (f.estado === 'carga') interromper(f, 'atingido', 0.35);
       return;
     }
     if (g.puxao) {
-      ferir(d, i, dano, true);
+      ferir(d, i, dano, true, g.el);
       if (f.estado === 'preso') return;
       const dono = d.lutadores[a.de], lado = Math.sign(f.x - dono.x) || 1;
       interromper(f, 'preso', g.puxao);
@@ -660,7 +709,7 @@
       interromper(f, 'preso', g.prende.dura);
       f.preso = g.prende.tipo;
       if (g.puxa) f.arrasto = { para: { x: a.mira.x, y: a.mira.y }, resta: g.prende.dura * 0.5 };
-      f.feridas.push({ restam: g.prende.partes, proximo: 0, valor: dano / g.prende.partes, intervalo: g.prende.intervalo });
+      f.feridas.push({ restam: g.prende.partes, proximo: 0, valor: dano / g.prende.partes, intervalo: g.prende.intervalo, el: g.el });
       d.eventos.push({ tipo: 'preso', em: i, golpe: a.tipo });
       return;
     }
@@ -672,7 +721,7 @@
       return;
     }
     if (g.congela) {
-      ferir(d, i, dano, true);
+      ferir(d, i, dano, true, g.el);
       /* A carga imparável não é detida nem pelo gelo. */
       if (f.estado === 'preso' || (f.manobra && GOLPES_ESPECIAIS[f.manobra.tipo].impulso)) return;
       const resto = congelado ? f.dura - f.t : 0;
@@ -682,8 +731,8 @@
       return;
     }
     if (g.molha) f.molhado = ESTADOS.molhado;
-    if (g.partes > 1) f.feridas.push({ restam: g.partes, proximo: 0, valor: dano / g.partes, intervalo: 0.1 });
-    else ferir(d, i, dano, true);
+    if (g.partes > 1) f.feridas.push({ restam: g.partes, proximo: 0, valor: dano / g.partes, intervalo: 0.1, el: g.el });
+    else ferir(d, i, dano, true, g.el);
     /* Quem lança um golpe ou está preso não é derrubado; o gelo só se quebra com golpes pesados. */
     if (f.estado === 'lancando' || f.estado === 'preso' || (congelado && !g.quebra) || !g.atordoa) return;
     /* Esferas pequenas não encurtam um atordoamento maior. */
@@ -771,7 +820,7 @@
     if (a.pulso < g.intervalo) return;
     a.pulso -= g.intervalo;
     a.feitos++;
-    ferir(d, i, a.forca * a.feitos * 2 / (g.partes * (g.partes + 1)), true);
+    ferir(d, i, a.forca * a.feitos * 2 / (g.partes * (g.partes + 1)), true, g.el);
     if (a.feitos >= g.partes) a.fim = true;
   }
 
@@ -794,7 +843,7 @@
     f.clones.filter((c) => emRaio(c, a.mira, g.raio)).forEach((c) => desfazerClone(d, i, c));
     if (!dentroDela) return;
     if (!a.acertou) { a.acertou = true; d.eventos.push({ tipo: 'contato', em: i, golpe: a.tipo }); }
-    ferir(d, i, a.forca / g.partes, true);
+    ferir(d, i, a.forca / g.partes, true, g.el);
   }
 
   /* Ajudantes do barril: caem junto à mira, perseguem o rival e o mordem até se cansarem. */
@@ -818,7 +867,7 @@
     if (dist <= 80 && a.pulso <= 0 && f.protegido <= 0) {
       a.pulso = g.intervalo;
       if (!a.acertou) { a.acertou = true; d.eventos.push({ tipo: 'contato', em: i, golpe: a.tipo }); }
-      ferir(d, i, a.forca / g.partes, true);
+      ferir(d, i, a.forca / g.partes, true, g.el);
       a.feitos++;
       /* A couraça afugenta o ajudante que a morder. */
       if (f.couraca > 0) { revidar(d, i, COURACA.golpe / 2); a.fim = true; }
@@ -844,7 +893,7 @@
     a.pulso += PASSO;
     if (a.pulso < g.intervalo) return;
     a.pulso -= g.intervalo;
-    const tirado = ferir(d, i, a.forca / g.partes, true);
+    const tirado = ferir(d, i, a.forca / g.partes, true, g.el);
     dono.vida = Math.min(dono.total, dono.vida + tirado * DRENO.cura);
     f.energia = Math.max(0, f.energia - DRENO.tirada);
     energizar(dono, DRENO.ganha);
@@ -903,7 +952,7 @@
       /* Quem foi erguido é arremessado ao chão. */
       if (g.ergue && a.dano && a.t >= g.atraso + g.ergue) {
         d.eventos.push({ tipo: 'queda', de: a.de, golpe: a.tipo, x: f.x, y: f.y });
-        ferir(d, i, a.dano, true);
+        ferir(d, i, a.dano, true, g.el);
         interromper(f, 'atingido', 0.7);
         a.dano = 0;
       }
@@ -925,7 +974,7 @@
       a.pulso += PASSO;
       if (a.pulso >= CHAMAS.intervalo) {
         a.pulso = 0;
-        if (f.protegido <= 0 && emRaio(f, a.mira, CHAMAS.raio)) ferir(d, i, a.forca / g.forca * CHAMAS.forca, true);
+        if (f.protegido <= 0 && emRaio(f, a.mira, CHAMAS.raio)) ferir(d, i, a.forca / g.forca * CHAMAS.forca, true, g.el);
         f.clones.filter((c) => emRaio(c, a.mira, CHAMAS.raio)).forEach((c) => desfazerClone(d, i, c));
       }
     }
@@ -1045,7 +1094,7 @@
     d.lutadores.forEach((f, i) => {
       f.feridas = f.feridas.filter((ferida) => {
         if ((ferida.proximo -= PASSO) > 0) return true;
-        ferir(d, i, ferida.valor, true);
+        ferir(d, i, ferida.valor, true, ferida.el);
         ferida.proximo = ferida.intervalo;
         return --ferida.restam > 0;
       });
@@ -1114,7 +1163,7 @@
 
   const Duelo = {
     PASSO, DURACAO, CAMPO, LIMITES, LUTADORES, SELVAGEM, IA_SELVAGEM, GOLPES_ESPECIAIS, APRENDIVEIS, NATURAIS, TRANSFORMACOES, TRANSFORMADO, COMBOS, GOLPE, DESVIO, ENERGIA, FURIA,
-    CLONES, ESTADOS, CHAMAS, CHOQUE, GRITO, COURACA, MANTO, REFLETIVEIS,
+    CLONES, ESTADOS, CHAMAS, CHOQUE, GRITO, COURACA, MANTO, REFLETIVEIS, ELEMENTOS, AFINIDADE, ELEMENTO_DE, elementosDe, vantagem, FUSOES, FICHAS_DE_FUSAO, podeFundir,
     validarGolpes, atributos, criar, criarContraBot, criarAmistoso, avancar, especial, impedimento, combina, desviar, alcance, encontro, empacotar, desempacotar, conferir
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Duelo;

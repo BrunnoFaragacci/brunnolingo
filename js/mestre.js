@@ -65,11 +65,18 @@
     if (!sessao() || deveAtivar() === ativo()) return;
     if (deveAtivar()) abrir(); else fechar();
   }
+  /* Um perfil liberado já aberto recebe o que tiver sido acrescentado ao jogo desde a última vez. */
+  function renovar() {
+    if (!sessao() || !ativo()) return;
+    M.liberar(BL.estado, Date.now(), itensDaLoja());
+    BL.salvar();
+  }
 
   /* Na abertura do site e na entrada: não espera mais que alguns segundos pelo servidor. */
   async function iniciar() {
     await Promise.race([consultar(), new Promise((r) => setTimeout(r, 4000))]);
     ajustar();
+    renovar();
     mostrado = papel();
   }
 

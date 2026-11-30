@@ -222,6 +222,20 @@
   };
 
   /* Ícones da interface (imagens/icones). São decorativos: o texto ao redor informa o sentido. */
+  /* Selo de um elemento (ver js/duelo-regras.js). "curto": somente o ícone. */
+  BL.elemento = function (el, curto) {
+    const m = window.Duelo.ELEMENTOS[el];
+    return '<em class="selo-el" style="--el:' + m.cor + '" title="Elemento: ' + m.nome + '">' + m.icone + (curto ? '' : ' ' + m.nome) + '</em>';
+  };
+  BL.elementosDe = (id, curto) => window.Duelo.elementosDe(id).map((el) => BL.elemento(el, curto)).join(' ');
+  /* Contra quem o elemento rende mais e contra quem rende menos. */
+  BL.afinidade = function (el) {
+    const todos = window.Duelo.ELEMENTOS, m = todos[el];
+    if (!m.vence) return 'sem vantagem nem desvantagem';
+    const algoz = Object.keys(todos).find((x) => todos[x].vence === el);
+    return 'forte contra ' + todos[m.vence].icone + ' ' + todos[m.vence].nome + ' e fraco contra ' + todos[algoz].icone + ' ' + todos[algoz].nome;
+  };
+
   BL.icone = (nome) => '<img class="ic" src="imagens/icones/' + nome + '.webp" alt="" draggable="false">';
 
   /* ---------- Personagens com folha de poses (js/poses.js) ---------- */

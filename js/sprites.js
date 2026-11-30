@@ -91,6 +91,8 @@
   /* Usa o desenho próprio da faixa de nível. Enquanto ele não existe, vale o anterior com um brilho na cor da faixa. */
   function aparenciaDe(tipo, nivel) {
     const faixa = window.Fazenda.aparencia(nivel);
+    /* A fusão já nasce com a aparência final. */
+    if (window.Duelo.FUSOES[tipo]) return { id: tipo, faixa, classe: '' };
     for (let k = faixa; k > 0; k--) {
       const id = tipo + '-' + k;
       if (ANIMACOES[id] || POSES[id]) return { id, faixa, classe: k === faixa ? '' : 'brilho-' + faixa };

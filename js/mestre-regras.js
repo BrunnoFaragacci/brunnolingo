@@ -60,7 +60,10 @@
     });
 
     const mochila = I.mochila(estado);
-    Object.keys(I.ITENS).forEach((id) => { mochila.itens[id] = { n: I.MAX_NIVEL, em: (mochila.itens[id] && mochila.itens[id].em) || '' }; });
+    Object.keys(I.ITENS).forEach((id) => {
+      const antes = mochila.itens[id] || {};
+      mochila.itens[id] = { n: I.MAX_NIVEL, em: antes.em || '', t: I.MAX_TIER, c: antes.c || 0 };
+    });
     mochila.presente = true;
 
     estado.arena.degrau = A.BOTS.length;

@@ -37,6 +37,8 @@ VIDEOS = {
     'cabra-3': {'arquivo': 'cabra-3.mkv', 'andar': (5.6, 12.2), 'golpe': (12.7, 14.9), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     'falcao-3': {'arquivo': 'falcao-3.mkv', 'andar': (6.0, 12.9), 'golpe': (13.5, 15.5), 'chave': 'rosa', 'aparar': False},
     'touro-3': {'arquivo': 'touro-3.mkv', 'andar': (2.4, 9.8), 'golpe': (10.2, 12.6), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    # Fusão entre o galo e o falcão.
+    'galcao': {'arquivo': 'galcao.mkv', 'andar': (2.4, 9.4), 'golpe': (9.6, 11.2), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     # Fazenda: o segundo trecho é a ação (ciscar, pastar, plantar), mostrada por inteiro.
     'galinha': {'arquivo': 'galinha.mp4', 'andar': (0.4, 6.5), 'golpe': (7.4, 9.0), **FAZENDA},
     'vaca': {'arquivo': 'vaca.mp4', 'andar': (0.4, 6.4), 'golpe': (7.0, 9.9), **FAZENDA},

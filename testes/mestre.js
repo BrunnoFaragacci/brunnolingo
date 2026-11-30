@@ -27,7 +27,7 @@ Object.keys(F.PERSONAGENS).forEach((id) => {
   assert(F.temBicho(e, id) && b.n === F.MAX_NIVEL, id);
   D.APRENDIVEIS.forEach((g) => assert(sabe.includes(g), id + ' sem ' + g));
 });
-Object.keys(I.ITENS).forEach((id) => assert.strictEqual(I.nivelDe(e, id), I.MAX_NIVEL));
+Object.keys(I.ITENS).forEach((id) => assert(I.nivelDe(e, id) === I.MAX_NIVEL && I.tierDe(e, id) === I.MAX_TIER, id));
 assert(A.BOTS.every((_, n) => A.liberado(e, n)));
 
 /* Todas as defesas, animais e plantações podem ser colocados. */

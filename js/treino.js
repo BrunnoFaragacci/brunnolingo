@@ -162,8 +162,9 @@
       const motivo = sabe ? '' : T.impedimento(BL.estado, id, 'golpe', g);
       const rodape = sabe ? '<u class="tr-sabido">✓ Aprendido</u>' : agora ? '<u data-resta="' + id + '">' + tempo(b.tr.fim - Date.now()) + '</u>'
         : '<button type="button" class="botao pequeno" data-treino="iniciar" data-id="golpe:' + g + '"' + (motivo ? ' disabled' : '') + '>Treinar · ' + tempo(T.duracao('golpe', g)) + '</button>';
-      return '<div class="du-carta tr-golpe' + (sabe ? ' sabido' : '') + (agora ? ' agora' : '') + '" data-golpe="' + g + '"><span>' + m.icone + '</span><b>' + m.nome + '</b><small>' + m.resumo + '</small>' +
-        '<small class="tr-energia">⚡ ' + m.custo + ' de energia</small>' + rodape + '</div>';
+      return '<div class="du-carta tr-golpe' + (sabe ? ' sabido' : '') + (agora ? ' agora' : '') + '" data-golpe="' + g + '"><span>' + m.icone + '</span><b>' + m.nome + '</b>' + BL.elemento(m.el) + '<small>' + m.resumo + '</small>' +
+        '<small class="tr-energia">⚡ ' + m.custo + ' de energia</small>' +
+        (BL.duelo.COM_DEMONSTRACAO.includes(g) ? '<button type="button" class="botao pequeno contorno" data-treino="demo" data-id="' + g + '">▶ Ver golpe</button>' : '') + rodape + '</div>';
     }).join('');
   }
 
@@ -174,6 +175,7 @@
     return '<div class="cartao tr-ficha"><div class="tr-topo"><span class="ficha-imagem">' + S.personagem(id, n) + '</span><div><strong>' + nomeDe(id) + ' · nível ' + n + ' de ' + F.MAX_NIVEL + '</strong>' +
       '<span class="barra amarela"><span class="barra-cheia" style="width:' + (maximo ? 100 : Math.min(100, 100 * de / ate)) + '%"></span><em>' + (maximo ? 'Nível máximo' : num(de) + ' / ' + num(ate) + ' XP') + '</em></span>' +
       '<small>❤️ ' + Math.round(a.vida * (1 + itens.vida)) + ' de vida · ⚔️ ' + Math.round(a.golpe * (1 + itens.golpe)) + ' de força</small>' + BL.itens.marcas(id) +
+      '<small>Elemento: ' + BL.elementosDe(id) + ' ' + BL.afinidade(window.Duelo.elementosDe(id)[0]) + '</small>' +
       '<small>✨ Transformação: <b>' + forma.nome + '</b> · ' + final.icone + ' ' + final.nome + '</small></div>' +
       '<button type="button" class="botao vermelho pequeno" data-treino="combate">⚔️ Combate livre</button></div>' +
       (b.tr ? '<div class="tr-andamento"><div><strong>' + assunto(b.tr) + '</strong>' + andamento(id) + '<small>Cada vitória inédita na Arena adianta 30 minutos.</small></div>' +
@@ -240,6 +242,27 @@
     BL.fazenda.atualizarPainel('treino');
   }
 
+  /* Mostra o golpe antes de colocá-lo no animal. Sem "treino", serve apenas para assistir. */
+  function mostrarGolpe(golpe, treino) {
+    const quem = escolhido;
+    fechar();
+    BL.duelo.demonstrar(quem, golpe, treino ? 'Colocar no Feramon (' + tempo(T.duracao('golpe', golpe)) + ' de treino)' : '', (colocar) => {
+      abrir(quem);
+      if (colocar) iniciar('golpe:' + golpe);
+    });
+  }
+
+  function iniciar(id) {
+    const [tipo, qual] = id.split(':');
+    const r = T.treinar(BL.estado, escolhido, tipo, qual, Date.now());
+    if (!r.ok) { BL.aviso(r.motivo); return; }
+    BL.som('certo');
+    BL.salvar();
+    BL.aviso(nomeDe(escolhido) + ' começou a treinar. Pronto em ' + tempo(r.tempo) + '.');
+    atualizar();
+    tela.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   async function agir(acao, id) {
     const e = BL.estado;
     if (acao === 'sair') sair();
@@ -248,13 +271,10 @@
       atualizar();
     } else if (acao === 'iniciar') {
       const [tipo, qual] = id.split(':');
-      const r = T.treinar(e, escolhido, tipo, qual, Date.now());
-      if (!r.ok) { BL.aviso(r.motivo); return; }
-      BL.som('certo');
-      BL.salvar();
-      BL.aviso(nomeDe(escolhido) + ' começou a treinar. Pronto em ' + tempo(r.tempo) + '.');
-      atualizar();
-      tela.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tipo === 'golpe' && BL.duelo.COM_DEMONSTRACAO.includes(qual)) mostrarGolpe(qual, true);
+      else iniciar(id);
+    } else if (acao === 'demo') {
+      mostrarGolpe(id, false);
     } else if (acao === 'cancelar') {
       const quem = escolhido, ini = bicho(quem).tr && bicho(quem).tr.ini;
       const ok = await BL.dialogo({

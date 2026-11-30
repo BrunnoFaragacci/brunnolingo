@@ -15,7 +15,8 @@
   const imagem = (id) => '<img class="it-figura" src="imagens/itens/' + id + '.webp" alt="" draggable="false">';
   const raridade = (id) => I.RARIDADES[I.ITENS[id].r];
   const quadro = (id) => '<span class="it-quadro ' + raridade(id).id + '">' + imagem(id) + '</span>';
-  const efeitos = (id, nivel) => Object.entries(I.efeitosDe(id, nivel)).map(([e, v]) => '+' + dec(v) + '% ' + I.EFEITOS[e]).join(' · ');
+  const efeitos = (id, nivel, tier) => Object.entries(I.efeitosDe(id, nivel, tier)).map(([e, v]) => '+' + dec(v) + '% ' + I.EFEITOS[e]).join(' · ');
+  const selo = (t) => '<em class="it-tier t' + t + '">Tier ' + I.TIERS[t - 1] + '</em>';
   const nomeDoBicho = (id) => F.PERSONAGENS[id].nome;
   const meusBichos = () => Object.keys(F.PERSONAGENS).filter((id) => F.temBicho(BL.estado, id));
   const meusItens = () => Object.keys(I.ITENS).filter((id) => I.possui(BL.estado, id))
@@ -24,14 +25,14 @@
   /* Ícones dos itens que o animal usa, para as listas de escolha. */
   function marcas(bicho) {
     const usados = I.equipados(BL.estado, bicho);
-    return usados.length ? '<span class="it-marcas">' + usados.map((x) => '<span class="it-quadro ' + raridade(x.id).id + '" title="' + I.ITENS[x.id].nome + ', nível ' + x.n + '">' + imagem(x.id) + '</span>').join('') + '</span>' : '';
+    return usados.length ? '<span class="it-marcas">' + usados.map((x) => '<span class="it-quadro ' + raridade(x.id).id + '" title="' + I.ITENS[x.id].nome + ', nível ' + x.n + ', tier ' + I.TIERS[x.t - 1] + '">' + imagem(x.id) + '</span>').join('') + '</span>' : '';
   }
 
   /* Anúncio de um item recebido, usado nas janelas de prêmio. */
   function premio(r) {
     const it = I.ITENS[r.id], rar = raridade(r.id);
     return '<div class="it-premio ' + rar.id + '">' + quadro(r.id) + '<div><b>' + it.nome + '</b><small>' + rar.nome + ' · ' + I.TIPOS[it.tipo] + '</small><small>' +
-      (r.novo ? 'Item novo! Equipe-o na aba Animais.' : 'Você já tinha este item: +' + r.essencia + ' de essência.') + '</small></div></div>';
+      (r.novo ? 'Item novo! Equipe-o na aba Animais.' : 'Você já tinha este item: +' + r.essencia + ' de essência e +1 cópia para a forja.') + '</small></div></div>';
   }
 
   /* ---------- Equipar ---------- */
@@ -40,7 +41,8 @@
     if (!lista.length) return '<div class="it-opcoes"><p class="sub">Você ainda não tem itens deste tipo. Abra baús ou vença na Arena.</p></div>';
     return '<div class="it-opcoes">' + lista.map((id) => {
       const dono = I.donoDe(BL.estado, id), meu = dono === bicho;
-      return '<div class="it-linha">' + quadro(id) + '<div><b>' + I.ITENS[id].nome + ' · nível ' + I.nivelDe(BL.estado, id) + '</b><small>' + efeitos(id, I.nivelDe(BL.estado, id)) + '</small>' +
+      const n = I.nivelDe(BL.estado, id), t = I.tierDe(BL.estado, id);
+      return '<div class="it-linha">' + quadro(id) + '<div><b>' + I.ITENS[id].nome + ' · nível ' + n + '</b> ' + selo(t) + '<small>' + efeitos(id, n, t) + '</small>' +
         (dono && !meu ? '<small>Em uso: ' + nomeDoBicho(dono) + '</small>' : '') + '</div>' +
         (meu ? '<button type="button" class="botao pequeno contorno" data-itens="retirar" data-id="' + id + '">Retirar</button>'
           : '<button type="button" class="botao pequeno" data-itens="equipar" data-id="' + id + ':' + bicho + '">Equipar</button>') + '</div>';
@@ -54,7 +56,7 @@
       const vagas = Object.entries(I.TIPOS).map(([tipo, nome]) => {
         const x = usados.find((u) => I.ITENS[u.id].tipo === tipo), aberta = escolha === bicho + ':' + tipo;
         return '<button type="button" class="it-vaga' + (x ? ' ' + raridade(x.id).id : ' vazia') + '" data-itens="vaga" data-id="' + bicho + ':' + tipo + '" aria-expanded="' + aberta + '">' +
-          (x ? imagem(x.id) + '<b>' + I.ITENS[x.id].nome + '</b><small>nível ' + x.n + '</small>' : '<span aria-hidden="true">＋</span><b>' + nome + '</b><small>vazio</small>') + '</button>';
+          (x ? imagem(x.id) + '<b>' + I.ITENS[x.id].nome + '</b><small>nível ' + x.n + '</small>' + selo(x.t) : '<span aria-hidden="true">＋</span><b>' + nome + '</b><small>vazio</small>') + '</button>';
       }).join('');
       const [aberto, tipo] = (escolha || '').split(':');
       return '<div class="cartao it-animal"><div class="it-topo"><span class="ficha-imagem">' + S.personagem(bicho, n) + '</span><div><strong>' + nomeDoBicho(bicho) + ' · nível ' + n + '</strong><small>' +
@@ -66,18 +68,24 @@
   function cartaoDoItem(id) {
     const it = I.ITENS[id], n = I.nivelDe(BL.estado, id), custo = I.custoDaEvolucao(BL.estado, id), dono = I.donoDe(BL.estado, id), m = I.mochila(BL.estado);
     const falta = custo && (m.essencia < custo.essencia || BL.estado.vila.folhas < custo.folhas);
-    return '<div class="cartao it-cartao">' + quadro(id) + '<div><b>' + it.nome + '</b><small class="it-raridade ' + raridade(id).id + '">' + raridade(id).nome + ' · ' + I.TIPOS[it.tipo] + ' · nível ' + n + ' de ' + I.MAX_NIVEL + '</small>' +
-      '<small>' + efeitos(id, n) + '</small>' + (custo ? '<small>No nível ' + (n + 1) + ': ' + efeitos(id, n + 1) + '</small>' : '') +
-      (dono ? '<small>Em uso: ' + nomeDoBicho(dono) + '</small>' : '') + '</div>' +
+    const t = I.tierDe(BL.estado, id), forja = I.custoDaForja(BL.estado, id), copias = I.copiasDe(BL.estado, id);
+    const semForja = forja && (copias < forja.copias || m.essencia < forja.essencia);
+    return '<div class="cartao it-cartao">' + quadro(id) + '<div><b>' + it.nome + '</b> ' + selo(t) + '<small class="it-raridade ' + raridade(id).id + '">' + raridade(id).nome + ' · ' + I.TIPOS[it.tipo] + ' · nível ' + n + ' de ' + I.MAX_NIVEL + '</small>' +
+      '<small>' + efeitos(id, n, t) + '</small>' + (custo ? '<small>No nível ' + (n + 1) + ': ' + efeitos(id, n + 1, t) + '</small>' : '') +
+      (forja ? '<small>No tier ' + I.TIERS[t] + ': ' + efeitos(id, n, t + 1) + '</small><small>Cópias para a forja: ' + copias + ' de ' + forja.copias + '</small>' : '') +
+      (dono ? '<small>Em uso: ' + nomeDoBicho(dono) + '</small>' : '') + '</div><span class="it-acoes">' +
       (custo ? '<button type="button" class="botao pequeno" data-itens="evoluir" data-id="' + id + '"' + (falta ? ' disabled' : '') + '>Evoluir<br>' + num(custo.essencia) + ' ✨ · ' + num(custo.folhas) + ' 🍃</button>'
-        : '<span class="it-maximo">🏆 Nível máximo</span>') + '</div>';
+        : '<span class="it-maximo">🏆 Nível máximo</span>') +
+      (forja ? '<button type="button" class="botao pequeno azul" data-itens="forjar" data-id="' + id + '"' + (semForja ? ' disabled' : '') + '>Forjar<br>' + forja.copias + (forja.copias > 1 ? ' cópias' : ' cópia') + ' · ' + num(forja.essencia) + ' ✨</button>'
+        : '<span class="it-maximo">⚒️ Tier máximo</span>') + '</span></div>';
   }
 
   function itens() {
     const lista = meusItens();
     return '<p class="sub">Cada animal usa uma arma, uma armadura e um amuleto. Os efeitos valem nos duelos: captura, Arena e combate livre.</p>' +
       '<h2>Equipar</h2>' + animais() + '<h2>Meus itens · ' + lista.length + ' de ' + Object.keys(I.ITENS).length + '</h2>' +
-      (lista.length ? '<p class="sub">Evoluir um item custa essência ✨ e folhas. A essência vem das vitórias, das capturas e dos itens repetidos.</p><div class="it-lista">' + lista.map(cartaoDoItem).join('') + '</div>'
+      (lista.length ? '<p class="sub">Evoluir um item custa essência ✨ e folhas. A essência vem das vitórias, das capturas e dos itens repetidos.</p>' +
+        '<p class="sub">Cada item vai do tier I ao V. Forjar o tier seguinte usa cópias repetidas do próprio item e essência, e cada tier soma 15% aos efeitos.</p><div class="it-lista">' + lista.map(cartaoDoItem).join('') + '</div>'
         : '<div class="cartao centro"><p>Você ainda não tem itens.</p><button type="button" class="botao azul" data-itens="secao" data-id="baus">Abrir o baú grátis</button></div>');
   }
 
@@ -89,16 +97,34 @@
       return '<div class="cartao it-bau ' + id + '">' + imagem('bau') + '<h3>' + b.nome + '</h3><ul>' + chances + '</ul><button type="button" class="botao largo" data-itens="bau" data-id="' + id + '"' + (tenho < preco ? ' disabled' : '') + '>' +
         (preco ? 'Abrir · ' + num(preco) + (b.moeda === 'folhas' ? ' 🍃' : ' 🪙') : 'Abrir de graça') + '</button></div>';
     }).join('');
-    return '<p class="sub">Cada baú entrega um item. Um item repetido vira essência. Vitórias na Arena e capturas também rendem itens.</p><div class="it-baus">' + cartoes + '</div>' +
+    return '<p class="sub">Cada baú entrega um item. Um item repetido vira essência e uma cópia para a forja. Vitórias na Arena e capturas também rendem itens.</p><div class="it-baus">' + cartoes + '</div>' +
       '<div class="cartao"><h3>Raridades</h3><p class="sub">' + I.RARIDADES.map((r) => '<span class="it-raridade ' + r.id + '">' + r.nome + '</span>: repetido vale ' + r.repetido + ' ✨').join(' · ') + '</p></div>';
   }
 
   function tela() {
     F.criar(BL.estado, Date.now());
     const aba = (id, nome) => '<button type="button" role="tab" data-itens="secao" data-id="' + id + '" aria-selected="' + (id === secao) + '">' + nome + '</button>';
-    return '<h1>Animais</h1><div class="abas-livre arena-abas" role="tablist">' + aba('itens', '🎒 Itens') + aba('baus', '🎁 Baús') + aba('glossario', '📖 Glossário') + '</div>' +
-      (secao === 'glossario' ? BL.glossario.painel() : '<p class="it-saldo"><b>✨ ' + num(I.mochila(BL.estado).essencia) + '</b> de essência · <b>🍃 ' + num(BL.estado.vila.folhas) + '</b> folhas · <b>🪙 ' + num(BL.estado.moedas) + '</b> moedas</p>' +
+    return '<h1>Animais</h1><div class="abas-livre arena-abas" role="tablist">' + aba('itens', '🎒 Itens') + aba('baus', '🎁 Baús') + aba('fusao', '🧬 Fusão') + aba('glossario', '📖 Glossário') + '</div>' +
+      (secao === 'glossario' ? BL.glossario.painel() : secao === 'fusao' ? fusoes() : '<p class="it-saldo"><b>✨ ' + num(I.mochila(BL.estado).essencia) + '</b> de essência · <b>🍃 ' + num(BL.estado.vila.folhas) + '</b> folhas · <b>🪙 ' + num(BL.estado.moedas) + '</b> moedas</p>' +
         (secao === 'baus' ? baus() : itens()));
+  }
+
+  /* ---------- Fusão ---------- */
+  function fusoes() {
+    const D = window.Duelo;
+    return '<p class="sub">Em teste: dois Feramons no nível ' + F.MAX_NIVEL + ' formam um terceiro. Ele pode ser experimentado no combate livre; os dois continuam na coleção e nada é gasto.</p>' +
+      Object.entries(D.FUSOES).map(([id, x]) => {
+        const pode = D.podeFundir(BL.estado, id), ficha = D.FICHAS_DE_FUSAO[id], k = F.fator(F.MAX_NIVEL);
+        const origem = x.de.map((o) => {
+          const n = F.temBicho(BL.estado, o) ? F.nivelDoItem(BL.estado.fazenda.bichos[o]) : 0;
+          return '<figure>' + S.personagem(o, F.MAX_NIVEL) + '<figcaption>' + nomeDoBicho(o) + '<small>' + (n >= F.MAX_NIVEL ? '✓ nível ' + n : n ? 'nível ' + n + ' de ' + F.MAX_NIVEL : 'não capturado') + '</small></figcaption></figure>';
+        }).join('<b aria-hidden="true">＋</b>');
+        return '<div class="cartao it-fusao"><div class="it-origem">' + origem + '</div><div class="it-nova">' + S.personagem(id, F.MAX_NIVEL) + '</div><h3>' + x.nome + ' ' + BL.elementosDe(id) + '</h3>' +
+          '<p>❤️ ' + Math.round(ficha.vida * k) + ' de vida · ⚔️ ' + Math.round(ficha.golpe * k) + ' de força · voa</p>' +
+          '<p>' + x.golpes.map((g) => D.GOLPES_ESPECIAIS[g].icone + ' ' + D.GOLPES_ESPECIAIS[g].nome).join(' · ') + '</p>' +
+          '<p class="sub">Não se transforma e não usa itens. Na defesa, as vantagens dos dois elementos se combinam; o golpe comum é de ' + D.ELEMENTOS[D.elementosDe(id)[0]].nome + '.</p>' +
+          '<button type="button" class="botao largo" data-itens="fundir" data-id="' + id + '"' + (pode ? '' : ' disabled') + '>' + (pode ? '🧬 Testar no combate livre' : 'Leve os dois ao nível ' + F.MAX_NIVEL) + '</button></div>';
+      }).join('');
   }
 
   function redesenhar() {
@@ -128,7 +154,10 @@
       if (I.retirar(BL.estado, id, Date.now())) { escolha = null; BL.som('toque'); redesenhar(); }
     } else if (acao === 'evoluir') {
       if (I.evoluir(BL.estado, id, Date.now())) { BL.som('certo'); redesenhar(); BL.aviso(I.ITENS[id].nome + ' subiu para o nível ' + I.nivelDe(BL.estado, id) + '.'); }
+    } else if (acao === 'forjar') {
+      if (I.forjar(BL.estado, id, Date.now())) { BL.som('vitoria'); redesenhar(); BL.aviso('⚒️ ' + I.ITENS[id].nome + ' chegou ao tier ' + I.TIERS[I.tierDe(BL.estado, id) - 1] + '.'); }
     } else if (acao === 'bau') abrirBau(id);
+    else if (acao === 'fundir') BL.duelo.treinar(id, () => BL.desenhar());
   });
 
   BL.itens = { tela, marcas, premio };

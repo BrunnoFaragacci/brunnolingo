@@ -60,9 +60,32 @@ while (I.evoluir(e, 'colete', 6));
 assert(I.nivelDe(e, 'colete') === I.MAX_NIVEL && I.efeitosDe('colete', I.MAX_NIVEL).vida === 9.5);
 
 /* Listas de outro aparelho: o desconhecido é ignorado, o nível é limitado e vale um item por tipo. */
-const b = I.bonus([{ id: 'espada', n: 99 }, { id: 'garra', n: 10 }, { id: 'nada' }, null, { id: '__proto__' }]);
+const b = I.bonus([{ id: 'espada', n: 99, t: -3 }, { id: 'garra', n: 10 }, { id: 'nada' }, null, { id: '__proto__' }]);
 assert(Math.abs(b.golpe - 0.266) < 1e-9 && b.vida === 0);
 assert.strictEqual(I.bonus('x').golpe, 0);
+
+assert(Math.abs(I.bonus([{ id: 'espada', n: 10, t: 99 }]).golpe - I.efeitosDe('espada', 10, 5).golpe / 100) < 1e-9, 'Tier limitado');
+
+/* Forja: cada repetido vale uma cópia; forjar gasta cópias e essência, soma 15% por tier e para no V. */
+e = novo();
+I.receber(e, 'colete');
+assert(I.tierDe(e, 'colete') === 1 && I.copiasDe(e, 'colete') === 0 && !I.forjar(e, 'colete', 1) && I.custoDaForja(e, 'sino') === null);
+I.receber(e, 'colete');
+assert(I.copiasDe(e, 'colete') === 1 && e.mochila.essencia === 5);
+assert(!I.forjar(e, 'colete', 1), 'Falta essência');
+e.mochila.essencia = 100000;
+assert(I.forjar(e, 'colete', 7) && I.tierDe(e, 'colete') === 2 && I.copiasDe(e, 'colete') === 0 && e.mochila.essencia === 100000 - 15 && e.vila.mexido === 7);
+assert.strictEqual(I.custoDaForja(e, 'colete').copias, 2);
+assert(!I.forjar(e, 'colete', 8));
+for (let i = 0; i < 9; i++) I.receber(e, 'colete');
+while (I.forjar(e, 'colete', 9));
+assert(I.tierDe(e, 'colete') === I.MAX_TIER && I.copiasDe(e, 'colete') === 0 && I.custoDaForja(e, 'colete') === null);
+assert.strictEqual(I.efeitosDe('colete', 1, 5).vida, 8);
+assert(I.equipar(e, 'colete', 'galo', 10) && I.equipados(e, 'galo')[0].t === 5 && Math.abs(I.bonusDe(e, 'galo').vida - 0.08) < 1e-9);
+/* Itens guardados antes da forja começam no tier I. */
+e = novo();
+e.mochila.itens.garra = { n: 3, em: '' };
+assert(I.tierDe(e, 'garra') === 1 && I.copiasDe(e, 'garra') === 0);
 
 /* Nas lutas, os itens aumentam os atributos do dono, inclusive contra um amigo. */
 const sem = D.criarContraBot('galo', 5, D.NATURAIS.galo, { id: 'touro', nivel: 5, golpes: D.NATURAIS.touro, vantagem: null, ia: null }, semente(1));
@@ -89,7 +112,15 @@ I.receber(a, 'garra');
 I.receber(z, 'garra');
 I.receber(z, 'sino');
 z.mochila.itens.garra.n = 4;
+z.mochila.itens.garra.t = 3;
+z.mochila.itens.garra.c = 1;
+a.mochila.itens.garra.c = 5;
 I.unir(a, z);
 assert(I.nivelDe(a, 'garra') === 4 && I.possui(a, 'sino'));
+assert(I.tierDe(a, 'garra') === 3 && I.copiasDe(a, 'garra') === 1, 'Vale o maior tier, com as cópias dele');
+z.mochila.itens.garra.t = 1;
+z.mochila.itens.garra.c = 9;
+I.unir(a, z);
+assert(I.tierDe(a, 'garra') === 3 && I.copiasDe(a, 'garra') === 1);
 
 console.log('Itens: tudo certo.');

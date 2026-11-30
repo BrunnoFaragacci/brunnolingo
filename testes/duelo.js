@@ -10,6 +10,11 @@ const semente = (s) => () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+/* Os testes de cada mecânica correm sem os elementos, que voltam antes das provas de equilíbrio. */
+const DOS_FERAMONS = Object.assign({}, D.ELEMENTO_DE);
+const semElementos = () => Object.keys(D.ELEMENTO_DE).forEach((id) => delete D.ELEMENTO_DE[id]);
+const comElementos = () => Object.assign(D.ELEMENTO_DE, DOS_FERAMONS);
+semElementos();
 const G = D.GOLPES_ESPECIAIS;
 const TODOS = D.APRENDIVEIS;
 const donoDe = (final) => Object.keys(D.TRANSFORMACOES).find((id) => D.TRANSFORMACOES[id].especial === final);
@@ -381,6 +386,49 @@ function lutar(luta, atento) {
   }
   return luta.vencedor === 0;
 }
+/* Elementos: cada Feramon tem o seu, e cada elemento vence exatamente um e perde para um. */
+comElementos();
+Object.keys(D.LUTADORES).forEach((id) => assert(D.elementosDe(id).length >= 1, id));
+const CICLO = Object.keys(D.ELEMENTOS).filter((el) => el !== 'neutro');
+assert.strictEqual(new Set(CICLO.map((el) => D.ELEMENTOS[el].vence)).size, CICLO.length);
+CICLO.forEach((el) => assert(CICLO.includes(D.ELEMENTOS[el].vence) && D.ELEMENTOS[el].vence !== el, el));
+assert.strictEqual(D.ELEMENTOS.agua.vence, 'fogo');
+Object.keys(G).forEach((g) => assert(D.ELEMENTOS[G[g].el], 'Golpe sem elemento: ' + g));
+assert.strictEqual(D.vantagem('agua', 'galo'), D.AFINIDADE.forte);
+assert.strictEqual(D.vantagem('fogo', 'cabra'), D.AFINIDADE.fraco);
+assert.strictEqual(D.vantagem('neutro', 'cabra'), 1);
+assert.strictEqual(D.vantagem('agua', 'boneco'), 1);
+/* O elemento do golpe aumenta ou reduz o dano, e o acerto é anunciado. */
+[['raio', 'cabra', 1], ['fogo', 'cabra', -1], ['raio', 'galo', 0]].forEach(([g, alvo, sentido]) => {
+  const c = D.criar('galo', 1, alvo, 1, semente(5));
+  const [meu, rival] = c.lutadores;
+  Object.assign(meu, { golpes: [g], energia: 100, espera: 99, x: 280, y: 360, plano: { tipo: 'esperar', t: 99 } });
+  Object.assign(rival, { ia: null, espera: 99, x: 640, y: 360, plano: { tipo: 'esperar', t: 99 } });
+  assert(D.especial(c, 0, g));
+  const ev = passar(c, 1.6);
+  const total = danoEm(ev, 1), chamas = g === 'fogo' ? meu.forca * 3 : 1;
+  const esperado = meu.forca * G[g].forca * D.vantagem(G[g].el, alvo);
+  assert(total >= esperado - 3 && total <= esperado + chamas + 3, g + ' contra ' + alvo + ': ' + total);
+  assert.strictEqual((ev.find((e) => e.tipo === 'elemento') || { af: 0 }).af, sentido);
+  assert(ev.filter((e) => e.tipo === 'dano' && e.em === 1).every((e) => e.af === sentido));
+});
+
+/* Fusão: exige os dois no nível máximo, soma os elementos, herda os golpes e não se transforma. */
+const dupla = (a, b) => ({ fazenda: { bichos: { galo: { n: a }, falcao: { n: b } } } });
+assert(D.podeFundir(dupla(15, 15), 'galcao'));
+assert(!D.podeFundir(dupla(15, 14), 'galcao') && !D.podeFundir({ fazenda: { bichos: { galo: { n: 15 } } } }, 'galcao') && !D.podeFundir(dupla(15, 15), 'outro'));
+assert.deepStrictEqual(D.elementosDe('galcao'), ['fogo', 'raio']);
+assert.strictEqual(D.vantagem('agua', 'galcao'), D.AFINIDADE.forte * D.AFINIDADE.fraco);
+assert.strictEqual(D.vantagem('terra', 'galcao'), D.AFINIDADE.forte);
+const fusao = D.criar('galcao', 15, 'touro', 15, semente(6), [], 'animal');
+const novoLutador = fusao.lutadores[0];
+assert(novoLutador.voa && novoLutador.total > D.criar('galo', 15, 'touro').lutadores[0].total && novoLutador.total < 435 * 2.4);
+assert.deepStrictEqual(novoLutador.golpes, D.FUSOES.galcao.golpes);
+novoLutador.furia = 100;
+assert.strictEqual(D.impedimento(fusao, 0, 'transformacao'), 'indisponivel');
+for (let volta = 0; volta < 9; volta++) { D.especial(fusao, 0, novoLutador.golpes[volta % 3]); passar(fusao, 4, () => dentroDoCampo(fusao)); }
+assert(!fusao.fim && [novoLutador.x, novoLutador.vida, novoLutador.energia].every(Number.isFinite));
+
 const ids = Object.keys(D.LUTADORES);
 /* Vazio: as habilidades próprias de cada animal. */
 const conjuntos = [null, ['agua', 'gelo', 'pedras'], ['clones', 'fogo', 'pedras'], ['fogo', 'gelo', 'agua']];
