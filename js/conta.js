@@ -6,9 +6,9 @@
   /* Endereço e chave pública do projeto. A proteção dos dados é feita pelas regras (RLS) no banco. */
   const URL_BASE = 'https://rhuqxedltgpjpmpnsipq.supabase.co';
   const CHAVE_PUBLICA = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJodXF4ZWRsdGdwanBtcG5zaXBxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MzU4NzQsImV4cCI6MjExMTMxMTg3NH0.XwsCCyJPEhL1nBtNY4iiS94i7rVtJWz9b1Fb-bv1KyE';
-  const DOMINIO = 'usuarios.brunnolingo.invalid';
-  const CHAVE_SESSAO = 'brunnolingo.sessao';
-  const CHAVE_VISITANTE = 'brunnolingo.visitante';
+  const DOMINIO = 'usuarios.feragacci.invalid';
+  const CHAVE_SESSAO = 'feragacci.sessao';
+  const CHAVE_VISITANTE = 'feragacci.visitante';
 
   const ler = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const gravar = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } };
@@ -342,5 +342,9 @@
   conta.iniciar();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+    /* Retira o funcionamento sem internet instalado no endereço anterior do jogo. */
+    navigator.serviceWorker.getRegistrations()
+      .then((todos) => todos.filter((r) => new URL(r.scope).pathname === '/brunnolingo/').forEach((r) => r.unregister()))
+      .catch(() => {});
   }
 })();

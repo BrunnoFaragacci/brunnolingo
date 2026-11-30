@@ -2,7 +2,7 @@
 
 Jogo de fazenda, captura de animais e duelos, em português.
 
-**Acesse:** https://brunnofaragacci.github.io/brunnolingo/
+**Acesse:** https://brunnofaragacci.github.io/feragacci/
 
 ## Recursos
 

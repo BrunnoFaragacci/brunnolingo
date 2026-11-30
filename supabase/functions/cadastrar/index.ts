@@ -1,9 +1,9 @@
-// Cria contas do Brunnolingo com nome de usuário e senha, sem e-mail.
+// Cria contas do Feragacci com nome de usuário e senha, sem e-mail.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ORIGENS = ['https://brunnofaragacci.github.io', 'http://localhost:8095'];
 // Domínio reservado: nunca recebe mensagens, portanto não permite tomar a conta por e-mail.
-const DOMINIO = 'usuarios.brunnolingo.invalid';
+const DOMINIO = 'usuarios.feragacci.invalid';
 const MAX_POR_HORA = 10;
 const MAX_CONTAS = 100;
 

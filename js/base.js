@@ -32,7 +32,18 @@
     return Math.round((p(ate) - p(de)) / 86400000);
   };
   /* ---------- Estado ---------- */
-  const CHAVE = 'brunnolingo.v1';
+  /* Até 30/11/2026 o jogo tinha outro nome: o que foi salvo com ele passa para os nomes atuais. */
+  const NOME_ANTERIOR = 'brunnolingo.';
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith(NOME_ANTERIOR)).forEach((k) => {
+      const nova = 'feragacci.' + k.slice(NOME_ANTERIOR.length);
+      if (localStorage.getItem(nova) !== null) return;
+      localStorage.setItem(nova, localStorage.getItem(k));
+      localStorage.removeItem(k);
+    });
+  } catch (e) { /* sem armazenamento */ }
+
+  const CHAVE = 'feragacci.v1';
   function estadoInicial() {
     return {
       v: 1, nome: '', criado: BL.dia(),

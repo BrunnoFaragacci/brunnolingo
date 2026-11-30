@@ -17,7 +17,7 @@
         falhar(new Error('Este navegador não permite a conexão em tempo real.'));
         return;
       }
-      const topico = 'realtime:brunnolingo-duelo-' + codigo;
+      const topico = 'realtime:feragacci-duelo-' + codigo;
       let serie = 0, batida = 0, conectada = false, encerrada = false;
       const mandar = (topic, event, payload) => {
         if (soquete.readyState !== 1) return;

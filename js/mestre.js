@@ -11,9 +11,9 @@
   const gravar = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } };
   const sessao = () => BL.conta.sessao();
   /* O papel fica guardado no aparelho para valer também sem internet. */
-  const chavePapel = (id) => 'brunnolingo.papel.' + id;
+  const chavePapel = (id) => 'feragacci.papel.' + id;
   /* Preferência de quem tem papel: "0" quando preferiu jogar com o progresso normal. */
-  const chaveModo = (id) => 'brunnolingo.gm.' + id;
+  const chaveModo = (id) => 'feragacci.gm.' + id;
   const perfilDoModo = (id) => id + '.gm';
 
   const papel = () => { const s = sessao(); return (s && ler(chavePapel(s.id))) || ''; };

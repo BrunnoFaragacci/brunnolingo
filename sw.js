@@ -1,5 +1,5 @@
 /* Funcionamento sem internet: busca na rede e, se falhar, usa a cópia salva. */
-const CACHE = 'brunnolingo-v31';
+const CACHE = 'feragacci-v32';
 const FIGURAS = ['planta-cenoura', 'planta-trigo', 'planta-milho', 'planta-batata', 'planta-tomate', 'planta-morango', 'planta-girassol', 'planta-abobora', 'muda', 'broto-cenoura', 'broto-trigo', 'broto-milho', 'broto-batata', 'broto-tomate', 'broto-morango', 'broto-girassol', 'broto-abobora', 'brotinhos', 'flor', 'arvore', 'pinheiro', 'lanterna', 'barraca', 'fonte', 'estatua', 'casa', 'cerca', 'torre', 'canhao', 'abelhinha', 'colmeia', 'horta', 'quiosque', 'livraria', 'escola', 'museu', 'foguete', 'item-cenoura', 'item-trigo', 'item-milho', 'item-batata', 'item-tomate', 'item-morango', 'item-girassol', 'item-abobora', 'item-ovo', 'item-leite', 'item-la', 'item-mel', 'item-adubo', 'item-agua', 'item-folha', 'item-brilho', 'galinha', 'vaca', 'ovelha', 'cao'];
 const TRAJES = ['teias', 'noite', 'ferro', 'encanador', 'reino', 'magia', 'ninja', 'guerreiro', 'pirata', 'estelar', 'sombrio', 'gelo', 'lunar', 'gala', 'sombria', 'desafio', 'rosa', 'explorador', 'plantao'];
 const ITENS = ['garra', 'esporao', 'lamina', 'martelo', 'espada', 'colete', 'escudo', 'peitoral', 'cristal', 'dragao', 'sino', 'trevo', 'anel', 'orbe', 'coroa', 'bau'];
@@ -21,7 +21,7 @@ self.addEventListener('install', (ev) => {
 
 self.addEventListener('activate', (ev) => {
   ev.waitUntil(caches.keys()
-    .then((nomes) => Promise.all(nomes.filter((n) => n.startsWith('brunnolingo-') && n !== CACHE).map((n) => caches.delete(n))))
+    .then((nomes) => Promise.all(nomes.filter((n) => /^(feragacci|brunnolingo)-/.test(n) && n !== CACHE).map((n) => caches.delete(n))))
     .then(() => self.clients.claim()));
 });
 
