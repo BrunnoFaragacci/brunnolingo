@@ -73,8 +73,8 @@
           '<ellipse cy="2" rx="140" ry="34" fill="#c9553f"/><ellipse cy="0" rx="122" ry="28" fill="#e9c27a"/><ellipse cy="0" rx="46" ry="11" fill="none" stroke="#fff6d8" stroke-width="3"/>' +
           (id ? '<ellipse class="tr-aura" cx="-52" cy="-34" rx="0" ry="0"/><ellipse cx="62" cy="2" rx="28" ry="7" fill="rgba(40,30,10,.28)"/><g class="tr-boneco" transform="translate(62,0)">' + boneco() + '</g>' +
             '<g class="tr-figura" transform="translate(-52,0)"><ellipse cy="0" rx="40" ry="9" fill="rgba(40,30,10,.28)"/>' + figura(id) + '</g>' +
-            '<text class="tr-tiro" text-anchor="middle" font-size="30" opacity="0">' + (bicho(id).tr.t === 'golpe' ? G[bicho(id).tr.q].icone : '') + '</text>' +
-            '<text class="tr-impacto" x="48" y="-52" text-anchor="middle" font-size="34" opacity="0">💥</text>'
+            '<g class="tr-tiro" opacity="0">' + (bicho(id).tr.t === 'golpe' ? BL.simboloSVG(G[bicho(id).tr.q].icone, 0, 0, 38) : '') + '</g>' +
+            '<g class="tr-impacto" opacity="0">' + BL.simboloSVG('💥', 48, -52, 44) + '</g>'
             : '<g opacity=".55" transform="translate(40,0)">' + boneco() + '</g><text class="tr-livre" x="-48" y="-46" text-anchor="middle">Vaga livre</text>') +
           '</g>';
       }).join('') + '</svg>';
@@ -119,7 +119,7 @@
       vaga.querySelector('.tr-impacto').setAttribute('opacity', bate >= 0 && bate < 0.22 ? 1 : 0);
       const solto = vaga.querySelector('.tr-tiro');
       solto.setAttribute('opacity', tiro >= 0 && tiro < 1 ? 1 : 0);
-      if (tiro >= 0) { solto.setAttribute('x', (-16 + 74 * tiro).toFixed(1)); solto.setAttribute('y', (-34 - Math.sin(Math.PI * tiro) * 18).toFixed(1)); }
+      if (tiro >= 0) solto.setAttribute('transform', 'translate(' + (-16 + 74 * tiro).toFixed(1) + ',' + (-34 - Math.sin(Math.PI * tiro) * 18).toFixed(1) + ')');
       const brilho = vaga.querySelector('.tr-aura');
       brilho.setAttribute('rx', (aura * (52 + Math.sin(agora / 60) * 5)).toFixed(1));
       brilho.setAttribute('ry', (aura * (44 + Math.sin(agora / 60) * 4)).toFixed(1));
@@ -155,6 +155,8 @@
     }).join('');
   }
 
+  const botaoDeVer = (golpe, rotulo) => '<button type="button" class="botao pequeno contorno" data-treino="demo" data-id="' + golpe + '">▶ ' + rotulo + '</button>';
+
   function golpes(id) {
     const b = bicho(id), sabidos = T.conhecidos(b, id);
     return D.APRENDIVEIS.slice().sort((a, c) => (sabidos.includes(c) - sabidos.includes(a)) || (G[a].aula || 0) - (G[c].aula || 0)).map((g) => {
@@ -164,7 +166,7 @@
         : '<button type="button" class="botao pequeno" data-treino="iniciar" data-id="golpe:' + g + '"' + (motivo ? ' disabled' : '') + '>Treinar · ' + tempo(T.duracao('golpe', g)) + '</button>';
       return '<div class="du-carta tr-golpe' + (sabe ? ' sabido' : '') + (agora ? ' agora' : '') + '" data-golpe="' + g + '"><span>' + m.icone + '</span><b>' + m.nome + '</b>' + BL.elemento(m.el) + '<small>' + m.resumo + '</small>' +
         '<small class="tr-energia">⚡ ' + m.custo + ' de energia</small>' +
-        (BL.duelo.COM_DEMONSTRACAO.includes(g) ? '<button type="button" class="botao pequeno contorno" data-treino="demo" data-id="' + g + '">▶ Ver golpe</button>' : '') + rodape + '</div>';
+        botaoDeVer(g, 'Ver golpe') + rodape + '</div>';
     }).join('');
   }
 
@@ -176,7 +178,8 @@
       '<span class="barra amarela"><span class="barra-cheia" style="width:' + (maximo ? 100 : Math.min(100, 100 * de / ate)) + '%"></span><em>' + (maximo ? 'Nível máximo' : num(de) + ' / ' + num(ate) + ' XP') + '</em></span>' +
       '<small>❤️ ' + Math.round(a.vida * (1 + itens.vida)) + ' de vida · ⚔️ ' + Math.round(a.golpe * (1 + itens.golpe)) + ' de força</small>' + BL.itens.marcas(id) +
       '<small>Elemento: ' + BL.elementosDe(id) + ' ' + BL.afinidade(window.Duelo.elementosDe(id)[0]) + '</small>' +
-      '<small>✨ Transformação: <b>' + forma.nome + '</b> · ' + final.icone + ' ' + final.nome + '</small></div>' +
+      '<small>✨ Transformação: <b>' + forma.nome + '</b> · ' + final.icone + ' ' + final.nome + '</small>' +
+      '<div class="tr-ver">' + botaoDeVer('transformacao', 'Ver transformação') + botaoDeVer(forma.especial, 'Ver especial') + '</div></div>' +
       '<button type="button" class="botao vermelho pequeno" data-treino="combate">⚔️ Combate livre</button></div>' +
       (b.tr ? '<div class="tr-andamento"><div><strong>' + assunto(b.tr) + '</strong>' + andamento(id) + '<small>Cada vitória inédita na Arena adianta 30 minutos.</small></div>' +
         '<button type="button" class="botao texto vermelho pequeno" data-treino="cancelar">Interromper</button></div>' : '') +
@@ -242,12 +245,14 @@
     BL.fazenda.atualizarPainel('treino');
   }
 
-  /* Mostra o golpe antes de colocá-lo no animal. Sem "treino", serve apenas para assistir. */
-  function mostrarGolpe(golpe, treino) {
-    const quem = escolhido;
+  /* Assiste a um golpe. Se o animal puder aprendê-lo agora, a demonstração permite começar o treino. */
+  function mostrarGolpe(golpe) {
+    const quem = escolhido, rolagem = tela.scrollTop;
+    const pode = D.APRENDIVEIS.includes(golpe) && !T.conhecidos(bicho(quem), quem).includes(golpe) && !T.impedimento(BL.estado, quem, 'golpe', golpe);
     fechar();
-    BL.duelo.demonstrar(quem, golpe, treino ? 'Colocar no Feramon (' + tempo(T.duracao('golpe', golpe)) + ' de treino)' : '', (colocar) => {
+    BL.duelo.demonstrar(quem, golpe, pode ? 'Colocar no Feramon (' + tempo(T.duracao('golpe', golpe)) + ' de treino)' : '', (colocar) => {
       abrir(quem);
+      tela.scrollTop = rolagem;
       if (colocar) iniciar('golpe:' + golpe);
     });
   }
@@ -270,11 +275,9 @@
       escolhido = id;
       atualizar();
     } else if (acao === 'iniciar') {
-      const [tipo, qual] = id.split(':');
-      if (tipo === 'golpe' && BL.duelo.COM_DEMONSTRACAO.includes(qual)) mostrarGolpe(qual, true);
-      else iniciar(id);
+      iniciar(id);
     } else if (acao === 'demo') {
-      mostrarGolpe(id, false);
+      mostrarGolpe(id);
     } else if (acao === 'cancelar') {
       const quem = escolhido, ini = bicho(quem).tr && bicho(quem).tr.ini;
       const ok = await BL.dialogo({

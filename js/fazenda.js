@@ -105,7 +105,7 @@
   function selo(item) {
     const d = dadosDoNivel(item) || {}, n = F.nivelDoItem(d);
     return (n > 1 ? '<g class="selo"><circle cx="-31" cy="7" r="10"/><text x="-31" y="11">' + n + '</text></g>' : '') +
-      (d.o ? '<g class="selo-obra"><text x="-27" y="-30">🔨</text></g>' : '');
+      (d.o ? '<g class="selo-obra">' + BL.simboloSVG('🔨', -27, -30, 24) + '</g>' : '');
   }
   const barra = (parte) => '<rect class="trilho" x="-22" y="18" width="44" height="6" rx="3"/><rect class="avanco" x="-22" y="18" width="' + (44 * parte).toFixed(1) + '" height="6" rx="3"/>';
   const bolha = (id, classe) => '<g class="bolha ' + classe + '"><circle cx="25" cy="-44" r="15"/>' + S.figura('item-' + id, 23, 25, -34) + '</g>';
@@ -443,8 +443,10 @@
     const [cx, cy] = centro(chave);
     const g = document.createElementNS(SVG, 'g');
     g.setAttribute('transform', 'translate(' + cx + ',' + (cy - 20) + ')');
-    g.innerHTML = '<g class="sobe-campo">' + (figura ? S.figura(figura, 30, 0, -8) : '') + '<text y="0"></text></g>';
-    g.querySelector('text').textContent = texto;
+    /* Um aviso feito só de um símbolo aparece como figura. */
+    const desenho = BL.simboloSVG(texto, 0, 0, 30);
+    g.innerHTML = '<g class="sobe-campo">' + (figura ? S.figura(figura, 30, 0, -8) : '') + (desenho || '<text y="0"></text>') + '</g>';
+    if (!desenho) g.querySelector('text').textContent = texto;
     camada.appendChild(g);
     setTimeout(() => g.remove(), 1100);
   }

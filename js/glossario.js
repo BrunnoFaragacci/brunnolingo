@@ -24,7 +24,13 @@
   };
   /* Papel nas batalhas entre fazendas. */
   const PAPEIS = { galo: 'ataca fazendas rivais', cabra: 'derruba cercas', falcao: 'voa sobre as cercas', touro: 'investe contra as defesas', cao: 'defende a sua fazenda' };
-  const habilidades = (lista) => lista.map((g) => '<li><span aria-hidden="true">' + G[g].icone + '</span> <b>' + G[g].nome + '</b> ' + BL.elemento(G[g].el) + ': ' + G[g].resumo + '</li>').join('');
+  /* Botão que demonstra o golpe com um Feramon da coleção: de preferência, um que já o conhece. */
+  function botaoDeVer(golpe, preferido) {
+    const meus = Object.keys(D.NATURAIS).filter((id) => F.temBicho(BL.estado, id));
+    const quem = meus.includes(preferido) ? preferido : meus.find((id) => D.NATURAIS[id].includes(golpe)) || meus[0];
+    return quem ? ' <button type="button" class="botao pequeno contorno gl-ver" data-glossario="ver" data-golpe="' + golpe + '" data-id="' + quem + '">▶ Ver</button>' : '';
+  }
+  const habilidades = (lista, dono) => lista.map((g) => '<li><span aria-hidden="true">' + G[g].icone + '</span> <b>' + G[g].nome + '</b> ' + BL.elemento(G[g].el) + ': ' + G[g].resumo + botaoDeVer(g, dono) + '</li>').join('');
 
   function deBatalha([id, p]) {
     const tem = F.temBicho(BL.estado, id), n = tem ? F.nivelDoItem(BL.estado.fazenda.bichos[id]) : 0;
@@ -36,8 +42,8 @@
       '<li>⚔️ Golpe comum: <b>' + Math.round(um.golpe) + '</b> no nível 1 e <b>' + Math.round(max.golpe) + '</b> no nível ' + F.MAX_NIVEL + '</li>' +
       '<li>🏰 Nas batalhas entre fazendas: ' + PAPEIS[id] + '</li>' +
       '<li>🧺 Como conseguir: captura' + (tem ? '; capturar um repetido sobe um nível' : '') + (n >= F.MAX_NIVEL ? '' : ' (tentativa por ' + num(B.custoDaCaptura(BL.estado, id)) + ' 🍃)') + '</li></ul>' +
-      '<details><summary>Habilidades e transformação</summary><ul class="gl-golpes">' + habilidades(D.NATURAIS[id]) + '</ul>' +
-      '<p><b>✨ ' + t.nome + '</b> libera ' + final.icone + ' <b>' + final.nome + '</b>: ' + final.resumo + '</p></details></article>';
+      '<details><summary>Habilidades e transformação</summary><ul class="gl-golpes">' + habilidades(D.NATURAIS[id], id) + '</ul>' +
+      '<p><b>✨ ' + t.nome + '</b>' + (tem ? botaoDeVer('transformacao', id) : '') + ' libera ' + final.icone + ' <b>' + final.nome + '</b>: ' + final.resumo + (tem ? botaoDeVer(t.especial, id) : '') + '</p></details></article>';
   }
 
   function deProducao([id, a]) {
@@ -55,7 +61,7 @@
   function habilidade(g) {
     const m = G[g], donos = Object.keys(D.NATURAIS).filter((id) => D.NATURAIS[id].includes(g)).map((id) => F.PERSONAGENS[id].nome);
     return '<li><span aria-hidden="true">' + m.icone + '</span> <b>' + m.nome + '</b> ' + BL.elemento(m.el) + ' (⚡ ' + m.custo + '): ' + m.resumo +
-      ' <small>' + (donos.length ? 'Própria de: ' + donos.join(', ') + '. Os demais aprendem' : 'Aprendida') + ' no Campo de treino em ' + BL.bichos.tempo(m.aula * 60000) + '.</small></li>';
+      ' <small>' + (donos.length ? 'Própria de: ' + donos.join(', ') + '. Os demais aprendem' : 'Aprendida') + ' no Campo de treino em ' + BL.bichos.tempo(m.aula * 60000) + '.</small>' + botaoDeVer(g) + '</li>';
   }
   const todasAsHabilidades = () => '<h2>Habilidades</h2><p class="sub">São ' + D.APRENDIVEIS.length + ' habilidades. Em cada duelo, o animal leva três das que conhece; no combate livre, é possível experimentar todas.</p>' +
     '<div class="cartao gl-animal"><details><summary>Ver todas as habilidades</summary><ul class="gl-golpes">' +
@@ -82,6 +88,11 @@
       '<h2>Animais de produção</h2><div class="gl-lista">' + Object.entries(F.ANIMAIS).map(deProducao).join('') + '</div>' +
       '<h2>Mascote</h2><div class="gl-lista">' + capi() + '</div>';
   }
+
+  document.addEventListener('click', (ev) => {
+    const el = ev.target.closest('[data-glossario="ver"]');
+    if (el) BL.duelo.demonstrar(el.dataset.id, el.dataset.golpe, '', () => {});
+  });
 
   BL.glossario = { painel };
 })();

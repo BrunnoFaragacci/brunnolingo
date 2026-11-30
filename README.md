@@ -13,7 +13,7 @@ Jogo de fazenda, captura de animais e duelos, em português.
 - Captura sem limite diário: procurar um animal sorteado, pagar as folhas da tentativa, vencê-lo em um duelo e capturá-lo. Capturar um repetido sobe um nível. Os animais de batalha vão do nível 1 ao 15, ficam mais fortes a cada nível e mudam de aparência nos níveis 5, 10 e 15.
 - Duelos: os animais se movem e golpeiam sozinhos; antes da luta, o jogador escolhe três habilidades entre as que o animal conhece, decide quando usar cada uma e desvia dos golpes do adversário. Com a barra de fúria cheia, o animal se transforma, causa 25% a mais de dano e libera um especial, uma vez por luta. As habilidades se combinam (por exemplo, os clones repetem o ataque seguinte, e um alvo molhado, congelado ou preso fica vulnerável a certos golpes), e dois feixes disparados um contra o outro entram em choque. Há ainda efeitos temporários, como cura, reflexo, couraça elétrica, invisibilidade, lentidão e ajudantes.
 - Elementos: cada Feramon tem um elemento (galo, fogo; cabra, água; falcão, raio; touro, terra; cão, sombra) e cada golpe também. Água vence fogo, que vence sombra, que vence terra, que vence raio, que vence água; a vantagem soma 25% ao dano e a desvantagem retira 20%. Os golpes neutros não mudam.
-- Demonstração de golpe (em teste, nos clones): antes de colocar o golpe no Feramon, uma luta de ensaio mostra o golpe e o elemento dele.
+- Demonstração de golpes: o botão "Ver golpe" (na escolha das habilidades, no Campo de treino e no Glossário) abre uma luta de ensaio que mostra o golpe, a transformação ou o especial e o elemento dele, sem gastar nada. Havendo vaga ou treino disponível, a própria demonstração permite colocar o golpe no Feramon.
 - Fusão (em teste): com o galo e o falcão no nível 15, a aba Animais libera o Galcão (fogo e raio) para o combate livre, sem gastar nada.
 - Campo de treino: até três animais treinam ao mesmo tempo, para ganhar experiência e subir de nível (15 minutos, 1 hora ou 4 horas) ou aprender uma habilidade (de 5 minutos a 1 hora).
 - 36 habilidades (entre elas tronco rolante, tornado, reflexo, manto invisível e a maldição do porquinho), das quais cada animal conhece três desde o início e aprende as demais no treino, além de uma transformação e um especial próprios de cada animal.
@@ -46,6 +46,8 @@ node testes/treino.js
 node testes/arena.js
 node testes/itens.js
 node testes/mestre.js
+node testes/ensaio.js
+node testes/simbolos.js
 ```
 
 Os sprites dos animais de ataque ficam em `imagens/` e foram gerados com o Gemini. Para criar outros, salve a imagem com fundo magenta em `imagens/originais/`, execute `python ferramentas/recortar.py` e inclua o arquivo em `sw.js`.
@@ -61,6 +63,8 @@ O cão de guarda usa uma folha de 4 poses (parado, abanando a cauda, preparando 
 A mascote Capi (9 poses, grade 3 x 3) e os ícones da interface (duas grades 4 x 4) também vêm de folhas do Gemini com fundo magenta: salve `folha-capi.png`, `folha-menu.png` e `folha-temas.png` em `imagens/originais/` e execute `python ferramentas/icones.py`, que grava `imagens/capi/` e `imagens/icones/`. No código, use `BL.mascote(pose)` e `BL.icone(nome)`. O aplicativo Gemini do computador cancela o download; a imagem é obtida pelo botão de copiar.
 
 Cada conjunto da loja tem uma ilustração pronta para a capivara e outra para a pessoa, usada quando o personagem veste o conjunto inteiro (`BL.colecao.vestida`); o cenário continua o escolhido. As ilustrações vêm de folhas 2 x 2 do Gemini com fundo magenta: salve `trajes-capivara-1.png` a `trajes-capivara-5.png` e `trajes-pessoa-1.png` a `trajes-pessoa-5.png` em `imagens/originais/` e execute `python ferramentas/trajes.py` (a ordem das figuras está no próprio arquivo, que também retira dois emblemas desenhados pelo gerador). Fora dos conjuntos completos, o personagem é desenhado em SVG por `js/avatar.js`; uma roupa nova precisa das cores de manga e calça em `CORPO`.
+
+Os emojis escritos no código aparecem nas telas como figuras do jogo: `js/simbolos.js` associa cada um a um arquivo, e um emoji novo precisa de uma entrada ali (`testes/simbolos.js` confere). As figuras próprias vêm de cinco folhas 4 x 4 do Gemini (`imagens/originais/folha-simbolos-1.png` a `-5.png`); execute `python ferramentas/simbolos.py`, que grava `imagens/simbolos/`. Em desenhos SVG, use `BL.simboloSVG`. O que cada demonstração de golpe encena fica em `js/ensaio.js`.
 
 Um script novo deve ser incluído em `index.html` e em `sw.js`.
 

@@ -581,7 +581,7 @@ body.na-fazenda .ind.verde { display: none; }
 .selo circle { fill: #1cb0f6; stroke: #fff; stroke-width: 2; }
 .selo text { fill: #fff; font-size: 12px; font-weight: 900; text-anchor: middle; }
 .selo-obra { pointer-events: none; }
-.selo-obra text { font-size: 18px; text-anchor: middle; transform-box: fill-box; transform-origin: 20% 80%; animation: martelar .8s ease-in-out infinite; }
+.selo-obra image { transform-box: fill-box; transform-origin: 20% 80%; animation: martelar .8s ease-in-out infinite; }
 @keyframes martelar { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-32deg); } 70% { transform: rotate(8deg); } }
 .ficha-nivel { display: flex; align-items: flex-start; gap: .9rem; }
 .ficha-nivel > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
@@ -678,6 +678,13 @@ body.na-fazenda .ind.verde { display: none; }
 .du-combos { margin: 0; font-size: .85rem; }
 .selo-el, .du-carta em.selo-el { display: inline-block; padding: 0 .45rem; border: 1px solid rgb(var(--el)); border-radius: 99px; background: rgba(var(--el), .22); color: var(--texto); font-size: .7rem; font-style: normal; font-weight: 900; line-height: 1.5; white-space: nowrap; }
 .du-botao .du-el { position: absolute; top: 2px; left: 5px; z-index: 1; font-size: .75rem; font-style: normal; line-height: 1.2; }
+/* Símbolos (js/simbolos.js): a figura ocupa o lugar do emoji, que continua no texto. */
+e-s { display: inline-block; width: 1.35em; height: 1.35em; margin: -.15em 0; vertical-align: -.3em; background: center / contain no-repeat; overflow: hidden; text-indent: 300%; white-space: nowrap; font-style: normal; line-height: 1; }
+.du-item { display: flex; flex-direction: column; gap: .3rem; width: 150px; }
+.du-item .du-carta { width: 100%; flex: 1; }
+.du-ver { font-size: .75rem; }
+.tr-ver { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .35rem; }
+.gl-ver { font-size: .7rem; padding-block: .2rem; vertical-align: middle; }
 .du-demo p { margin: .2rem 0; }
 .du-demo .du-passo { min-height: 1.4em; font-weight: 900; }
 .du-demo-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
@@ -752,7 +759,7 @@ body.na-fazenda .ind.verde { display: none; }
   .du-comandos .esquiva { grid-column: 1 / -1; }
   .du-botao { min-height: 56px; }
   .du-botao span { font-size: .9rem; }
-  .du-carta { width: calc(50% - .3rem); }
+  .du-carta, .du-item { width: calc(50% - .3rem); }
 }
 @media (prefers-reduced-motion: reduce) { .du-botao.pronto, .du-botao.urgente, .du-grito p, .du-lado.pronto .energia i { animation: none !important; } }
 

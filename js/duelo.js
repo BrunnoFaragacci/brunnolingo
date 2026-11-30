@@ -112,6 +112,8 @@
     return '<button type="button" class="botao du-lutar" data-duelo="lutar"' + (bloqueado ? ' disabled' : '') + '>' + rotulo + '</button>' + (nota ? '<p class="sub">' + nota + '</p>' : '');
   }
 
+  const botaoDeVer = (id, rotulo) => '<button type="button" class="botao pequeno contorno du-ver" data-duelo="ver" data-id="' + id + '">▶ ' + rotulo + '</button>';
+
   function escolha() {
     const { animal, golpes } = duelo, cheio = golpes.length >= 3, sabidos = sabidosDe(animal), faltam = D.APRENDIVEIS.length - sabidos.length;
     const muda = D.TRANSFORMACOES[animal], final = G[muda.especial];
@@ -125,13 +127,14 @@
       '<h3>2. Escolha três habilidades (' + golpes.length + ' de 3)</h3><div class="du-golpes">' +
       sabidos.map((id) => {
         const g = G[id], n = golpes.indexOf(id);
-        return '<button type="button" class="du-carta" data-duelo="golpe" data-id="' + id + '" data-golpe="' + id + '" aria-pressed="' + (n >= 0) + '"' + (n < 0 && cheio ? ' disabled' : '') + '>' +
-          (n >= 0 ? '<i>' + (n + 1) + '</i>' : '') + '<span>' + g.icone + '</span><b>' + g.nome + '</b>' + BL.elemento(g.el) + '<small>' + g.resumo + '</small><u>⚡ ' + g.custo + '</u></button>';
+        return '<div class="du-item"><button type="button" class="du-carta" data-duelo="golpe" data-id="' + id + '" data-golpe="' + id + '" aria-pressed="' + (n >= 0) + '"' + (n < 0 && cheio ? ' disabled' : '') + '>' +
+          (n >= 0 ? '<i>' + (n + 1) + '</i>' : '') + '<span>' + g.icone + '</span><b>' + g.nome + '</b>' + BL.elemento(g.el) + '<small>' + g.resumo + '</small><u>⚡ ' + g.custo + '</u></button>' +
+          botaoDeVer(id, 'Ver golpe') + '</div>';
       }).join('') + '</div>' +
       (cheio && sabidos.length > 3 ? '<p class="sub">Para trocar uma habilidade, toque primeiro em uma das escolhidas.</p>' : '') +
       (faltam ? '<p class="sub">No Campo de treino, o animal pode aprender outras ' + faltam + ' habilidades.</p>' : '') +
       '<div class="cartao du-forma"><p><b>✨ Transformação: ' + muda.nome + '</b></p><p class="sub">Com a barra de fúria cheia, o animal se transforma, causa 25% a mais de dano e libera ' +
-      final.icone + ' <b>' + final.nome + '</b>, uma vez por luta.</p></div>' +
+      final.icone + ' <b>' + final.nome + '</b>, uma vez por luta.</p><div class="du-demo-acoes">' + botaoDeVer('transformacao', 'Ver transformação') + botaoDeVer(muda.especial, 'Ver especial') + '</div></div>' +
       '<p class="du-combos"><b>Combinações:</b> 👥 e depois um ataque · 💧 ou 🌊 e depois ❄️, ⚡ ou 🔆 · ❄️ e depois 🪨, 🔥, ♨️, 🦘, 🛞, 🪵, 🐎 ou 🪓 · 🌪️, 🔮, ✋, 🌬️ ou 🪝 e depois 🌀, ☄️ ou 🟣</p>' +
       '<p class="du-combos"><b>Elementos:</b> 💧 vence 🔥, que vence 🌑, que vence ⛰️, que vence ⚡, que vence 💧. O golpe com vantagem causa 25% a mais de dano; em desvantagem, 20% a menos. O golpe comum leva o elemento do animal.</p>' +
       botaoDeLutar() + '</div>';
@@ -153,20 +156,22 @@
     mostrarEscolha();
   }
 
+  /* Assiste a um golpe sem escolhê-lo; havendo vaga, a demonstração permite colocá-lo. */
+  function verGolpe(id) {
+    const { golpes } = duelo, cabe = D.APRENDIVEIS.includes(id) && !golpes.includes(id) && golpes.length < 3;
+    demonstrar(duelo.animal, id, cabe ? 'Colocar no Feramon' : '', (colocar) => {
+      if (colocar) {
+        golpes.push(id);
+        desistirDePronto();
+      }
+      mostrarEscolha();
+    });
+  }
+
   function marcarGolpe(id) {
     const { golpes } = duelo, n = golpes.indexOf(id);
     if (n >= 0) golpes.splice(n, 1);
-    else if (golpes.length < 3) {
-      /* Na sala com um amigo a demonstração não abre, para não interromper a conexão. */
-      if (COM_DEMONSTRACAO.includes(id) && duelo.modo !== 'amigo') {
-        demonstrar(duelo.animal, id, 'Colocar no Feramon', (colocar) => {
-          if (colocar) golpes.push(id);
-          mostrarEscolha();
-        });
-        return;
-      }
-      golpes.push(id);
-    }
+    else if (golpes.length < 3) golpes.push(id);
     desistirDePronto();
     BL.som('toque');
     mostrarEscolha();
@@ -225,7 +230,7 @@
     return g;
   }
 
-  const seloDoBotao = (id) => (G[id].el === 'neutro' ? '' : '<em class="du-el" title="Elemento: ' + D.ELEMENTOS[G[id].el].nome + '">' + D.ELEMENTOS[G[id].el].icone + '</em>');
+  const seloDoBotao = (id) => (G[id].el === 'neutro' || G[id].icone === D.ELEMENTOS[G[id].el].icone ? '' : '<em class="du-el" title="Elemento: ' + D.ELEMENTOS[G[id].el].nome + '">' + D.ELEMENTOS[G[id].el].icone + '</em>');
   const rotuloDe = (id, curto) => seloDoBotao(id) + (curto ? '<span>' + G[id].icone + '</span><small>' + G[id].nome + '</small>'
     : '<span>' + G[id].icone + ' ' + G[id].nome + '</span><small>' + (id === 'transformacao' ? 'fúria cheia' : G[id].final ? 'uma vez' : '⚡ ' + G[id].custo));
   const teclaDe = (id, k) => rotuloDe(id, false) + '<kbd> · tecla ' + k + '</kbd></small>';
@@ -287,22 +292,19 @@
   }
 
   /* ---------- Demonstração de um golpe ---------- */
-  /* Antes de ser colocado no Feramon, o golpe é mostrado em uma luta de ensaio, feita pelo mesmo motor
-     do duelo. Por enquanto, somente os clones passam por ela. */
-  const COM_DEMONSTRACAO = ['clones'];
-  /* Golpe que cada Feramon usa em seguida, para mostrar as cópias em ação. */
-  const GOLPE_SEGUINTE = { galo: 'fogo', cabra: 'gelo', falcao: 'raio', touro: 'rolamento', cao: 'escavar' };
+  /* A pedido ("Ver golpe"), o golpe é mostrado em uma luta de ensaio, feita pelo mesmo motor do duelo.
+     O que acontece em cada demonstração está em js/ensaio.js. */
 
   /* acao: rótulo do botão que confirma (vazio: somente assistir). aoFechar recebe se foi confirmado. */
   function demonstrar(id, golpe, acao, aoFechar) {
     const anterior = duelo, p = F.PERSONAGENS[id], g = G[golpe];
-    if ((anterior && anterior.d) || !F.temBicho(BL.estado, id)) return;
+    if ((anterior && anterior.d) || !g || !F.temBicho(BL.estado, id)) return;
     const tela = criarTela('Demonstração do golpe', g.icone + ' ' + g.nome, 'Demonstração com ' + (p.fem ? 'a ' : 'o ') + p.nome.toLowerCase() + '. Nada é gasto.');
     tela.classList.add('demo');
     duelo = { tela, modo: 'demo', eu: 0, animal: id, golpe, acao, anterior, aoFechar, d: null };
     const nivel = nivelDe(id);
     montar(D.criar(id, nivel, id, nivel, Math.random, [], 'boneco', I.bonusDe(BL.estado, id)));
-    duelo.roteiro = { passo: 0, t: 0 };
+    duelo.ensaio = window.Ensaio.criar(duelo.d, golpe);
     legenda('Observe o golpe. A demonstração se repete.');
     desenhar(0);
     duelo.pedido = requestAnimationFrame(quadro);
@@ -310,31 +312,16 @@
 
   function painelDaDemonstracao() {
     const g = G[duelo.golpe];
-    return '<div class="cartao du-demo"><p><b>Elemento do golpe:</b> ' + BL.elemento(g.el) + ' ' + BL.afinidade(g.el) + '.</p><p>' + g.resumo + ' Custa ⚡ ' + g.custo + ' de energia.' +
+    const preco = duelo.golpe === 'transformacao' ? ' Exige a barra de fúria cheia.' : g.final ? ' Vale uma vez por luta, depois da transformação.' : ' Custa ⚡ ' + g.custo + ' de energia.';
+    return '<div class="cartao du-demo"><p><b>Elemento do golpe:</b> ' + BL.elemento(g.el) + ' ' + BL.afinidade(g.el) + '.</p><p>' + g.resumo + preco +
       (duelo.golpe === 'clones' ? ' As cópias não ferem sozinhas: repetem o golpe seguinte, que mantém o próprio elemento.' : '') + '</p><p class="du-passo" role="status"></p></div>' +
       '<div class="du-demo-acoes">' + (duelo.acao ? '<button type="button" class="botao" data-duelo="colocar">' + duelo.acao + '</button>' : '') +
       '<button type="button" class="botao contorno" data-duelo="sair">Voltar</button></div>';
   }
   const legenda = (texto) => { duelo.tela.querySelector('.du-passo').textContent = texto; };
 
-  /* Usa o golpe, depois o seguinte (no caso das cópias) e recomeça. */
-  function roteiro(dt) {
-    const { d, golpe, roteiro: r } = duelo, f = d.lutadores[0];
-    const seguinte = golpe === 'clones' ? GOLPE_SEGUINTE[f.id] : '';
-    /* No ensaio, o animal não anda nem dá golpes comuns. */
-    Object.assign(f, { espera: 99, plano: { tipo: 'esperar', t: 99 } });
-    r.t = f.estado === 'livre' && !d.ataques.length ? r.t + dt : 0;
-    if (r.passo === 0 && r.t > 0.9) {
-      if (D.especial(d, 0, golpe)) { r.passo = 1; r.t = 0; legenda('1. ' + G[golpe].nome + ': ' + G[golpe].resumo); }
-    } else if (r.passo === 1 && seguinte && r.t > 1.6) {
-      if (D.especial(d, 0, seguinte)) { r.passo = 2; r.t = 0; legenda('2. ' + G[seguinte].nome + ': as cópias repetem o golpe, com parte da força.'); }
-    } else if (r.passo === (seguinte ? 2 : 1) && r.t > 2.4) {
-      f.clones.forEach((c) => { c.resta = 0; });
-      Object.assign(f, { x: 250, y: 390 });
-      r.passo = r.t = 0;
-      legenda('Repetindo a demonstração.');
-    }
-  }
+  /* Na sala com um amigo, a sala que está por baixo da demonstração. */
+  const salaCoberta = () => (duelo && duelo.modo === 'demo' && duelo.anterior && duelo.anterior.modo === 'amigo' ? duelo.anterior : null);
 
   function fecharDemonstracao(colocar) {
     const antes = duelo;
@@ -1000,7 +987,10 @@
       duelo.contagem -= dt;
       if (duelo.contagem <= 0 && !d.treino) gritar('Lutem!', 0.7);
     } else if (!d.fim) {
-      if (duelo.modo === 'demo') roteiro(dt);
+      if (duelo.modo === 'demo') {
+        const texto = window.Ensaio.avancar(duelo.ensaio, dt);
+        if (texto) legenda(texto);
+      }
       if (convidado()) adiantar(dt);
       else {
         duelo.acumulado += dt;
@@ -1141,13 +1131,23 @@
       modo: 'amigo', sala, anfitriao, eu: anfitriao ? 0 : 1, amigo: null, pronto: false, id: Math.random().toString(36).slice(2, 10), noticia: agora, aberta: agora, saida: [], pacote: 0, enviado: 0, adiante: 0
     });
     sala.aoReceber = receber;
-    sala.aoCair = () => { fechar(); BL.aviso('A conexão com a sala caiu.'); };
+    sala.aoCair = () => {
+      if (salaCoberta()) fecharDemonstracao(false);
+      fechar();
+      BL.aviso('A conexão com a sala caiu.');
+    };
     duelo.pulso = setInterval(pulsar, 2000);
     pulsar();
   }
 
   /* Sinal de presença; enquanto não é aceito, o convidado se apresenta. */
   function pulsar() {
+    /* Enquanto um golpe é demonstrado, a presença na sala continua a ser avisada. */
+    const coberta = salaCoberta();
+    if (coberta) {
+      if (coberta.amigo) coberta.sala.enviar(Object.assign(coberta.anfitriao ? { para: coberta.amigo.id } : { de: coberta.id }, { t: 'vivo' }));
+      return;
+    }
     if (!duelo || duelo.modo !== 'amigo') return;
     const agora = performance.now();
     if (!duelo.amigo) {
@@ -1173,6 +1173,13 @@
   }
 
   function receber(m) {
+    const coberta = salaCoberta();
+    if (coberta) {
+      const doAmigo = coberta.anfitriao ? coberta.amigo && m.de === coberta.amigo.id : m.para === coberta.id;
+      if (m.t === 'vivo' && doAmigo) { coberta.noticia = performance.now(); return; }
+      /* Qualquer outra novidade da sala encerra a demonstração, para ser atendida. */
+      fecharDemonstracao(false);
+    }
     if (!duelo || duelo.modo !== 'amigo') return;
     if (duelo.anfitriao) {
       if (m.t === 'ola') {
@@ -1311,6 +1318,7 @@
     else if (!duelo.d) {
       if (acao === 'animal') escolherAnimal(el.dataset.id);
       else if (acao === 'golpe') marcarGolpe(el.dataset.id);
+      else if (acao === 'ver') verGolpe(el.dataset.id);
       else if (acao === 'lutar') lutar();
     } else if (ev.detail === 0 || el.classList.contains('curto')) {
       /* Acionamentos pelo teclado chegam como clique sem coordenadas de toque. Na lista do combate
@@ -1339,5 +1347,5 @@
     }
   });
 
-  BL.duelo = { capturar, treinar, enfrentarBot, amigo, demonstrar, COM_DEMONSTRACAO };
+  BL.duelo = { capturar, treinar, enfrentarBot, amigo, demonstrar };
 })();

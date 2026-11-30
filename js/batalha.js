@@ -165,7 +165,7 @@
   let luta = null;
   const centro = (x, y) => [(x - y) * 50, (x + y) * 25];
   const losango = (cx, cy, l = 50, a = 25) => cx + ',' + (cy - a) + ' ' + (cx + l) + ',' + cy + ' ' + cx + ',' + (cy + a) + ' ' + (cx - l) + ',' + cy;
-  const emoji = (e, x, y, tamanho) => '<text x="' + x + '" y="' + y + '" font-size="' + tamanho + '">' + e + '</text>';
+  const emoji = (e, x, y, tamanho) => BL.simboloSVG(e, x, y, tamanho * 1.15);
   const vida = (largura, y) => '<g class="bt-vida" hidden><rect class="trilho" x="' + -largura / 2 + '" y="' + y + '" width="' + largura + '" height="5" rx="2.5"/><rect class="avanco" x="' + -largura / 2 + '" y="' + y + '" width="' + largura + '" height="5" rx="2.5"/></g>';
   const SVG = 'http://www.w3.org/2000/svg';
   /* Sprites dos animais de ataque (imagens/), voltados para a direita. Valor: altura no campo. */
