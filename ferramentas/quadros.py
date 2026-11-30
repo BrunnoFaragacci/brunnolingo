@@ -17,24 +17,27 @@ from PIL import Image, ImageFilter
 
 # Vídeos baixados do Gemini: o fundo sai rosado, com sombra no chão, e pede outro recorte.
 FAZENDA = {'chave': 'rosa', 'corpo': 150, 'quadros_golpe': 24, 'aparar': False}
+# Movimento fluido: mais quadros na caminhada e no golpe, com efeitos de corpo no duelo.
+FLUIDO = {'fluido': True, 'quadros_golpe': 20}
 VIDEOS = {
     'galo': {'arquivo': 'galo.mkv', 'andar': (5.4, 9.7), 'golpe': (10.2, 11.15)},
-    'cabra': {'arquivo': 'cabra.mkv', 'andar': (4.5, 8.9), 'golpe': (9.75, 10.65)},
+    # A lança passa do limite comum; o rastro branco do vídeo é apagado.
+    'cabra': {'arquivo': 'cabra.mkv', 'andar': (4.5, 8.9), 'golpe': (9.75, 10.65), 'aparar_em': 47, 'rastro': True, **FLUIDO},
     'falcao': {'arquivo': 'falcao.mp4', 'andar': (0.4, 6.4), 'golpe': (7.1, 8.3), 'chave': 'rosa'},
     'touro': {'arquivo': 'touro.mp4', 'andar': (0.4, 5.8), 'golpe': (7.0, 8.3), 'chave': 'rosa'},
     # Aparências dos níveis 5, 10 e 15: o nome do animal seguido de 1, 2 ou 3.
     # Com lança na horizontal, o tamanho é medido pela altura, para o corpo não encolher.
     'galo-1': {'arquivo': 'galo-1.mp4', 'andar': (0.4, 6.4), 'golpe': (6.7, 8.3), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
-    'cabra-1': {'arquivo': 'cabra-1.mp4', 'andar': (0.4, 6.4), 'golpe': (7.8, 9.3), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'cabra-1': {'arquivo': 'cabra-1.mp4', 'andar': (0.4, 6.4), 'golpe': (7.8, 9.3), 'chave': 'rosa', 'aparar': False, 'por_altura': True, **FLUIDO},
     'falcao-1': {'arquivo': 'falcao-1.mp4', 'andar': (0.4, 6.2), 'golpe': (6.7, 8.1), 'chave': 'rosa', 'aparar': False},
     # Gravação da tela: o primeiro trecho vem depois de o vídeo começar a rodar.
     'touro-1': {'arquivo': 'touro-1.mkv', 'andar': (5.8, 12.0), 'golpe': (12.3, 13.8), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     'galo-2': {'arquivo': 'galo-2.mkv', 'andar': (3.2, 9.2), 'golpe': (10.4, 12.3), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
-    'cabra-2': {'arquivo': 'cabra-2.mkv', 'andar': (2.4, 9.4), 'golpe': (10.0, 12.4), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'cabra-2': {'arquivo': 'cabra-2.mkv', 'andar': (2.4, 9.4), 'golpe': (10.0, 12.4), 'chave': 'rosa', 'aparar': False, 'por_altura': True, **FLUIDO},
     'falcao-2': {'arquivo': 'falcao-2.mkv', 'andar': (3.2, 9.9), 'golpe': (10.4, 11.9), 'chave': 'rosa', 'aparar': False},
     'touro-2': {'arquivo': 'touro-2.mkv', 'andar': (2.0, 9.6), 'golpe': (10.0, 11.5), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     'galo-3': {'arquivo': 'galo-3.mkv', 'andar': (3.0, 10.0), 'golpe': (10.7, 12.8), 'chave': 'rosa', 'aparar': False, 'por_altura': True, 'limite_chave': 38},
-    'cabra-3': {'arquivo': 'cabra-3.mkv', 'andar': (5.6, 12.2), 'golpe': (12.7, 14.9), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    'cabra-3': {'arquivo': 'cabra-3.mkv', 'andar': (5.6, 12.2), 'golpe': (12.7, 14.9), 'chave': 'rosa', 'aparar': False, 'por_altura': True, **FLUIDO},
     'falcao-3': {'arquivo': 'falcao-3.mkv', 'andar': (6.0, 12.9), 'golpe': (13.5, 15.5), 'chave': 'rosa', 'aparar': False},
     'touro-3': {'arquivo': 'touro-3.mkv', 'andar': (2.4, 9.8), 'golpe': (10.2, 12.6), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     # Fusão entre o galo e o falcão.
@@ -51,6 +54,8 @@ VIDEOS = {
 }
 CORPO = 180                 # maior lado do personagem na folha, em pontos
 QUADROS_ANDAR, QUADROS_GOLPE = 16, 12
+MAXIMO_FLUIDO = 30          # quadros da caminhada no movimento fluido
+LARGURA_MAXIMA = 16383      # limite do formato WebP
 OPACO, VAZIO = 60, 140      # intensidade de magenta (ver recortar.py)
 FPS = 30
 
@@ -112,6 +117,19 @@ def achar_ciclo(quadros):
     return melhor
 
 
+def apagar_rastro(quadros, base):
+    """Retira o risco claro de velocidade à frente do corpo, que ficaria cortado em linha reta."""
+    corte = base[0] + (base[2] - base[0]) * 72 // 100
+    for q in quadros:
+        r, g, b = (q[:, corte:, i].astype(int) for i in range(3))
+        rastro = ((r > 212) & (b > 212)) | ((r > 140) & (r - g > 28) & (b - g > 4)) | (q[:, corte:, 3] < 190)
+        q[:, corte:, 3][rastro] = 0
+        # Riscos finos que sobram além do corpo: some o que tem menos de 7 pontos de espessura.
+        alfa = Image.fromarray(q[:, :, 3])
+        grosso = np.array(alfa.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.MaxFilter(7)))
+        q[:, base[2]:, 3] = np.minimum(q[:, :, 3], grosso)[:, base[2]:]
+
+
 def montar(nomes=()):
     medidas = {}
     destino_das_medidas = raiz / 'js' / 'animacoes.js'
@@ -125,17 +143,20 @@ def montar(nomes=()):
         chave, corpo, limite_chave = v.get('chave', 'magenta'), v.get('corpo', CORPO), v.get('limite_chave', 45)
         quadros_golpe = v.get('quadros_golpe', QUADROS_GOLPE)
         custo, inicio, tamanho = achar_ciclo(caminhada)
-        andar = [recortar(caminhada[inicio + round(k * tamanho / QUADROS_ANDAR)], chave, limite_chave) for k in range(QUADROS_ANDAR)]
+        quadros_andar = min(tamanho, MAXIMO_FLUIDO) if v.get('fluido') else QUADROS_ANDAR
+        andar = [recortar(caminhada[inicio + round(k * tamanho / quadros_andar)], chave, limite_chave) for k in range(quadros_andar)]
         base = unir([caixa(q) for q in andar])
         largura_base = base[2] - base[0]
 
         ataque = [recortar(q, chave, limite_chave) for q in ler(origem, *v['golpe'])]
         # No golpe, o risco de velocidade muito além do corpo é aparado.
         if v.get('aparar', True):
-            limite = base[2] + largura_base // 4
+            limite = base[2] + largura_base * v.get('aparar_em', 25) // 100
             for q in ataque:
                 q[:, limite:, 3] = 0
         golpe = [ataque[round(k * (len(ataque) - 1) / (quadros_golpe - 1))] for k in range(quadros_golpe)]
+        if v.get('rastro'):
+            apagar_rastro(golpe, base)
         if 'parado' in v:
             golpe[0] = recortar(ler(origem, v['parado'], v['parado'] + 0.1)[0], chave, limite_chave)
 
@@ -144,18 +165,21 @@ def montar(nomes=()):
         altura_base = base[3] - base[1]
         escala = corpo / (altura_base if v.get('por_altura') else max(largura_base, altura_base))
         w, h = round((x1 - x0) * escala), round((y1 - y0) * escala)
-        folha = Image.new('RGBA', (w * (QUADROS_ANDAR + quadros_golpe), h))
+        assert w * (quadros_andar + quadros_golpe) <= LARGURA_MAXIMA, 'folha larga demais: ' + nome
+        folha = Image.new('RGBA', (w * (quadros_andar + quadros_golpe), h))
         for n, q in enumerate(andar + golpe):
             recorte = Image.fromarray(q).crop((x0, y0, x1, y1)).convert('RGBa')
             folha.paste(recorte.resize((w, h), Image.LANCZOS).convert('RGBA'), (n * w, 0))
         destino = raiz / 'imagens' / (nome + '-anim.webp')
         folha.save(destino, 'WEBP', quality=86, method=6)
         medidas[nome] = {
-            'l': w, 'a': h, 'andar': QUADROS_ANDAR, 'golpe': quadros_golpe, 'ciclo': round(tamanho * 1000 / FPS),
+            'l': w, 'a': h, 'andar': quadros_andar, 'golpe': quadros_golpe, 'ciclo': round(tamanho * 1000 / FPS),
             'duracao': round((v['golpe'][1] - v['golpe'][0]) * 1000),
             # Centro e pés do personagem dentro de cada quadro, e o tamanho do corpo.
             'x': round(((base[0] + base[2]) / 2 - x0) * escala), 'y': round((base[3] - y0) * escala), 'corpo': corpo,
         }
+        if v.get('fluido'):
+            medidas[nome]['fluido'] = True
         print(nome, 'ciclo de', tamanho, 'quadros, diferença', round(float(custo), 2), '| quadros no golpe', len(ataque),
               '| folha', folha.size, destino.stat().st_size, 'bytes')
 

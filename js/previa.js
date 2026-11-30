@@ -42,7 +42,7 @@
     });
     itens.forEach(({ a, golpe, imagem }) => {
       /* O golpe dura 460 ms; as ações da fazenda, o tempo do vídeo. Ambos se repetem após uma pausa. */
-      const dura = a.golpe > 12 ? a.duracao : 460, t = agora % (dura + 900);
+      const dura = a.golpe > 12 && !a.fluido ? a.duracao : 460, t = agora % (dura + 900);
       const n = golpe ? (t < dura ? a.andar + Math.floor(t / dura * a.golpe) : a.andar) : Math.floor(agora % a.ciclo / a.ciclo * a.andar);
       imagem.setAttribute('x', -n * a.l);
     });

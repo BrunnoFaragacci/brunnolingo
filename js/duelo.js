@@ -565,6 +565,8 @@
         } else {
           efeitos.numero(o.x, o.y - 40, '-' + (Number(e.valor) || 0), false, null, e.af > 0 ? '#fde047' : e.af < 0 ? '#cbd5e1' : undefined);
           efeitos.estrela(o.x + duelo.olhar[e.em] * 40, o.y);
+          const autor = d.lutadores[1 - e.em];
+          if (autor.estado === 'golpe' && fluida(duelo.figuras[1 - e.em])) efeitos.vapor(autor.x, autor.y, 6, 44, '214,190,150');
           efeitos.tremer(4);
           BL.som('toque');
         }
@@ -573,6 +575,17 @@
   }
 
   /* ---------- Desenho de cada quadro ---------- */
+  /* Folhas de movimento fluido (js/animacoes.js) recebem também o movimento do corpo. */
+  const fluida = (g) => { const video = g && g.querySelector('[data-anim]'); return !!video && !!window.ANIMACOES[video.dataset.anim].fluido && !calmo.matches; };
+  /* No golpe fluido, o corpo recua, dispara, achata no impacto e volta.
+     Cada linha: instante, avanço, altura, giro, largura e altura do corpo. */
+  const INVESTIDA = [[0, 0, 0, 0, 1, 1], [0.28, -16, 0, -6, 1.06, 0.92], [0.52, 50, -14, 8, 0.95, 1.05], [0.64, 54, 0, 5, 1.08, 0.9], [0.84, 12, -6, -3, 0.97, 1.03], [1, 0, 0, 0, 1, 1]];
+  function investida(k) {
+    const i = Math.max(1, INVESTIDA.findIndex((q) => q[0] >= k)), a = INVESTIDA[i - 1], b = INVESTIDA[i];
+    const p = (k - a[0]) / (b[0] - a[0]), m = p * p * (3 - 2 * p);
+    return a.map((v, j) => v + (b[j] - v) * m);
+  }
+
   /* p: o animal ou a cópia desenhada, que pode estar em um avanço próprio. */
   function quadroDoAnimal(g, f, fase, p) {
     /* Congelado, o animal permanece no mesmo quadro. */
@@ -614,6 +627,9 @@
       else if (m.tipo === 'rolamento') { roda = calmo.matches ? 0 : lado * k * 1080; ex = ey = 0.82; }
       else if (m.tipo === 'salto') { dy = -250 * arco; giro = lado * (k * 50 - 15); }
       else { oculto = k > 0.12 && k < 0.95; dy = k <= 0.12 ? k / 0.12 * 34 : 0; ey = k <= 0.12 ? 1 - k * 3 : 1; }
+    } else if (f.estado === 'golpe' && fluida(g)) {
+      const [, avanco, alto, tombo, largo, esticado] = investida(Math.min(1, f.t / D.GOLPE.duracao));
+      dx = lado * avanco; dy = alto; giro = lado * tombo; ex = largo; ey = esticado;
     } else if (f.estado === 'golpe') {
       const k = Math.sin(Math.PI * Math.min(1, f.t / D.GOLPE.duracao));
       dx = lado * 46 * k; dy = -14 * k; giro = lado * 7 * k;
@@ -640,6 +656,12 @@
     } else if (f.estado === 'desvio') {
       const k = Math.sin(Math.PI * Math.min(1, f.t / D.DESVIO.duracao));
       dy = -44 * k; ex = 1 - 0.1 * k; ey = 1 + 0.1 * k;
+    }
+    /* Fora das ações, o corpo fluido balança a cada passo e respira quando parado. */
+    if (!m && f.vida > 0 && fluida(g) && !['golpe', 'carga', 'lancando', 'preso', 'atingido', 'desvio', 'congelado'].includes(f.estado)) {
+      const a = window.ANIMACOES[g.querySelector('[data-anim]').dataset.anim];
+      if (f.andando) dy = -3 * (1 - Math.cos((tempo * 1000 + fase * 410) / a.ciclo * 4 * Math.PI));
+      else ey = 1 + 0.012 * Math.sin(tempo * 5 + fase);
     }
     if (f.transformado) {
       const cresce = 1 + 0.3 * Math.max(0, Math.min(1, (d.passos - f.transformadoEm) * D.PASSO / 0.4));

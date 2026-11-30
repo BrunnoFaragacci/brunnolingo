@@ -101,7 +101,7 @@
   }
   /* Imagem do personagem para as listas: o primeiro quadro parado da aparência atual.
      Em RECORTE, o trecho mostrado (início e largura) quando uma lança comprida deixaria o corpo pequeno. */
-  const RECORTE = { 'galo-1': [24, 202], 'galo-2': [34, 190], 'cabra-2': [74, 164], 'galo-3': [38, 190], 'cabra-3': [79, 164], 'touro-3': [57, 160] };
+  const RECORTE = { cabra: [0, 184], 'galo-1': [24, 202], 'galo-2': [34, 190], 'cabra-2': [74, 164], 'galo-3': [38, 190], 'cabra-3': [79, 164], 'touro-3': [57, 160] };
   function personagem(tipo, nivel = 1, classe = '') {
     const a = aparenciaDe(tipo, nivel), folhaDele = ANIMACOES[a.id], pose = POSES[a.id];
     const d = folhaDele || pose;
