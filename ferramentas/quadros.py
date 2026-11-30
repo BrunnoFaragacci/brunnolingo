@@ -44,6 +44,10 @@ VIDEOS = {
     'vaca': {'arquivo': 'vaca.mp4', 'andar': (0.4, 6.4), 'golpe': (7.0, 9.9), **FAZENDA},
     'ovelha': {'arquivo': 'ovelha.mp4', 'andar': (0.4, 6.4), 'golpe': (6.9, 9.5), **FAZENDA},
     'capi': {'arquivo': 'capi.mp4', 'andar': (0.4, 6.6), 'golpe': (7.1, 9.4), **FAZENDA},
+    # Personagens da loja: no lugar da Capi, com os mesmos movimentos (andar e cavar).
+    'astronauta': {'arquivo': 'astronauta.mkv', 'andar': (3.0, 8.7), 'golpe': (9.7, 12.3), **FAZENDA},
+    # "parado": instante do quadro de espera, quando a ação não começa com o personagem em pé.
+    'cavaleira': {'arquivo': 'cavaleira.mkv', 'andar': (1.4, 7.0), 'golpe': (7.8, 10.7), 'parado': 0.9, **FAZENDA},
 }
 CORPO = 180                 # maior lado do personagem na folha, em pontos
 QUADROS_ANDAR, QUADROS_GOLPE = 16, 12
@@ -132,6 +136,8 @@ def montar(nomes=()):
             for q in ataque:
                 q[:, limite:, 3] = 0
         golpe = [ataque[round(k * (len(ataque) - 1) / (quadros_golpe - 1))] for k in range(quadros_golpe)]
+        if 'parado' in v:
+            golpe[0] = recortar(ler(origem, v['parado'], v['parado'] + 0.1)[0], chave, limite_chave)
 
         x0, y0, x1, y1 = unir([base] + [caixa(q) for q in golpe])
         x0, y0, x1, y1 = x0 - 4, max(0, y0 - 4), x1 + 4, y1 + 4

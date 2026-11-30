@@ -108,6 +108,17 @@
 
   BL.temItem = (it) => it.preco === 0 || BL.estado.itens[it.id] === true;
 
+  /* ---------- Personagens da fazenda ---------- */
+  /* Quem anda e trabalha no campo. "chave" é o nome da folha de animação (ver js/animacoes.js). */
+  const fazendeiro = (chave, nome, descricao, preco) => ({ id: 'fazendeiro-' + chave, chave, nome, descricao, preco });
+  BL.FAZENDEIROS = [
+    fazendeiro('capi', 'Capi fazendeira', 'Macacão e chapéu de palha', 0),
+    fazendeiro('astronauta', 'Capi astronauta', 'Traje espacial', 500),
+    fazendeiro('cavaleira', 'Cavaleira', 'Armadura e capa', 500)
+  ];
+  /* O personagem escolhido, desde que ainda pertença ao jogador; senão, a Capi. */
+  BL.fazendeiro = () => (BL.FAZENDEIROS.find((f) => f.chave === BL.estado.fazendeiro && BL.temItem(f)) || BL.FAZENDEIROS[0]).chave;
+
   /* Somente chaves conhecidas chegam ao desenho, mesmo que os dados salvos venham alterados. */
   const tem = (objeto, chave) => Object.prototype.hasOwnProperty.call(objeto, chave);
   function opcao(grupo, valor) {

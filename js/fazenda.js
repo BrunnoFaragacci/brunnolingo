@@ -183,7 +183,7 @@
       /* As marcas ficam sobre os itens, para aparecerem também nos lotes ocupados. */
       '<g class="alvos" aria-hidden="true" data-lista="' + alvos().join(';') + '">' + marcas(alvos()) + '</g>' +
       '<g class="fazendeiro parada" transform="translate(' + onde.x + ',' + onde.y + ')" aria-hidden="true">' + sombra(15, 5, 2) +
-      '<g class="vira"><g class="capi-corpo">' + S.folha('capi', 60, 3) + '</g></g></g>' +
+      '<g class="vira"><g class="capi-corpo">' + S.folha(BL.fazendeiro(), 60, 3) + '</g></g></g>' +
       '<g class="borboletas" aria-hidden="true">' + borboleta(esquerda * 0.55, -12, 1) + borboleta(direita * 0.5, fundo * 0.55, 2) + '</g>' +
       '<g class="flutuantes" aria-hidden="true"></g></svg>';
   }

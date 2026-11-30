@@ -48,6 +48,8 @@
     return {
       v: 1, nome: '', criado: BL.dia(),
       moedas: 500, itens: {}, personagem: BL.personagemPadrao(),
+      /* Quem anda pela fazenda (ver BL.FAZENDEIROS em avatar.js). */
+      fazendeiro: 'capi',
       diario: { data: BL.dia(), toques: 0 },
       /* Arena: bots vencidos na escada e resultados contra amigos (ver js/arena-regras.js). */
       arena: { degrau: 0, vitorias: 0, amigos: { v: 0, d: 0 } },

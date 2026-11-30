@@ -20,7 +20,7 @@
   /* O modo está em uso quando o perfil aberto é a cópia liberada. */
   const ativo = () => /\.gm$/.test(BL.perfilAtual() || '');
 
-  const itensDaLoja = () => BL.ITENS.map((i) => i.id);
+  const itensDaLoja = () => BL.ITENS.concat(BL.FAZENDEIROS).map((i) => i.id);
   BL.antesDeSalvar = () => { if (ativo()) M.manter(BL.estado, Date.now()); };
 
   /* Abre a cópia liberada. Na primeira vez, ela parte do progresso normal. */

@@ -24,8 +24,8 @@
   function trabalho() { trabalhar = true; inicioDoTrabalho = 0; }
 
   function moverCapi(g, agora, dt) {
-    const a = A.capi, desenho = g.querySelector('.quadros');
-    if (!lugar || !a || !desenho) return;
+    const desenho = g.querySelector('.quadros'), a = desenho && A[desenho.dataset.folha];
+    if (!lugar || !a) return;
     const dx = destino.x - lugar.x, dy = destino.y - lugar.y, falta = Math.hypot(dx, dy);
     let quadro = a.andar, andando = false;
     if (calmo.matches) { lugar = { x: destino.x, y: destino.y }; trabalhar = false; }

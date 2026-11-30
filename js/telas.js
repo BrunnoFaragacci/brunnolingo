@@ -59,10 +59,24 @@
   const chipsCategoria = () => '<div class="chips">' + Object.entries(categorias()).map(([id, nome]) =>
     '<button type="button" class="chip' + (id === categoriaLoja ? ' ativa' : '') + '" data-acao="categoria" data-id="' + id + '">' + nome + '</button>').join('') + '</div>';
 
+  /* Quem anda e trabalha no campo: comprado com moedas e trocado a qualquer momento. */
+  function cartaoFazendeiro(f) {
+    const usado = BL.fazendeiro() === f.chave;
+    const botao = !BL.temItem(f)
+      ? '<button type="button" class="botao pequeno contorno" data-acao="comprar-fazendeiro" data-id="' + f.chave + '"' +
+        (BL.estado.moedas < f.preco ? ' disabled' : '') + '>' + f.preco + ' ' + BL.icone('moeda') + '</button>'
+      : '<button type="button" class="botao pequeno" data-acao="usar-fazendeiro" data-id="' + f.chave + '"' + (usado ? ' disabled' : '') + '>' + (usado ? 'Em uso' : 'Usar') + '</button>';
+    return '<div class="produto' + (usado ? ' em-uso' : '') + '">' + retratoFazendeiro(f, 104) + '<strong>' + esc(f.nome) + '</strong><small>' + esc(f.descricao) + '</small>' + botao + '</div>';
+  }
+  const retratoFazendeiro = (f, tamanho) => '<svg class="fazendeiro-retrato" width="' + tamanho + '" height="' + tamanho + '" viewBox="-52 -100 104 104" role="img" aria-label="' +
+    esc(f.nome) + '">' + BL.sprites.folha(f.chave, 96) + '</svg>';
+  const secaoFazendeiros = () => '<h2>Personagem da fazenda</h2><p class="sub">Quem anda e trabalha no campo.</p><div class="vitrine">' +
+    BL.FAZENDEIROS.filter((f) => window.ANIMACOES[f.chave]).map(cartaoFazendeiro).join('') + '</div>';
+
   function telaLoja() {
     return '<h1>Loja</h1><p class="sub">Você tem <b>' + Number(BL.estado.moedas) + ' moedas</b>. Elas são obtidas com vitórias na Arena, níveis da fazenda, prêmios da vila e ataques a fazendas rivais.</p>' +
       '<p class="sub">Os itens dos animais são obtidos em baús, na aba <a href="#/animais">Animais</a>.</p>' +
-      '<h2>Para o seu personagem</h2>' + chipsCategoria() +
+      secaoFazendeiros() + '<h2>Para o seu avatar</h2>' + chipsCategoria() +
       (categoriaLoja === 'colecoes' ? '<p class="sub">Conjuntos inspirados na cultura pop, com 15% de desconto sobre as peças que faltam.</p>' : '') + '<div class="vitrine">' +
       (categoriaLoja === 'colecoes' ? BL.COLECOES.map(cartaoColecao).join('') : BL.ITENS.filter((i) => i.tipo === categoriaLoja && i.preco > 0).map(cartaoItem).join('')) + '</div>';
   }
@@ -75,7 +89,7 @@
           : '<button type="button" class="chip' + (p[id] === chave ? ' ativa' : '') + '" data-acao="opcao" data-id="' + id + ':' + chave + '" aria-pressed="' + (p[id] === chave) + '">' + nome + '</button>').join('') + '</div>').join('');
     const meus = categoriaLoja === 'colecoes' ? BL.COLECOES.filter((c) => !BL.colecao.faltam(c).length).map(cartaoColecao)
       : BL.ITENS.filter((i) => i.tipo === categoriaLoja && BL.temItem(i)).map(cartaoItem);
-    return '<h1>Meu personagem</h1><div class="palco">' + BL.avatar(p, 190, { rotulo: 'Seu personagem' }) + '</div>' +
+    return '<h1>Meu personagem</h1>' + secaoFazendeiros() + '<h2>Seu avatar</h2><div class="palco">' + BL.avatar(p, 190, { rotulo: 'Seu personagem' }) + '</div>' +
       (BL.colecao.vestida(p) ? '<p class="sub centro">Com um conjunto completo, o personagem usa uma ilustração própria. As cores e o cabelo escolhidos voltam a aparecer quando uma das peças é trocada ou retirada.</p>' : '') +
       '<div class="cartao">' + grupos + '</div>' +
       '<h2>Meus itens</h2>' + chipsCategoria() +
@@ -214,6 +228,23 @@
     BL.aviso('Item adquirido e já em uso.');
   }
 
+  async function comprarFazendeiro(chave) {
+    const f = BL.FAZENDEIROS.find((x) => x.chave === chave);
+    if (!f || BL.temItem(f) || BL.estado.moedas < f.preco) return;
+    const ok = await BL.dialogo({
+      titulo: f.nome, texto: 'Comprar por ' + f.preco + ' moedas?', conteudo: retratoFazendeiro(f, 150),
+      botoes: [{ rotulo: 'Comprar', valor: true }, { rotulo: 'Cancelar', valor: false, classe: 'texto' }]
+    });
+    if (!ok || BL.temItem(f) || BL.estado.moedas < f.preco) return;
+    BL.estado.moedas -= f.preco;
+    BL.estado.itens[f.id] = true;
+    BL.estado.fazendeiro = f.chave;
+    BL.salvar();
+    BL.som('vitoria');
+    BL.desenhar();
+    BL.aviso('Personagem adquirido: já está na fazenda.');
+  }
+
   function vestirColecao(c) {
     BL.estado.personagem = BL.colecao.personagem(c, BL.estado.personagem);
     BL.salvar();
@@ -242,6 +273,11 @@
     if (acao === 'categoria') { categoriaLoja = id; BL.desenhar(); }
     else if (acao === 'comprar-item') comprarItem(id);
     else if (acao === 'comprar-colecao') comprarColecao(id);
+    else if (acao === 'comprar-fazendeiro') comprarFazendeiro(id);
+    else if (acao === 'usar-fazendeiro') {
+      const f = BL.FAZENDEIROS.find((x) => x.chave === id);
+      if (f && BL.temItem(f)) { e.fazendeiro = f.chave; BL.salvar(); BL.som('toque'); BL.desenhar(); }
+    }
     else if (acao === 'vestir-colecao') {
       const c = BL.COLECOES.find((x) => x.id === id);
       if (c && !BL.colecao.faltam(c).length) { vestirColecao(c); BL.som('toque'); BL.desenhar(); }
