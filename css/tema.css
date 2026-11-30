@@ -1,0 +1,133 @@
+/* Tema de fazenda: madeira, pergaminho e arte do jogo. Carregado depois de estilo.css, que define a
+   estrutura das telas; aqui ficam as cores e o acabamento. Imagens em imagens/tema/ (geradas no Gemini). */
+
+/* ---------- Cores (claro) ---------- */
+:root {
+  --fundo: #fff1d0; --superficie: #fff9ea; --suave: #f3e1b9; --texto: #4a2f17; --texto-fraco: #7d5f3d; --borda: #cfab72;
+  --azul: #d98200; --azul-escuro: #a86200; --azul-claro: #ffe39a; --azul-texto: #8a4b00;
+  --verde-claro: #e2f6bf; --verde-texto: #35790a; --vermelho-claro: #ffd9d2; --vermelho-texto: #b3261e;
+  --madeira: url("../imagens/tema/madeira.webp"); --moldura: #8a5a30; --contorno: #4f2f12;
+  --placa-1: #fffaf0; --placa-2: #f3dfb4; --placa-borda: #a57b45; --moeda: #8a5d00;
+  --sombra-madeira: linear-gradient(rgba(35, 18, 3, .38), rgba(35, 18, 3, .48)); --crepusculo: linear-gradient(transparent, transparent);
+  color-scheme: light;
+}
+/* ---------- Cores (escuro): noite na fazenda ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --fundo: #2b1d10; --superficie: #38271a; --suave: #463221; --texto: #fbeed2; --texto-fraco: #cbb08a; --borda: #6e4e2e;
+    --azul: #d98200; --azul-escuro: #a86200; --azul-claro: #5a3d12; --azul-texto: #ffc659; color-scheme: dark; --verde-claro: #2f4314; --verde-texto: #a5e04a; --vermelho-claro: #4a1f19; --vermelho-texto: #ff9488;
+    --moldura: #6b4423; --contorno: #1c0f04; --placa-1: #4d3723; --placa-2: #38271a; --placa-borda: #7d5a36; --moeda: #ffc659;
+    --sombra-madeira: linear-gradient(rgba(10, 5, 0, .68), rgba(10, 5, 0, .76)); --crepusculo: linear-gradient(rgba(22, 16, 52, .42), rgba(22, 16, 52, .42));
+  }
+}
+:root[data-tema="escuro"] {
+  --fundo: #2b1d10; --superficie: #38271a; --suave: #463221; --texto: #fbeed2; --texto-fraco: #cbb08a; --borda: #6e4e2e;
+  --azul: #d98200; --azul-escuro: #a86200; --azul-claro: #5a3d12; --azul-texto: #ffc659; color-scheme: dark; --verde-claro: #2f4314; --verde-texto: #a5e04a; --vermelho-claro: #4a1f19; --vermelho-texto: #ff9488;
+  --moldura: #6b4423; --contorno: #1c0f04; --placa-1: #4d3723; --placa-2: #38271a; --placa-borda: #7d5a36; --moeda: #ffc659;
+  --sombra-madeira: linear-gradient(rgba(10, 5, 0, .68), rgba(10, 5, 0, .76)); --crepusculo: linear-gradient(rgba(22, 16, 52, .42), rgba(22, 16, 52, .42));
+}
+
+/* ---------- Fundo, menu e barra de recursos ---------- */
+html { background: var(--contorno); }
+body { min-height: 100vh; background: var(--sombra-madeira) fixed, var(--madeira) repeat fixed var(--contorno); }
+
+.barra-lateral { background: var(--madeira) repeat var(--moldura); border-right: 4px solid var(--contorno); box-shadow: 6px 0 16px rgba(0, 0, 0, .3); }
+.marca { color: #ffd23f; -webkit-text-stroke: 7px var(--contorno); paint-order: stroke fill; text-shadow: 0 4px 0 var(--contorno); }
+#menu { gap: .7rem; }
+#menu a { background: linear-gradient(var(--placa-1), var(--placa-2)); border: 2px solid var(--contorno); box-shadow: 0 4px 0 var(--contorno); color: var(--texto); }
+#menu a.ativa { background: linear-gradient(#ffe58a, #ffc533); border-color: var(--contorno); color: #4a2a05; }
+@media (hover: hover) and (pointer: fine) {
+  #menu a:not(.ativa):hover { background: linear-gradient(var(--placa-1), var(--placa-2)); filter: brightness(1.08); }
+}
+
+.indicadores {
+  margin-top: .5rem; padding: .35rem .6rem; padding-top: calc(.35rem + env(safe-area-inset-top)); gap: .4rem;
+  background: var(--madeira) repeat var(--moldura); border: 3px solid var(--contorno); border-radius: 18px;
+  box-shadow: inset 0 0 0 2px rgba(255, 226, 170, .3), 0 6px 14px rgba(0, 0, 0, .3);
+}
+.ind { background: var(--fundo); border: 2px solid var(--contorno); border-radius: 99px; padding: .05rem .85rem; }
+.ind.amarelo { color: var(--moeda); }
+.ind.azul { color: var(--azul-texto); }
+/* A prévia do personagem encosta na barra de recursos ao rolar. */
+.palco { top: 53px; }
+
+/* ---------- Quadros de conteúdo ---------- */
+body:not(.na-fazenda) #conteudo, .lateral .cartao {
+  background: var(--fundo); border: 5px solid var(--moldura); border-radius: 22px;
+  box-shadow: 0 0 0 3px var(--contorno), 0 10px 24px rgba(0, 0, 0, .35);
+}
+body:not(.na-fazenda) #conteudo { margin: .6rem 0 1rem; padding: 1.1rem 1.1rem .2rem; }
+#conteudo > h1, .titulo-painel, .painel-fazenda h2:first-child {
+  background: var(--madeira) repeat var(--moldura); color: #fff6e0; text-align: center; text-shadow: 0 2px 0 var(--contorno), 0 0 6px var(--contorno);
+  border: 2px solid var(--contorno); border-radius: 12px; padding: .3rem .8rem; box-shadow: 0 3px 0 var(--contorno);
+}
+.cartao { box-shadow: 0 3px 0 var(--borda); }
+.produto, .stat, .it-bau { background: var(--superficie); }
+.produto.em-uso { background: var(--azul-claro); }
+.dialogo { border: 5px solid var(--moldura); box-shadow: 0 0 0 3px var(--contorno), 0 18px 40px rgba(0, 0, 0, .45); }
+
+/* ---------- Duelo, treino e batalhas (tela inteira) ---------- */
+.batalha-tela { background: var(--sombra-madeira), var(--madeira) repeat var(--contorno); }
+.bt-caixa { background: var(--fundo); border-inline: 5px solid var(--moldura); box-shadow: 0 0 0 3px var(--contorno), 0 0 30px rgba(0, 0, 0, .4); padding-inline: .9rem; }
+
+/* ---------- Fazenda ---------- */
+body.na-fazenda .status-fazenda { background: var(--fundo); border: 3px solid var(--contorno); border-radius: 99px; padding: .25rem 1rem; }
+body.na-fazenda .status-fazenda .barra { border: 2px solid var(--placa-borda); }
+/* Campo: o cenário aparece ao redor do terreno, dentro de uma moldura. */
+body.na-fazenda .campo {
+  margin-top: .6rem; border-block: 5px solid var(--moldura);
+  background: var(--crepusculo), url("../imagens/tema/cenario.webp") center / cover #9ed45e;
+  box-shadow: 0 0 0 3px var(--contorno), 0 10px 24px rgba(0, 0, 0, .35);
+}
+body.na-fazenda .info-lote {
+  width: max-content; max-width: 100%; margin: .45rem auto .4rem; min-height: 0; background: var(--fundo);
+  border: 2px solid var(--contorno); border-radius: 18px; padding: .1rem 1rem;
+}
+body.na-fazenda .info-lote:empty { display: none; }
+body.na-fazenda .coluna-painel {
+  margin-bottom: .5rem; background: var(--fundo); border: 5px solid var(--moldura); border-radius: 22px; padding: .7rem;
+  box-shadow: 0 0 0 3px var(--contorno), 0 10px 24px rgba(0, 0, 0, .35);
+}
+body.na-fazenda .fazenda > .coluna-campo h1 { color: #fff6e0; text-shadow: 0 2px 0 var(--contorno), 0 0 6px var(--contorno); }
+.abas-fazenda button { background: linear-gradient(var(--placa-1), var(--placa-2)); border-color: var(--placa-borda); }
+.abas-fazenda button[aria-selected="true"] { background: linear-gradient(#ffe58a, #ffc533); border-color: var(--contorno); color: #4a2a05; }
+
+/* ---------- Entrada: arte de abertura ---------- */
+.entrada { background: url("../imagens/tema/abertura.webp") 30% center / cover #3b2a2c; }
+.entrada-caixa {
+  background: var(--fundo); padding: 1.1rem 1.3rem 1.3rem; border: 5px solid var(--moldura); border-radius: 24px;
+  box-shadow: 0 0 0 3px var(--contorno), 0 22px 50px rgba(0, 0, 0, .5);
+}
+.entrada .marca { font-size: 2.8rem; line-height: 1.1; -webkit-text-stroke-width: 8px; }
+.entrada:has(form) .mascote { display: none; }
+.entrada input { background: var(--superficie); }
+.entrada .alternar button.ativa { background: var(--moldura); color: #fff6e0; }
+.entrada .botao.visitante:not(:disabled) {
+  background: linear-gradient(var(--placa-1), var(--placa-2)); color: var(--texto); border: 2px solid var(--placa-borda); box-shadow: 0 4px 0 var(--placa-borda); margin-bottom: 4px;
+}
+/* Telas largas: nome no céu, à esquerda, e quadro de acesso à direita. */
+@media (min-width: 1100px) {
+  .entrada:has(form) { background-position: 5% center; }
+  .entrada:has(form) .marca {
+    position: fixed; top: 5vh; left: 5vw; font-size: clamp(3.5rem, 11vh, 6rem); line-height: 1;
+    -webkit-text-stroke-width: 14px; text-shadow: 0 9px 0 var(--contorno), 0 16px 28px rgba(0, 0, 0, .45);
+  }
+  .entrada:has(form) .entrada-caixa { max-width: 345px; margin: auto 1vw auto auto; }
+}
+
+/* ---------- Telas largas ---------- */
+@media (min-width: 1100px) {
+  body.na-fazenda .campo { height: max(300px, calc(100dvh - 218px)); border: 6px solid var(--moldura); border-radius: 22px; }
+}
+
+/* ---------- Telas estreitas ---------- */
+@media (max-width: 760px) {
+  .barra-lateral { border-right: 0; border-top: 3px solid var(--contorno); }
+  #menu { gap: .25rem; }
+  #menu a { box-shadow: 0 3px 0 var(--contorno); }
+  .ind { padding: .05rem .5rem; }
+  body:not(.na-fazenda) #conteudo { border-width: 3px; border-radius: 18px; padding: .8rem .7rem .1rem; }
+  .bt-caixa { border-inline-width: 0; box-shadow: none; padding-inline: 0; }
+  .batalha-tela { background: var(--fundo); }
+  body.na-fazenda .coluna-painel { border-width: 3px; border-radius: 18px; padding: .55rem; }
+}

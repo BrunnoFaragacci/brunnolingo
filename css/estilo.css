@@ -435,6 +435,8 @@ body.na-fazenda .ind.verde { display: none; }
 .ficha-lote .cartelas { flex-wrap: wrap; justify-content: center; overflow: visible; padding-bottom: 0; }
 .ficha-lote .cartela { width: 92px; }
 .ficha-lote .ficha-nivel { margin: 0; }
+/* O botão de evolução quebra a linha em vez de alargar o quadro. */
+.ficha-lote .ficha-nivel .botao { white-space: normal; max-width: 100%; }
 .ficha-lote .ficha-imagem { width: 64px; }
 .ficha-lote .ficha-imagem .personagem, .ficha-lote .ficha-imagem .ico { width: 62px; height: 62px; }
 .abas-livre { display: flex; gap: .25rem; }
