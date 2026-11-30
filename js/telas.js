@@ -263,7 +263,7 @@
     } else if (acao === 'exportar') {
       const url = URL.createObjectURL(new Blob([JSON.stringify(e)], { type: 'application/json' }));
       const a = document.createElement('a');
-      a.href = url; a.download = 'brunnolingo-progresso-' + BL.dia() + '.json';
+      a.href = url; a.download = 'feragacci-progresso-' + BL.dia() + '.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } else if (acao === 'zerar') {

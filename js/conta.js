@@ -252,7 +252,7 @@
     let criando = false;
     const tela = BL.el(
       '<div class="entrada"><div class="entrada-caixa">' + BL.mascote('acenando', 130) +
-      '<h1 class="marca">brunnolingo</h1>' +
+      '<h1 class="marca">feragacci</h1>' +
       '<div class="alternar" role="tablist"><button type="button" role="tab" data-modo="entrar">Entrar</button><button type="button" role="tab" data-modo="criar">Criar conta</button></div>' +
       '<form novalidate>' +
       '<label>Usuário<input name="usuario" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required></label>' +

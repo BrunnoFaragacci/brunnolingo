@@ -1,4 +1,4 @@
-# Brunnolingo
+# Feragacci
 
 Jogo de fazenda, captura de animais e duelos, em português.
 
