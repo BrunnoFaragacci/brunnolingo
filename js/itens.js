@@ -1,4 +1,4 @@
-/* Tela Animais: coleção e captura (js/bichos.js), itens, baús, fusão e glossário (js/glossario.js).
+/* Tela Animais: coleção, captura e ficha de cada animal (js/bichos.js), mochila, baús, fusão e glossário (js/glossario.js).
    As regras ficam em itens-regras.js. */
 (function () {
   'use strict';
@@ -8,7 +8,7 @@
   const I = window.Itens;
   const S = BL.sprites;
 
-  let secao = 'colecao', escolha = null;
+  let secao = 'colecao', escolha = null, parte = 'nivel', visto = '';
 
   const num = (n) => BL.vila.formatar(Math.floor(n));
   const dec = (n) => n.toLocaleString('pt-BR');
@@ -32,7 +32,7 @@
   function premio(r) {
     const it = I.ITENS[r.id], rar = raridade(r.id);
     return '<div class="it-premio ' + rar.id + '">' + quadro(r.id) + '<div><b>' + it.nome + '</b><small>' + rar.nome + ' · ' + I.TIPOS[it.tipo] + '</small><small>' +
-      (r.novo ? 'Item novo! Equipe-o em Animais, na aba Itens.' : 'Você já tinha este item: +' + r.essencia + ' de essência e +1 cópia para a forja.') + '</small></div></div>';
+      (r.novo ? 'Item novo! Equipe-o na ficha de um animal.' : 'Você já tinha este item: +' + r.essencia + ' de essência e +1 cópia para a forja.') + '</small></div></div>';
   }
 
   /* ---------- Equipar ---------- */
@@ -49,19 +49,19 @@
     }).join('') + '</div>';
   }
 
-  function animais() {
-    return meusBichos().map((bicho) => {
-      const n = F.nivelDoItem(BL.estado.fazenda.bichos[bicho]), usados = I.equipados(BL.estado, bicho);
-      const soma = Object.entries(I.bonusDe(BL.estado, bicho)).filter(([, v]) => v > 0).map(([e, v]) => '+' + dec(Math.round(v * 1000) / 10) + '% ' + I.EFEITOS[e]);
-      const vagas = Object.entries(I.TIPOS).map(([tipo, nome]) => {
-        const x = usados.find((u) => I.ITENS[u.id].tipo === tipo), aberta = escolha === bicho + ':' + tipo;
-        return '<button type="button" class="it-vaga' + (x ? ' ' + raridade(x.id).id : ' vazia') + '" data-itens="vaga" data-id="' + bicho + ':' + tipo + '" aria-expanded="' + aberta + '">' +
-          (x ? imagem(x.id) + '<b>' + I.ITENS[x.id].nome + '</b><small>nível ' + x.n + '</small>' + selo(x.t) : '<span aria-hidden="true">＋</span><b>' + nome + '</b><small>vazio</small>') + '</button>';
-      }).join('');
-      const [aberto, tipo] = (escolha || '').split(':');
-      return '<div class="cartao it-animal"><div class="it-topo"><span class="ficha-imagem">' + S.meu(bicho, n) + '</span><div><strong>' + nomeDoBicho(bicho) + ' · nível ' + n + '</strong><small>' +
-        (soma.length ? soma.join(' · ') : 'Sem itens equipados.') + '</small></div></div><div class="it-vagas">' + vagas + '</div>' + (aberto === bicho ? opcoes(bicho, tipo) : '') + '</div>';
+  /* As três vagas de um animal, na ficha dele. */
+  function equipamento(bicho) {
+    const usados = I.equipados(BL.estado, bicho);
+    const soma = Object.entries(I.bonusDe(BL.estado, bicho)).filter(([, v]) => v > 0).map(([e, v]) => '+' + dec(Math.round(v * 1000) / 10) + '% ' + I.EFEITOS[e]);
+    const vagas = Object.entries(I.TIPOS).map(([tipo, nome]) => {
+      const x = usados.find((u) => I.ITENS[u.id].tipo === tipo), aberta = escolha === bicho + ':' + tipo;
+      return '<button type="button" class="it-vaga' + (x ? ' ' + raridade(x.id).id : ' vazia') + '" data-itens="vaga" data-id="' + bicho + ':' + tipo + '" aria-expanded="' + aberta + '">' +
+        (x ? imagem(x.id) + '<b>' + I.ITENS[x.id].nome + '</b><small>nível ' + x.n + '</small>' + selo(x.t) : '<span aria-hidden="true">＋</span><b>' + nome + '</b><small>vazio</small>') + '</button>';
     }).join('');
+    const [aberto, tipo] = (escolha || '').split(':');
+    return '<p class="sub">Uma arma, uma armadura e um amuleto. Os efeitos valem nos duelos: captura, Arena e combate livre. Toque em uma vaga para trocar.</p>' +
+      '<div class="cartao it-animal"><small>' + (soma.length ? soma.join(' · ') : 'Sem itens equipados.') + '</small><div class="it-vagas">' + vagas + '</div>' +
+      (aberto === bicho ? opcoes(bicho, tipo) : '') + '</div><div class="acoes">' + irPara('itens', '🎒 Evoluir e forjar itens') + irPara('baus', '🎁 Abrir baús') + '</div>';
   }
 
   /* ---------- Mochila e evolução ---------- */
@@ -82,8 +82,7 @@
 
   function itens() {
     const lista = meusItens();
-    return '<p class="sub">Cada animal usa uma arma, uma armadura e um amuleto. Os efeitos valem nos duelos: captura, Arena e combate livre.</p>' +
-      '<h2>Equipar</h2>' + animais() + '<h2>Meus itens · ' + lista.length + ' de ' + Object.keys(I.ITENS).length + '</h2>' +
+    return '<p class="sub">Para equipar um item, abra a ficha de um animal na coleção.</p><h2>Meus itens · ' + lista.length + ' de ' + Object.keys(I.ITENS).length + '</h2>' +
       (lista.length ? '<p class="sub">Evoluir um item custa essência ✨ e folhas. A essência vem das vitórias, das capturas e dos itens repetidos.</p>' +
         '<p class="sub">Cada item vai do tier I ao V. Forjar o tier seguinte usa cópias repetidas do próprio item e essência, e cada tier soma 15% aos efeitos.</p><div class="it-lista">' + lista.map(cartaoDoItem).join('') + '</div>'
         : '<div class="cartao centro"><p>Você ainda não tem itens.</p><button type="button" class="botao azul" data-itens="secao" data-id="baus">Abrir o baú grátis</button></div>');
@@ -111,12 +110,22 @@
     return BL.bichos.painel() + '<h3>Mais sobre os animais</h3><div class="acoes">' + irPara('glossario', '📖 Guia dos animais') + irPara('fusao', '🧬 Fusão') + '</div>';
   }
 
+  /* Endereço da ficha: #/animais/<animal>. */
+  function animalAberto() {
+    const [, tela, id] = location.hash.split('/');
+    return tela === 'animais' && id && Object.prototype.hasOwnProperty.call(F.PERSONAGENS, id) && F.temBicho(BL.estado, id) ? id : '';
+  }
+
   function tela() {
     F.criar(BL.estado, Date.now());
+    const id = animalAberto();
+    /* Ao trocar de animal, a ficha recomeça pelo nível. */
+    if (id !== visto) { visto = id; parte = 'nivel'; escolha = null; }
+    if (id) return BL.bichos.perfil(id, parte);
     /* A fusão e o guia são partes da coleção. */
     const marcada = secao === 'fusao' || secao === 'glossario' ? 'colecao' : secao;
     const aba = (id, nome) => '<button type="button" role="tab" data-itens="secao" data-id="' + id + '" aria-selected="' + (id === marcada) + '">' + nome + '</button>';
-    return '<h1>Animais</h1><div class="abas-livre arena-abas" role="tablist">' + aba('colecao', '🐾 Coleção') + aba('itens', '🎒 Itens') + aba('baus', '🎁 Baús') + '</div>' + conteudo();
+    return '<h1>Animais</h1><div class="abas-livre arena-abas" role="tablist">' + aba('colecao', '🐾 Coleção') + aba('itens', '🎒 Mochila') + aba('baus', '🎁 Baús') + '</div>' + conteudo();
   }
 
   /* ---------- Fusão ---------- */
@@ -155,7 +164,14 @@
     const el = ev.target.closest('[data-itens]');
     if (!el || el.disabled) return;
     const acao = el.dataset.itens, id = el.dataset.id;
-    if (acao === 'secao') { secao = id; escolha = null; BL.som('toque'); BL.desenhar(); }
+    if (acao === 'secao') {
+      secao = id;
+      escolha = null;
+      BL.som('toque');
+      /* A partir da ficha, volta primeiro à lista (a troca de endereço redesenha). */
+      if (animalAberto()) location.hash = '#/animais';
+      else BL.desenhar();
+    } else if (acao === 'parte') { parte = id; escolha = null; BL.som('toque'); BL.desenhar(); }
     else if (acao === 'vaga') { escolha = escolha === id ? null : id; BL.som('toque'); BL.desenhar(); }
     else if (acao === 'equipar') {
       const [item, bicho] = id.split(':');
@@ -170,5 +186,5 @@
     else if (acao === 'fundir') BL.duelo.treinar(id, () => BL.desenhar());
   });
 
-  BL.itens = { tela, marcas, premio };
+  BL.itens = { tela, marcas, premio, equipamento, animalAberto };
 })();

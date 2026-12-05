@@ -586,7 +586,6 @@ body.na-fazenda .ind.verde { display: none; }
 .ficha-imagem { flex: none; width: 84px; display: grid; place-items: center; }
 .ficha-imagem .ico { width: 72px; height: 72px; }
 .ficha-imagem .personagem { width: 84px; height: 84px; transform-origin: 50% 100%; animation: arfar 2.2s ease-in-out infinite; }
-.ficha-nivel.ausente .personagem { filter: brightness(0); opacity: .3; animation: none; }
 .atributos { list-style: none; margin: 0; padding: 0; font-size: .86rem; }
 .atributos span { color: var(--verde-texto); font-weight: 900; }
 .em-obra { margin: 0; font-weight: 900; text-align: left; }
@@ -767,8 +766,6 @@ e-s { display: inline-block; width: 1.35em; height: 1.35em; margin: -.15em 0; ve
 @media (prefers-reduced-motion: reduce) { .du-botao.pronto, .du-botao.urgente, .du-grito p, .du-lado.pronto .energia i { animation: none !important; } }
 
 /* ---------- Campo de treino ---------- */
-body.no-treino { overflow: hidden; }
-.treino h3 { margin: .4rem 0 0; text-align: center; }
 .tr-patio svg { display: block; width: 100%; height: auto; border-radius: 18px; }
 .tr-livre { font-size: 20px; font-weight: 900; fill: #5a3b12; }
 .tr-aura { fill: #fde047; opacity: .45; filter: blur(6px); }
@@ -777,24 +774,23 @@ body.no-treino { overflow: hidden; }
 .tr-vaga { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .2rem; text-align: center; line-height: 1.25; }
 .tr-vaga small, .tr-andamento small { color: var(--texto-fraco); font-size: .75rem; }
 .tr-vaga .barra, .ficha-nivel .barra { width: 100%; flex: none; }
-.tr-animais { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
-.tr-bicho { width: 124px; cursor: pointer; color: inherit; font: inherit; }
+.tr-animais { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-bottom: 1rem; }
+.tr-bicho { width: 124px; cursor: pointer; color: inherit; font: inherit; text-decoration: none; text-align: center; }
 .tr-bicho .personagem { width: 100px; height: 84px; }
 .tr-bicho.ausente { cursor: default; }
 .tr-bicho.ausente .personagem { filter: brightness(0); opacity: .3; }
-.tr-ficha { display: flex; flex-direction: column; gap: .6rem; }
-.tr-topo { display: flex; align-items: center; flex-wrap: wrap; gap: .9rem; }
-.tr-topo > div { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: .3rem; }
-.tr-topo small { color: var(--texto-fraco); }
-.tr-topo .barra { flex: none; }
-.tr-andamento { display: flex; align-items: center; gap: .8rem; border: 2px solid var(--borda); border-radius: 14px; padding: .6rem .8rem; }
+.tr-andamento { display: flex; align-items: center; gap: .8rem; margin-bottom: 1rem; border: 2px solid var(--borda); border-radius: 14px; padding: .6rem .8rem; }
 .tr-andamento > div { flex: 1; display: flex; flex-direction: column; gap: .3rem; }
 .tr-andamento .barra { flex: none; }
 .tr-sessoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 .tr-sessao { width: 160px; cursor: pointer; color: inherit; font: inherit; }
 .tr-sessao em { font-size: .72rem; font-weight: 800; color: var(--texto-fraco); }
-.treino .sub { margin: 0; text-align: center; font-size: .85rem; }
-.treino .falta-folhas { text-align: center; }
+.ficha-animal h3 { text-align: center; }
+.ficha-animal .sub, .ficha-animal .falta-folhas { text-align: center; }
+.ficha-animal .du-golpes, .ficha-animal .tr-sessoes { margin-bottom: 1rem; }
+.ficha-animal .tr-ver { justify-content: center; }
+.tr-vaga .ligacao { font-weight: 900; color: inherit; }
+.tr-legendas { margin-bottom: 1rem; }
 .tr-golpe { cursor: default; text-align: center; }
 .tr-golpe.sabido { border-color: var(--cor); }
 .tr-golpe.agora { box-shadow: 0 0 0 3px #fde047; }
@@ -821,10 +817,6 @@ body.no-treino { overflow: hidden; }
 .arena-outras summary { cursor: pointer; font-weight: 900; padding: .6rem 0; }
 .ind-perfil { display: flex; align-items: center; gap: .35rem; }
 .ind-perfil .ic { vertical-align: middle; }
-.tr-resumo { display: flex; flex-direction: column; gap: .2rem; width: 100%; margin-top: .35rem; }
-.tr-resumo .barra { display: block; position: relative; }
-.tr-resumo .barra-cheia { display: block; }
-.tr-entrar { margin-top: .35rem; }
 .arena-abas button { font-size: .95rem; padding: .6rem; color: inherit; }
 .arena-proximo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.2rem; }
 .arena-proximo > div:last-child { flex: 1; min-width: 230px; }

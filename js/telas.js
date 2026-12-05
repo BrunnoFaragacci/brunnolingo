@@ -165,11 +165,11 @@
   /* Endereços de versões anteriores, ainda guardados em atalhos. */
   const ANTIGAS = { arena: 'batalhar', personagem: 'loja' };
   const rota = () => {
-    let r = location.hash.replace('#/', '');
+    let r = location.hash.replace('#/', '').split('/')[0];
     if (Object.prototype.hasOwnProperty.call(ANTIGAS, r)) r = ANTIGAS[r];
     return Object.prototype.hasOwnProperty.call(telas, r) ? r : 'vila';
   };
-  let rotaDesenhada = '';
+  let enderecoDesenhado = '';
 
   function aplicarAparencia() {
     const t = BL.estado.config.tema;
@@ -199,7 +199,7 @@
 
   /* Com "doInicio", a tela é posicionada como na primeira abertura. */
   BL.desenhar = function (doInicio) {
-    const r = rota(), mudou = doInicio || r !== rotaDesenhada, rolagem = window.scrollY;
+    const r = rota(), mudou = doInicio || location.hash !== enderecoDesenhado, rolagem = window.scrollY;
     aplicarAparencia();
     document.getElementById('menu').innerHTML = abas.map(([id, icone, nome]) =>
       '<a href="#/' + id + '"' + (id === r ? ' class="ativa" aria-current="page"' : '') + '><span>' + BL.icone(icone) + '</span><b>' + nome + '</b></a>').join('');
@@ -208,11 +208,12 @@
     document.body.classList.toggle('na-fazenda', r === 'vila');
     document.getElementById('conteudo').innerHTML = telas[r]();
     if (r === 'perfil') BL.mestre.preencher();
+    BL.treino.ligar();
     BL.atualizarIndicadores();
     BL.vila.atualizar();
     document.getElementById('lateral').innerHTML = lateral();
     if (mudou) {
-      rotaDesenhada = r;
+      enderecoDesenhado = location.hash;
       window.scrollTo(0, 0);
     } else window.scrollTo(0, rolagem);
   };

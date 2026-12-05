@@ -1,4 +1,4 @@
-/* Telas dos níveis: coleção de animais de batalha, captura e ficha de evolução.
+/* Animais de batalha: coleção, captura, a ficha única de cada um e os quadros de evolução da fazenda.
    As regras ficam em fazenda-regras.js e batalha-regras.js. */
 (function () {
   'use strict';
@@ -86,22 +86,43 @@
     return '<div class="cartao captura">' + corpo + '</div>';
   }
 
+  const papelDe = (id) => (id === 'cao' ? 'Defende a fazenda' : 'Ataca');
+
+  /* A coleção mostra somente o essencial; o restante fica na ficha de cada animal. */
   function colecao() {
-    return '<div class="colecao">' + Object.entries(F.PERSONAGENS).map(([id, p]) => {
-      const papel = id === 'cao' ? 'Defende a fazenda' : 'Ataca';
+    return '<div class="tr-animais">' + Object.entries(F.PERSONAGENS).map(([id, p]) => {
       if (!F.temBicho(BL.estado, id)) {
-        return '<div class="cartao ficha-nivel ausente"><span class="ficha-imagem">' + S.personagem(id, 1) + '</span><div><strong>' + p.nome + '</strong><small>' + papel +
-          ' · ainda não capturado</small></div></div>';
+        return '<span class="cartela tr-bicho ausente">' + S.personagem(id, 1) + '<b>' + p.nome + '</b><small>ainda não capturado</small></span>';
       }
-      const n = F.nivelDoItem(BL.estado.fazenda.bichos[id]), faixa = F.aparencia(n), emUso = S.aparenciaDe(id, n, S.escolhida(id)).faixa;
-      return '<div class="cartao ficha-nivel"><span class="ficha-imagem">' + imagem('bicho', id) + '</span><div><strong>' + p.nome + ' · nível ' + n + ' de ' + F.MAX_NIVEL + '</strong>' +
-        '<small>' + papel + ' · aparência ' + (emUso + 1) + ' de 4' + (faixa < 3 ? ' (a próxima no nível ' + (faixa + 1) * 5 + ')' : '') + '</small>' +
-        S.aparencias(id, n, 'data-faz') + comparacao('bicho', id) + acao('bicho', id) + BL.treino.resumo(id) + '</div></div>';
+      const b = BL.estado.fazenda.bichos[id];
+      return '<a class="cartela tr-bicho" href="#/animais/' + id + '">' + imagem('bicho', id) + '<b>' + p.nome + '</b><small>nível ' + F.nivelDoItem(b) + '<br>' +
+        (b.tr ? '🥋 treinando' : F.evolucao(BL.estado, 'bicho', id).obra ? '🔨 em obra' : papelDe(id)) + '</small></a>';
     }).join('') + '</div>';
   }
 
   const painel = () => '<p class="sub">Cada tentativa custa folhas. Vença o animal selvagem em um duelo de um contra um para capturá-lo; capturar um repetido faz o seu subir um nível.</p>' +
-    captura() + '<h3>Sua coleção</h3>' + colecao();
+    captura() + BL.treino.campo() + '<h3>Sua coleção</h3><p class="sub">Toque em um animal para evoluir, ensinar golpes e equipar itens.</p>' + colecao();
 
-  BL.bichos = { painel, ficha, tempo, nomeDe };
+  /* ---------- Ficha única ---------- */
+  const PARTES = { nivel: 'Nível e aparência', golpes: 'Golpes', itens: 'Itens' };
+
+  function perfil(id, parte) {
+    const D = window.Duelo, T = window.Treino, b = BL.estado.fazenda.bichos[id];
+    const n = F.nivelDoItem(b), a = D.atributos(id, n), itens = window.Itens.bonusDe(BL.estado, id), maximo = n >= F.MAX_NIVEL;
+    const de = T.xpDe(b), ate = T.xpNecessario(n), faixa = F.aparencia(n);
+    const topo = '<div class="cartao ficha-nivel"><span class="ficha-imagem">' + imagem('bicho', id) + '</span><div><strong>Nível ' + n + ' de ' + F.MAX_NIVEL + ' · ' + papelDe(id) + '</strong>' +
+      '<span class="barra amarela"><span class="barra-cheia" style="width:' + (maximo ? 100 : Math.min(100, 100 * de / ate)) + '%"></span><em>' + (maximo ? 'Nível máximo' : num(de) + ' / ' + num(ate) + ' XP') + '</em></span>' +
+      '<small>❤️ ' + Math.round(a.vida * (1 + itens.vida)) + ' de vida · ⚔️ ' + Math.round(a.golpe * (1 + itens.golpe)) + ' de força nos duelos</small>' +
+      '<small>Elemento: ' + BL.elementosDe(id) + ' ' + BL.afinidade(D.elementosDe(id)[0]) + '</small>' + BL.itens.marcas(id) + '</div></div>';
+    const abas = '<div class="abas-livre arena-abas" role="tablist">' + Object.entries(PARTES).map(([chave, nome]) =>
+      '<button type="button" role="tab" data-itens="parte" data-id="' + chave + '" aria-selected="' + (chave === parte) + '">' + nome + '</button>').join('') + '</div>';
+    const corpo = parte === 'golpes' ? BL.treino.golpes(id)
+      : parte === 'itens' ? BL.itens.equipamento(id)
+        : '<div class="cartao ficha-nivel"><div><strong>' + (maximo ? 'Evolução' : 'Evoluir com folhas') + '</strong><small>Nos ataques e na defesa de fazendas:</small>' + comparacao('bicho', id) + acao('bicho', id) + S.aparencias(id, n, 'data-faz') +
+          (faixa < 3 ? '<small>A próxima aparência chega no nível ' + (faixa + 1) * 5 + '.</small>' : '') + '</div></div>' + (maximo ? '' : BL.treino.niveis(id));
+    return '<h1>' + nomeDe(id) + '</h1><p><a class="botao contorno pequeno" href="#/animais">← Todos os animais</a></p><div class="ficha-animal">' +
+      topo + BL.treino.situacao(id) + abas + corpo + '</div>';
+  }
+
+  BL.bichos = { painel, perfil, ficha, tempo, nomeDe };
 })();

@@ -47,12 +47,11 @@
     const nova = daFazenda.find((o) => o.tipo === 'bicho' && o.nivel % 5 === 0) ||
       treinos.find((t) => t.subiu && F.aparencia(t.nivel) > F.aparencia(t.nivel - t.subiu));
     if (nova) novaAparencia(nova.id, nova.nivel);
-    BL.treino.atualizar();
     if (!semRedesenhar && $('.fazenda')) {
       refazer();
       trocar('.painel-fazenda', conteudoDoPainel());
       BL.vila.atualizar();
-    } else if (!semRedesenhar && location.hash === '#/animais') BL.desenhar();
+    } else if (!semRedesenhar && location.hash.startsWith('#/animais')) BL.desenhar();
     return true;
   }
 
@@ -661,7 +660,6 @@
     } else if (acao === 'procurar') {
       resultado(window.Batalha.procurar(e, agora), 'vitoria');
     } else if (acao === 'enfrentar') BL.duelo.capturar();
-    else if (acao === 'treinar') { BL.treino.abrir(id); return; }
     else if (acao === 'aparencia') { const [quem, faixa] = id.split(':'); S.escolher(quem, Number(faixa)); BL.som('toque'); }
     else if (acao === 'expandir') {
       if (resultado(F.expandir(e, agora), 'vitoria')) { BL.desenhar(); return; }

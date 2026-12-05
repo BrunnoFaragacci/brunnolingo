@@ -61,7 +61,7 @@
   function habilidade(g) {
     const m = G[g], donos = Object.keys(D.NATURAIS).filter((id) => D.NATURAIS[id].includes(g)).map((id) => F.PERSONAGENS[id].nome);
     return '<li><span aria-hidden="true">' + m.icone + '</span> <b>' + m.nome + '</b> ' + BL.elemento(m.el) + ' (⚡ ' + m.custo + '): ' + m.resumo +
-      ' <small>' + (donos.length ? 'Própria de: ' + donos.join(', ') + '. Os demais aprendem' : 'Aprendida') + ' no Campo de treino em ' + BL.bichos.tempo(m.aula * 60000) + '.</small>' + botaoDeVer(g) + '</li>';
+      ' <small>' + (donos.length ? 'Própria de: ' + donos.join(', ') + '. Os demais aprendem' : 'Aprendida') + ' em ' + BL.bichos.tempo(m.aula * 60000) + ' de treino.</small>' + botaoDeVer(g) + '</li>';
   }
   const todasAsHabilidades = () => '<h2>Habilidades</h2><p class="sub">São ' + D.APRENDIVEIS.length + ' habilidades. Em cada duelo, o animal leva três das que conhece; no combate livre, é possível experimentar todas.</p>' +
     '<div class="cartao gl-animal"><details><summary>Ver todas as habilidades</summary><ul class="gl-golpes">' +

@@ -132,7 +132,7 @@
           botaoDeVer(id, 'Ver golpe') + '</div>';
       }).join('') + '</div>' +
       (cheio && sabidos.length > 3 ? '<p class="sub">Para trocar uma habilidade, toque primeiro em uma das escolhidas.</p>' : '') +
-      (faltam ? '<p class="sub">No Campo de treino, o animal pode aprender outras ' + faltam + ' habilidades.</p>' : '') +
+      (faltam ? '<p class="sub">Na ficha do animal, em Animais, é possível ensinar outras ' + faltam + ' habilidades.</p>' : '') +
       '<div class="cartao du-forma"><p><b>✨ Transformação: ' + muda.nome + '</b></p><p class="sub">Com a barra de fúria cheia, o animal se transforma, causa 25% a mais de dano e libera ' +
       final.icone + ' <b>' + final.nome + '</b>, uma vez por luta.</p><div class="du-demo-acoes">' + botaoDeVer('transformacao', 'Ver transformação') + botaoDeVer(muda.especial, 'Ver especial') + '</div></div>' +
       '<p class="du-combos"><b>Combinações:</b> 👥 e depois um ataque · 💧 ou 🌊 e depois ❄️, ⚡ ou 🔆 · ❄️ e depois 🪨, 🔥, ♨️, 🦘, 🛞, 🪵, 🐎 ou 🪓 · 🌪️, 🔮, ✋, 🌬️ ou 🪝 e depois 🌀, ☄️ ou 🟣</p>' +
