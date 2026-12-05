@@ -1,4 +1,4 @@
-/* Batalhas: painel da fazenda, tela de ataque, repetições e comunicação com o servidor.
+/* Batalhas: ataques, defesa da fazenda, tela de ataque, repetições e comunicação com o servidor.
    As regras ficam em batalha-regras.js. */
 (function () {
   'use strict';
@@ -98,7 +98,8 @@
     }
     atualizar();
   }
-  const atualizar = () => BL.fazenda.atualizarPainel('batalha');
+  /* Redesenha a lista de ataques somente se ela estiver à vista. */
+  const atualizar = () => { if (document.querySelector('[data-atacar]') && !document.body.classList.contains('em-sessao')) BL.desenhar(); };
   const recarregar = () => { rede.quando = 0; atualizar(); };
 
   /* ---------- Painel ---------- */
@@ -118,7 +119,7 @@
     if (!sessao()) return '<div class="cartao centro">Entre com uma conta para atacar a fazenda de outras pessoas e ser atacado.</div>';
     if (rede.de !== sessao().id) return '<div class="cartao centro">Procurando fazendas...</div>';
     if (rede.erro) return '<div class="cartao centro">' + esc(rede.erro) + '<br>' + botao('recarregar', '', 'Tentar novamente', false, 'azul') + '</div>';
-    if (!rede.aldeias.length) return '<div class="cartao centro">Ainda não há outras fazendas. Peça à outra pessoa que entre na própria conta e abra a aba Fazenda.</div>';
+    if (!rede.aldeias.length) return '<div class="cartao centro">Ainda não há outras fazendas. Peça à outra pessoa que entre na própria conta e entre no jogo.</div>';
     return '<div class="cartao">' + rede.aldeias.map((a) => linha(BL.avatar(a.personagem || {}, 40, { rotulo: a.nome }), esc(a.nome),
       'Nível ' + Number(a.nivel) + ' · 🏆 ' + Number(a.trofeus) + ' · até ' + num(B.pote(Number(a.folhas), Number(a.nivel))) + ' 🍃' +
         (protegida(a) ? ' · 🛡️ ' + tempo(Date.parse(a.escudo_ate) - Date.now()) : ''),
@@ -146,19 +147,24 @@
     }).join('') + '</div>';
   }
 
-  function painel() {
+  function atacar() {
     carregar();
-    const e = BL.estado, n = B.folego(guerra(), Date.now()), sem = n < 1;
-    const defesas = Object.entries(F.DEFESAS).map(([id, d]) => [d, F.quantasDefesas(e, id), id]).filter(([, q]) => q);
-    return '<p class="sub">Lance os animais que você capturou contra outras fazendas e leve parte das folhas. Quanto maior a destruição, maior o prêmio.</p>' +
+    const n = B.folego(guerra(), Date.now()), sem = n < 1;
+    return '<div data-atacar><p class="sub">Lance os animais que você capturou contra outras fazendas e leve parte das folhas. Quanto maior a destruição, maior o prêmio.</p>' +
       '<div class="cartao guerra-status"><strong>⚔️ Fôlego ' + n + '/' + B.MAX_FOLEGO + '</strong>' +
       (rede.eu && sessao() ? '<strong>🏆 ' + Number(rede.eu.trofeus) + '</strong>' + (protegida(rede.eu) ? '<strong>🛡️ ' + tempo(Date.parse(rede.eu.escudo_ate) - Date.now()) + '</strong>' : '') : '') +
       '<small data-folego>' + textoFolego() + '</small></div>' +
       '<h3>Fazendas de outras pessoas</h3>' + listaDePessoas(sem) +
-      '<h3>Rivais do jogo</h3>' + listaDeRivais(sem) +
-      '<h3>Sua defesa</h3><div class="cartao"><p>' + (defesas.length ? defesas.map(([d, q, id]) => BL.sprites.retrato(id) + ' ' + q + ' × ' + d.nome.toLowerCase()).join(' · ') : 'A sua fazenda ainda não tem defesas.') +
-      '</p><div class="acoes">' + botao('construir', '', 'Construir defesas', false, 'azul') + botao('treinar', '', 'Testar defesa', false, 'contorno') + '</div></div>' +
-      registro();
+      '<h3>Rivais do jogo</h3>' + listaDeRivais(sem) + registro() + '</div>';
+  }
+
+  /* Painel da fazenda: o que a protege. */
+  function defesa() {
+    const e = BL.estado;
+    const defesas = Object.entries(F.DEFESAS).map(([id, d]) => [d, F.quantasDefesas(e, id), id]).filter(([, q]) => q);
+    return '<p class="sub">As defesas protegem as suas folhas quando outras pessoas atacam a fazenda.</p>' +
+      '<div class="cartao"><p>' + (defesas.length ? defesas.map(([d, q, id]) => BL.sprites.retrato(id) + ' ' + q + ' × ' + d.nome.toLowerCase()).join(' · ') : 'A sua fazenda ainda não tem defesas.') +
+      '</p><div class="acoes">' + botao('construir', '', 'Construir defesas', false, 'azul') + botao('treinar', '', 'Testar defesa', false, 'contorno') + '</div></div>';
   }
 
   /* ---------- Tela de batalha ---------- */
@@ -173,9 +179,9 @@
   /* As fusões (js/duelo-regras.js) não são tropas: valem os atributos do duelo. */
   const voa = (tipo) => !!((B.TROPAS[tipo] || window.Duelo.FICHAS_DE_FUSAO[tipo] || {}).voa);
   /* A aparência do animal depende do nível. O cão usa poses; os demais, animação quadro a quadro. */
-  function sprite(tipo, nivel) {
+  function sprite(tipo, nivel, ap) {
     const lado = ALTURA[tipo], base = voa(tipo) ? -14 : 11;
-    const apar = BL.sprites.aparenciaDe(tipo, nivel), a = ANIMADOS[apar.id];
+    const apar = BL.sprites.aparenciaDe(tipo, nivel, ap), a = ANIMADOS[apar.id];
     let desenho;
     if (a) {
       /* Mesma altura e mesmo apoio dos pés da imagem parada. */
@@ -302,7 +308,7 @@
       if (novo) {
         g = document.createElementNS(SVG, 'g');
         g.dataset.tropa = t.n;
-        g.innerHTML = '<ellipse class="sombra" cx="0" cy="8" rx="16" ry="5"/>' + sprite(t.tipo, t.nivel) + vida(28, (voa(t.tipo) ? -18 : 5) - ALTURA[t.tipo]);
+        g.innerHTML = '<ellipse class="sombra" cx="0" cy="8" rx="16" ry="5"/>' + sprite(t.tipo, t.nivel, minhaAparencia(t.tipo)) + vida(28, (voa(t.tipo) ? -18 : 5) - ALTURA[t.tipo]);
         /* Cada animal começa em um ponto diferente do passo. */
         g.style.setProperty('--atraso', -(t.n % 7) * 0.13 + 's');
         g.setAttribute('class', 'bt-' + t.tipo + (ANIMADOS[t.tipo] ? ' bt-video' : ''));
@@ -356,11 +362,13 @@
     tela.querySelector('.bt-estrelas').textContent = estrelas(b.estrelas);
   }
 
+  /* A aparência escolhida vale para as próprias tropas; nas repetições, as tropas são de quem atacou. */
+  const minhaAparencia = (id) => (luta.repeticao ? undefined : BL.sprites.escolhida(id));
   const doExercito = (b) => Object.keys(B.TROPAS).filter((id) => b.exercito[id]);
   function tropas() {
     const { b, escolhida } = luta;
     return doExercito(b).map((id, i) => {
-      const t = B.TROPAS[id], apar = BL.sprites.aparenciaDe(id, b.exercito[id]), a = ANIMADOS[apar.id];
+      const t = B.TROPAS[id], apar = BL.sprites.aparenciaDe(id, b.exercito[id], minhaAparencia(id)), a = ANIMADOS[apar.id];
       return '<button type="button" class="cartela" data-guerra="tropa" data-id="' + id + '" aria-pressed="' + (id === escolhida) + '"' + (t.vagas > b.vagas ? ' disabled' : '') +
         ' title="Tecla ' + (i + 1) + '"><span class="' + apar.classe + '">' + quadros(id, apar.id, 'width="' + (56 * a.l / a.a).toFixed(2) + '" height="56"') + '</span><b>' + t.nome + '</b><small>nível ' + b.exercito[id] + ' · ' + t.vagas + (t.vagas > 1 ? ' vagas' : ' vaga') + (t.dica ? '<br>' + t.dica : '') + '</small></button>';
     }).join('');
@@ -457,7 +465,7 @@
     BL.estado.vila.mexido = Date.now();
     BL.salvar();
   }
-  function depois() { BL.atualizarIndicadores(); BL.fazenda.refazer(); }
+  function depois() { BL.desenhar(); }
 
   function atacarRival(id) {
     const r = B.RIVAIS.find((x) => x.id === id);
@@ -587,5 +595,5 @@
   }, 15000);
 
   /* A figura do animal também é usada no duelo de captura. */
-  BL.batalha = { painel, verificar, figura: sprite, ALTURA };
+  BL.batalha = { atacar, defesa, verificar, figura: sprite, ALTURA };
 })();

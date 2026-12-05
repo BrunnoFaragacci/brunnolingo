@@ -79,20 +79,23 @@
     return partes.sort((a, b) => a[0] - b[0]).map((p) => p[1]).join('');
   }
 
-  function defesa(id, nivel = 1, sentido) {
+  /* ap: aparência escolhida pelo dono (entre as defesas, somente o cão de guarda tem mais de uma). */
+  function defesa(id, nivel = 1, sentido, ap) {
     if (id === 'cerca') return cerca(sentido);
     if (id !== 'cao') return figura(id, DEFESAS[id], 0, 13);
-    const a = aparenciaDe(id, nivel);
+    const a = aparenciaDe(id, nivel, ap);
     return '<g class="' + a.classe + '">' + BL.pose(a.id, 52, 11) + '</g>';
   }
 
   /* ---------- Animais de batalha: a aparência muda nos níveis 5, 10 e 15 ---------- */
   const POSES = window.POSES || {};
   /* Usa o desenho próprio da faixa de nível. Enquanto ele não existe, vale o anterior com um brilho na cor da faixa. */
-  function aparenciaDe(tipo, nivel) {
-    const faixa = window.Fazenda.aparencia(nivel);
+  function aparenciaDe(tipo, nivel, ap) {
+    let faixa = window.Fazenda.aparencia(nivel);
     /* A fusão já nasce com a aparência final. */
     if (window.Duelo.FUSOES[tipo]) return { id: tipo, faixa, classe: '' };
+    /* Uma aparência anterior pode ser escolhida; as de níveis ainda não alcançados, não. */
+    if (Number.isInteger(ap) && ap >= 0 && ap < faixa) faixa = ap;
     for (let k = faixa; k > 0; k--) {
       const id = tipo + '-' + k;
       if (ANIMACOES[id] || POSES[id]) return { id, faixa, classe: k === faixa ? '' : 'brilho-' + faixa };
@@ -102,14 +105,41 @@
   /* Imagem do personagem para as listas: o primeiro quadro parado da aparência atual.
      Em RECORTE, o trecho mostrado (início e largura) quando uma lança comprida deixaria o corpo pequeno. */
   const RECORTE = { cabra: [0, 184], 'galo-1': [24, 202], 'galo-2': [34, 190], 'cabra-2': [74, 164], 'galo-3': [38, 190], 'cabra-3': [79, 164], 'touro-3': [57, 160] };
-  function personagem(tipo, nivel = 1, classe = '') {
-    const a = aparenciaDe(tipo, nivel), folhaDele = ANIMACOES[a.id], pose = POSES[a.id];
+  function personagem(tipo, nivel = 1, classe = '', ap) {
+    const a = aparenciaDe(tipo, nivel, ap), folhaDele = ANIMACOES[a.id], pose = POSES[a.id];
     const d = folhaDele || pose;
     if (!d) return icone(tipo, 'retrato ' + classe);
     const x = folhaDele ? -folhaDele.andar * d.l : 0, largura = d.l * (folhaDele ? folhaDele.andar + folhaDele.golpe : pose.n);
     const [de, largo] = RECORTE[a.id] || [0, d.l];
     return '<svg class="personagem ' + a.classe + ' ' + classe + '" viewBox="' + de + ' 0 ' + largo + ' ' + d.a + '" overflow="hidden" aria-hidden="true"><image href="imagens/' + a.id +
       (folhaDele ? '-anim' : '-poses') + '.webp" x="' + x + '" width="' + largura + '" height="' + d.a + '"/></svg>';
+  }
+
+  /* ---------- Escolha da aparência dos próprios animais ---------- */
+  /* Sem escolha (undefined), vale a mais recente liberada pelo nível. */
+  const meuBicho = (id) => (BL.estado.fazenda.bichos || {})[id];
+  const escolhida = (id) => (meuBicho(id) || {}).ap;
+  const meu = (id, nivel, classe) => personagem(id, nivel, classe, escolhida(id));
+  function escolher(id, faixa) {
+    const b = meuBicho(id);
+    if (!b) return;
+    const liberada = window.Fazenda.aparencia(window.Fazenda.nivelDoItem(b));
+    if (!Number.isInteger(faixa) || faixa < 0 || faixa > liberada) return;
+    /* Quem fica com a mais recente continua recebendo as próximas. */
+    if (faixa === liberada) delete b.ap;
+    else b.ap = faixa;
+    BL.estado.vila.mexido = Date.now();
+    BL.salvar();
+  }
+  const NOMES_DE_APARENCIA = ['Original', 'Nível 5', 'Nível 10', 'Nível 15'];
+  /* Botões das aparências, a partir do nível 5. "atributo": o da tela que trata o toque. */
+  function aparencias(id, nivel, atributo) {
+    const liberada = window.Fazenda.aparencia(nivel);
+    if (!liberada) return '';
+    const atual = aparenciaDe(id, nivel, escolhida(id)).faixa;
+    return '<div class="aparencias" role="group" aria-label="Aparência"><small>Aparência:</small>' + NOMES_DE_APARENCIA.map((nome, k) =>
+      '<button type="button" class="botao pequeno ' + (k === atual ? 'azul' : 'contorno') + '" ' + atributo + '="aparencia" data-id="' + id + ':' + k + '" aria-pressed="' + (k === atual) + '"' +
+      (k > liberada ? ' disabled' : '') + '>' + nome + '</button>').join('') + '</div>';
   }
 
   /* Colmeia com três abelhas em voo. */
@@ -129,5 +159,5 @@
   /* Imagem parada de um animal, enfeite ou defesa para as listas. */
   const retrato = (id) => icone(id === 'abelha' ? 'colmeia' : id, 'retrato');
 
-  BL.sprites = { figura, medida, icone, folha, quadro, fumaca, enfeite, defesa, animal, colmeia, cultura, retrato, aparenciaDe, personagem, sentidoDaCerca };
+  BL.sprites = { figura, medida, icone, folha, quadro, fumaca, enfeite, defesa, animal, colmeia, cultura, retrato, aparenciaDe, personagem, sentidoDaCerca, escolhida, escolher, meu, aparencias };
 })();

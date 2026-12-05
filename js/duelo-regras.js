@@ -305,7 +305,10 @@
   function criarAmistoso(a, b, sorteio = Math.random) {
     const lado = (e, x, y) => {
       const n = F.nivelDoItem({ n: e.nivel });
-      return comItens(lutador(e.id, n, F.fator(n), validarGolpes(e.golpes), x, y), I.bonus(e.itens));
+      const f = comItens(lutador(e.id, n, F.fator(n), validarGolpes(e.golpes), x, y), I.bonus(e.itens));
+      /* Somente o desenho: a aparência escolhida por quem trouxe o animal. */
+      if (Number.isInteger(e.ap) && e.ap >= 0 && e.ap <= 3) f.ap = e.ap;
+      return f;
     };
     return montar([lado(a, 250, 390), lado(b, 710, 340)], sorteio, { amistoso: true });
   }

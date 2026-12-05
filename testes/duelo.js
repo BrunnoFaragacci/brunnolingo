@@ -478,6 +478,10 @@ for (let s = 0; s < 900 && !amistoso.fim; s++) {
   copia.sorteio = semente(s);
   passar(copia, 0.2);
 }
+/* A aparência escolhida acompanha a luta; valores fora das quatro são ignorados. */
+const vestido = D.criarAmistoso(Object.assign({ ap: 1 }, um), Object.assign({ ap: '<img>' }, dois));
+assert.strictEqual(D.desempacotar(JSON.parse(JSON.stringify(D.empacotar(vestido)))).lutadores[0].ap, 1);
+assert(vestido.lutadores[1].ap === undefined && D.conferir(vestido));
 const adulterada = () => D.desempacotar(JSON.parse(JSON.stringify(D.empacotar(D.criarAmistoso(um, dois)))));
 let falsa = adulterada();
 falsa.lutadores[0].id = 'dragao';

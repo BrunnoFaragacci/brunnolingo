@@ -7,13 +7,12 @@
   const A = window.Arena;
   const esc = BL.escapar;
 
+  /* Os quatro destinos do menu. O perfil fica no topo, junto das moedas. */
   const abas = [
     ['vila', 'celeiro', 'Fazenda'],
-    ['arena', 'trofeu', 'Arena'],
     ['animais', 'estrela', 'Animais'],
-    ['loja', 'carrinho', 'Loja'],
-    ['personagem', 'paleta', 'Personagem'],
-    ['perfil', 'perfil', 'Perfil']
+    ['batalhar', 'trofeu', 'Batalhar'],
+    ['loja', 'carrinho', 'Loja']
   ];
   const num = (n) => BL.vila.formatar(Math.floor(n));
 
@@ -23,11 +22,11 @@
     return (mestre ? '<a href="#/perfil" class="ind amarelo" title="Modo game master ligado">👑</a>' : '') +
       '<a href="#/loja" class="ind amarelo" title="Moedas">' + BL.icone('moeda') + ' ' + (mestre ? '∞' : Number(e.moedas)) + '</a>' +
       '<a href="#/vila" class="ind verde" title="Folhas">' + BL.sprites.icone('item-folha', 'ic') + ' ' + (mestre ? '∞' : num(e.vila.folhas)) + '</a>' +
-      '<a href="#/arena" class="ind azul" title="Bots vencidos na Arena">' + BL.icone('trofeu') + ' ' + A.vencidos(e) + ' / ' + A.BOTS.length + '</a>';
+      '<a href="#/perfil" class="ind ind-perfil"' + (rota() === 'perfil' ? ' aria-current="page"' : '') + '>' + BL.icone('perfil') + ' Perfil</a>';
   }
 
   /* ---------- Loja e personagem ---------- */
-  let categoriaLoja = 'colecoes';
+  let categoriaLoja = 'colecoes', secaoLoja = 'roupas';
   const comItem = (it) => Object.assign({}, BL.estado.personagem, { [it.tipo]: it.chave });
   const emUso = (it) => BL.estado.personagem[it.tipo] === it.chave;
   const removivel = (tipo) => tipo === 'chapeu' || tipo === 'oculos';
@@ -70,31 +69,35 @@
   }
   const retratoFazendeiro = (f, tamanho) => '<svg class="fazendeiro-retrato" width="' + tamanho + '" height="' + tamanho + '" viewBox="-52 -100 104 104" role="img" aria-label="' +
     esc(f.nome) + '">' + BL.sprites.folha(f.chave, 96) + '</svg>';
-  const secaoFazendeiros = () => '<h2>Personagem da fazenda</h2><p class="sub">Quem anda e trabalha no campo.</p><div class="vitrine">' +
+  const secaoFazendeiros = () => '<p class="sub">Quem anda e trabalha no campo.</p><div class="vitrine">' +
     BL.FAZENDEIROS.filter((f) => window.ANIMACOES[f.chave]).map(cartaoFazendeiro).join('') + '</div>';
 
-  function telaLoja() {
-    return '<h1>Loja</h1><p class="sub">Você tem <b>' + Number(BL.estado.moedas) + ' moedas</b>. Elas são obtidas com vitórias na Arena, níveis da fazenda, prêmios da vila e ataques a fazendas rivais.</p>' +
-      '<p class="sub">Os itens dos animais são obtidos em baús, na aba <a href="#/animais">Animais</a>.</p>' +
-      secaoFazendeiros() + '<h2>Para o seu avatar</h2>' + chipsCategoria() +
-      (categoriaLoja === 'colecoes' ? '<p class="sub">Conjuntos inspirados na cultura pop, com 15% de desconto sobre as peças que faltam.</p>' : '') + '<div class="vitrine">' +
-      (categoriaLoja === 'colecoes' ? BL.COLECOES.map(cartaoColecao).join('') : BL.ITENS.filter((i) => i.tipo === categoriaLoja && i.preco > 0).map(cartaoItem).join('')) + '</div>';
+  /* Roupas: os próprios itens aparecem primeiro. Comprar e vestir acontecem no mesmo lugar. */
+  function secaoRoupas() {
+    const primeiro = (lista, tem) => lista.slice().sort((a, b) => tem(b) - tem(a));
+    const cartoes = categoriaLoja === 'colecoes' ? primeiro(BL.COLECOES, (c) => !BL.colecao.faltam(c).length).map(cartaoColecao)
+      : primeiro(BL.ITENS.filter((i) => i.tipo === categoriaLoja && (i.preco > 0 || BL.temItem(i))), (i) => !!BL.temItem(i)).map(cartaoItem);
+    return chipsCategoria() + (categoriaLoja === 'colecoes' ? '<p class="sub">Conjuntos inspirados na cultura pop, com 15% de desconto sobre as peças que faltam.</p>' : '') +
+      '<div class="vitrine">' + cartoes.join('') + '</div>';
   }
 
-  function telaPersonagem() {
+  /* Corpo e cores do avatar. */
+  function secaoAparencia() {
     const p = BL.estado.personagem;
     const grupos = Object.entries(BL.OPCOES).filter(([, g]) => !g.para || g.para === p.tipo).map(([id, g]) =>
       '<h3>' + g.rotulo + '</h3><div class="chips">' + Object.entries(g.itens).map(([chave, [nome, cor]]) =>
         cor ? '<button type="button" class="amostra' + (p[id] === chave ? ' ativa' : '') + '" style="--cor:' + cor + '" data-acao="opcao" data-id="' + id + ':' + chave + '" title="' + nome + '" aria-label="' + g.rotulo + ': ' + nome + '" aria-pressed="' + (p[id] === chave) + '"></button>'
           : '<button type="button" class="chip' + (p[id] === chave ? ' ativa' : '') + '" data-acao="opcao" data-id="' + id + ':' + chave + '" aria-pressed="' + (p[id] === chave) + '">' + nome + '</button>').join('') + '</div>').join('');
-    const meus = categoriaLoja === 'colecoes' ? BL.COLECOES.filter((c) => !BL.colecao.faltam(c).length).map(cartaoColecao)
-      : BL.ITENS.filter((i) => i.tipo === categoriaLoja && BL.temItem(i)).map(cartaoItem);
-    return '<h1>Meu personagem</h1>' + secaoFazendeiros() + '<h2>Seu avatar</h2><div class="palco">' + BL.avatar(p, 190, { rotulo: 'Seu personagem' }) + '</div>' +
+    return '<div class="palco">' + BL.avatar(p, 190, { rotulo: 'Seu personagem' }) + '</div>' +
       (BL.colecao.vestida(p) ? '<p class="sub centro">Com um conjunto completo, o personagem usa uma ilustração própria. As cores e o cabelo escolhidos voltam a aparecer quando uma das peças é trocada ou retirada.</p>' : '') +
-      '<div class="cartao">' + grupos + '</div>' +
-      '<h2>Meus itens</h2>' + chipsCategoria() +
-      (meus.length ? '<div class="vitrine">' + meus.join('') + '</div>' : '<div class="cartao centro">Você ainda não tem itens nesta categoria.</div>') +
-      '<a class="botao azul largo" href="#/loja">' + BL.icone('carrinho') + ' Ir para a loja</a>';
+      '<div class="cartao">' + grupos + '</div>';
+  }
+
+  function telaLoja() {
+    const aba = (id, nome) => '<button type="button" role="tab" data-acao="secao-loja" data-id="' + id + '" aria-selected="' + (id === secaoLoja) + '">' + nome + '</button>';
+    return '<h1>Loja</h1><p class="sub">Você tem <b>' + Number(BL.estado.moedas) + ' moedas</b>. Elas vêm da Arena, dos níveis da fazenda, dos prêmios e dos ataques a rivais.</p>' +
+      '<div class="abas-livre arena-abas" role="tablist">' + aba('roupas', 'Roupas') + aba('aparencia', 'Aparência') + aba('fazenda', 'Na fazenda') + '</div>' +
+      (secaoLoja === 'aparencia' ? secaoAparencia() : secaoLoja === 'fazenda' ? secaoFazendeiros() : secaoRoupas());
   }
 
   /* ---------- Perfil ---------- */
@@ -132,7 +135,7 @@
     const e = BL.estado, c = e.config, amigos = e.arena.amigos;
     const stat = (icone, valor, rotulo) => '<div class="stat"><span>' + icone + '</span><div><strong>' + esc(valor) + '</strong><small>' + rotulo + '</small></div></div>';
     const opcao = (v, rotulo, atual) => '<option value="' + v + '"' + (String(v) === String(atual) ? ' selected' : '') + '>' + rotulo + '</option>';
-    return '<div class="perfil-topo"><a href="#/personagem" title="Personalizar">' + BL.avatar(e.personagem, 100, { rotulo: 'Seu personagem' }) + '</a><div><h1>' + esc(e.nome || 'Meu perfil') + '</h1><p class="sub">Jogando desde ' +
+    return '<div class="perfil-topo"><a href="#/loja" data-acao="secao-loja" data-id="aparencia" title="Personalizar">' + BL.avatar(e.personagem, 100, { rotulo: 'Seu personagem' }) + '</a><div><h1>' + esc(e.nome || 'Meu perfil') + '</h1><p class="sub">Jogando desde ' +
       esc(String(e.criado).split('-').reverse().join('/')) + '</p></div></div>' +
       '<h2>Minha conta</h2>' + cartaoConta() + BL.mestre.cartao() +
       '<h2>Estatísticas</h2><div class="stats">' + stat(BL.icone('celeiro'), F.nivel(e), 'Nível da fazenda') + stat(BL.icone('estrela'), meusAnimais().length, 'Animais capturados') +
@@ -158,8 +161,14 @@
   }
 
   /* ---------- Desenho e eventos ---------- */
-  const telas = { vila: () => BL.fazenda.tela(), arena: () => BL.arena.tela(), animais: () => BL.itens.tela(), loja: telaLoja, personagem: telaPersonagem, perfil: telaPerfil };
-  const rota = () => { const r = location.hash.replace('#/', ''); return Object.prototype.hasOwnProperty.call(telas, r) ? r : 'vila'; };
+  const telas = { vila: () => BL.fazenda.tela(), animais: () => BL.itens.tela(), batalhar: () => BL.arena.tela(), loja: telaLoja, perfil: telaPerfil };
+  /* Endereços de versões anteriores, ainda guardados em atalhos. */
+  const ANTIGAS = { arena: 'batalhar', personagem: 'loja' };
+  const rota = () => {
+    let r = location.hash.replace('#/', '');
+    if (Object.prototype.hasOwnProperty.call(ANTIGAS, r)) r = ANTIGAS[r];
+    return Object.prototype.hasOwnProperty.call(telas, r) ? r : 'vila';
+  };
   let rotaDesenhada = '';
 
   function aplicarAparencia() {
@@ -168,13 +177,11 @@
     else delete document.documentElement.dataset.tema;
   }
 
-  /* Coluna lateral das telas largas: o próximo adversário e a Capi. */
-  function lateral(r) {
-    const n = A.vencidos(BL.estado), bot = A.BOTS[n];
-    const proximo = r === 'arena' || !bot ? '' : '<div class="cartao centro"><h3>Próximo adversário</h3>' + BL.sprites.personagem(bot.id, bot.nivel) +
-      '<p><strong>' + bot.nome + '</strong><br>' + A.DIVISOES[bot.divisao].icone + ' ' + A.DIVISOES[bot.divisao].nome + '</p><a class="botao azul largo" href="#/arena">Ir para a Arena</a></div>';
-    return proximo + '<div class="cartao centro">' + BL.mascote(bot ? 'normal' : 'comemorando', 100) + '<p>' +
-      (!bot ? 'Toda a Arena foi vencida. Excelente!' : 'Cuide da fazenda para juntar folhas, capturar animais e subir na Arena.') + '</p></div>';
+  /* Coluna lateral das telas largas: a Capi. */
+  function lateral() {
+    const resta = A.BOTS[A.vencidos(BL.estado)];
+    return '<div class="cartao centro">' + BL.mascote(resta ? 'normal' : 'comemorando', 100) + '<p>' +
+      (!resta ? 'Toda a Arena foi vencida. Excelente!' : 'Cuide da fazenda para juntar folhas, capturar animais e subir na Arena.') + '</p></div>';
   }
 
   /* Atualizações pontuais, usadas pela fazenda sem redesenhar a página. */
@@ -203,7 +210,7 @@
     if (r === 'perfil') BL.mestre.preencher();
     BL.atualizarIndicadores();
     BL.vila.atualizar();
-    document.getElementById('lateral').innerHTML = lateral(r);
+    document.getElementById('lateral').innerHTML = lateral();
     if (mudou) {
       rotaDesenhada = r;
       window.scrollTo(0, 0);
@@ -271,6 +278,7 @@
   async function agir(acao, id) {
     const e = BL.estado;
     if (acao === 'categoria') { categoriaLoja = id; BL.desenhar(); }
+    else if (acao === 'secao-loja') { secaoLoja = id; BL.som('toque'); BL.desenhar(); }
     else if (acao === 'comprar-item') comprarItem(id);
     else if (acao === 'comprar-colecao') comprarColecao(id);
     else if (acao === 'comprar-fazendeiro') comprarFazendeiro(id);

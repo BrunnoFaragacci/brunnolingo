@@ -121,7 +121,7 @@
       '<h3>1. Escolha o seu animal</h3><div class="du-opcoes">' +
       meus().map((id) => {
         const n = nivelDe(id), a = D.atributos(id, n), b = I.bonusDe(BL.estado, id);
-        return '<button type="button" class="cartela" data-duelo="animal" data-id="' + id + '" aria-pressed="' + (id === animal) + '">' + S.personagem(id, n) + '<b>' + F.PERSONAGENS[id].nome + '</b>' + BL.elementosDe(id) + '<small>nível ' + n +
+        return '<button type="button" class="cartela" data-duelo="animal" data-id="' + id + '" aria-pressed="' + (id === animal) + '">' + S.meu(id, n) + '<b>' + F.PERSONAGENS[id].nome + '</b>' + BL.elementosDe(id) + '<small>nível ' + n +
           '<br>❤️ ' + Math.round(a.vida * (1 + b.vida)) + ' · ⚔️ ' + Math.round(a.golpe * (1 + b.golpe)) + '</small>' + BL.itens.marcas(id) + '</button>';
       }).join('') + '</div>' +
       '<h3>2. Escolha três habilidades (' + golpes.length + ' de 3)</h3><div class="du-golpes">' +
@@ -221,11 +221,13 @@
   }
 
   /* Figura de um lutador no campo. */
-  function figuraDe(f) {
+  function figuraDe(f, i) {
+    /* No duelo entre amigos, a aparência de cada um vem junto com a luta; nos demais, só a do jogador é escolhida. */
+    const ap = duelo.modo === 'amigo' ? f.ap : i === duelo.eu ? S.escolhida(f.id) : undefined;
     const g = document.createElementNS(SVG, 'g');
     g.setAttribute('class', 'du-lutador bt-' + f.id + ((window.ANIMACOES || {})[f.id] ? ' bt-video' : ''));
     const desenho = f.id === 'boneco' ? '<g class="bt-figura"><g transform="scale(1.4)">' + BL.treino.boneco() + '</g></g>'
-      : '<g transform="translate(0,' + -11 * ESCALA + ') scale(' + ESCALA + ')">' + BL.batalha.figura(f.id, f.nivel) + '</g>';
+      : '<g transform="translate(0,' + -11 * ESCALA + ') scale(' + ESCALA + ')">' + BL.batalha.figura(f.id, f.nivel, ap) + '</g>';
     g.innerHTML = '<ellipse class="du-sombra" cx="0" cy="0" rx="' + alturaDe(f) * 0.75 + '" ry="13"/><g class="du-pose">' + desenho + '<g class="du-espelho">' + PORQUINHO + '</g></g>';
     return g;
   }
@@ -262,7 +264,7 @@
       '<div class="du-palco"><div class="du-tremor">' + cenario() + '<canvas class="du-chao"></canvas><svg class="du-figuras" viewBox="0 0 960 560" role="img" aria-label="Arena do duelo"></svg><canvas class="du-frente"></canvas></div>' +
       '<div class="du-grito" aria-live="polite"></div></div>' + (duelo.modo === 'demo' ? painelDaDemonstracao() : comandos(d));
     const camada = tela.querySelector('.du-figuras');
-    const figuras = d.lutadores.map((f) => { const g = figuraDe(f); camada.appendChild(g); return g; });
+    const figuras = d.lutadores.map((f, i) => { const g = figuraDe(f, i); camada.appendChild(g); return g; });
     Object.assign(duelo, {
       d, figuras, camada, copias: new Map(), contagem: d.treino ? 0.3 : CONTAGEM, acumulado: 0, tempo: 0, antes: performance.now(), depois: 0, anunciado: false, ameaca: false, grito: 0, tom: '',
       efeitos: BL.efeitosDoDuelo(tela.querySelector('.du-chao'), tela.querySelector('.du-frente'), () => calmo.matches),
@@ -707,7 +709,7 @@
       f.clones.forEach((c) => {
         const chave = i + ':' + c.n;
         let g = copias.get(chave);
-        if (!g) { g = figuraDe(f); g.classList.add('du-clone'); camada.appendChild(g); copias.set(chave, g); }
+        if (!g) { g = figuraDe(f, i); g.classList.add('du-clone'); camada.appendChild(g); copias.set(chave, g); }
         vistas.add(chave);
         desenharAnimal(g, i, c, i + c.n);
         ordem.push([c.y, g]);
@@ -1074,9 +1076,7 @@
     const r = B.concluirCaptura(BL.estado, id, antes.d.fim && antes.d.vencedor === 0, Date.now(), antes.pago);
     const premio = r.capturado ? I.premiarCaptura(BL.estado) : null;
     BL.salvar();
-    BL.atualizarIndicadores();
-    BL.fazenda.refazer();
-    BL.fazenda.atualizarPainel('animais');
+    BL.desenhar();
     if (!r.capturado) {
       BL.som('errado');
       await BL.dialogo({
@@ -1095,7 +1095,7 @@
       : r.folhas ? p.nome + ' já estava no nível máximo da coleção ou chegou a ele: +' + num(r.folhas) + ' folhas.' : p.nome + ' subiu para o nível ' + r.nivel + '.';
     await BL.dialogo({
       titulo: 'Capturado!', texto,
-      conteudo: '<div class="premio-bicho">' + S.personagem(id, r.nivel, 'surge') + '</div>',
+      conteudo: '<div class="premio-bicho">' + S.meu(id, r.nivel, 'surge') + '</div>',
       corpo: '<ul class="du-ganhos"><li>+' + premio.essencia + ' de essência</li></ul>' + (premio.item ? BL.itens.premio(premio.item) : ''),
       botoes: [{ rotulo: 'Continuar', valor: true }]
     });
@@ -1128,7 +1128,7 @@
     const seguinte = r.primeira && A.BOTS[n + 1];
     const continuar = await BL.dialogo({
       titulo: r.divisao ? 'Divisão ' + r.divisao + ' conquistada!' : 'Vitória!', texto: 'Você venceu ' + antes.bot.nome + '.',
-      conteudo: '<div class="premio-bicho">' + S.personagem(antes.animal, nivelDe(antes.animal), 'surge') + '</div>',
+      conteudo: '<div class="premio-bicho">' + S.meu(antes.animal, nivelDe(antes.animal), 'surge') + '</div>',
       corpo: '<ul class="du-ganhos">' + ganhos.map((g) => '<li>' + g + '</li>').join('') + '</ul>' + (r.item ? BL.itens.premio(r.item) : ''),
       botoes: seguinte ? [{ rotulo: 'Próximo adversário', valor: true }, { rotulo: 'Fechar', valor: false, classe: 'texto' }] : [{ rotulo: 'Continuar', valor: false }]
     });
@@ -1242,7 +1242,7 @@
     } else if (m.t === 'estado') atualizarLuta(m);
   }
 
-  const minhaEscolha = () => ({ id: duelo.animal, nivel: nivelDe(duelo.animal), golpes: duelo.golpes.slice(), itens: I.equipados(BL.estado, duelo.animal) });
+  const minhaEscolha = () => ({ id: duelo.animal, nivel: nivelDe(duelo.animal), golpes: duelo.golpes.slice(), itens: I.equipados(BL.estado, duelo.animal), ap: S.escolhida(duelo.animal) });
   function alternarPronto() {
     if (!duelo.amigo) return;
     duelo.pronto = !duelo.pronto;
@@ -1263,7 +1263,7 @@
     if (!duelo.anfitriao || duelo.d || !duelo.pronto || !outro || !outro.pronto) return;
     const e = outro.escolha || {};
     if (!Object.prototype.hasOwnProperty.call(D.LUTADORES, e.id)) return;
-    const d = D.criarAmistoso(minhaEscolha(), { id: e.id, nivel: e.nivel, golpes: e.golpes, itens: e.itens });
+    const d = D.criarAmistoso(minhaEscolha(), { id: e.id, nivel: e.nivel, golpes: e.golpes, itens: e.itens, ap: e.ap });
     Object.assign(duelo, { pronto: false, pacote: 0, enviado: 0, saida: [], noticia: performance.now() });
     outro.pronto = false;
     enviar({ t: 'inicio', d: D.empacotar(d) });

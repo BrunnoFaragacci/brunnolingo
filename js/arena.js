@@ -1,4 +1,4 @@
-/* Tela da Arena: a escada de bots e a entrada nas salas contra um amigo. As regras ficam em arena-regras.js;
+/* Tela Batalhar: a Arena, os ataques a fazendas e as salas contra um amigo. As regras ficam em arena-regras.js;
    a luta, em duelo.js. */
 (function () {
   'use strict';
@@ -9,7 +9,7 @@
   const D = window.Duelo;
   const S = BL.sprites;
 
-  let modo = 'bots', conectando = false;
+  let modo = 'bots', conectando = false, outrasAbertas = false;
 
   const golpes = (lista) => lista.map((g) => '<span title="' + D.GOLPES_ESPECIAIS[g].nome + '">' + D.GOLPES_ESPECIAIS[g].icone + '</span>').join(' ');
   const premioDe = (n, primeira) => {
@@ -28,17 +28,23 @@
       '<p class="sub">Prêmio: ' + premioDe(n, true) + ', adubo, fôlego e produção em dobro na vila.</p>' + lutar(n, 'Lutar', 'vermelho') + '</div></div>';
   }
 
+  function divisao(d) {
+    const vencidos = A.vencidos(BL.estado), dados = A.DIVISOES[d];
+    const bots = A.BOTS.filter((b) => b.divisao === d), feitos = bots.filter((b) => b.n < vencidos).length;
+    return '<h3>' + dados.icone + ' ' + dados.nome + ' <small>' + feitos + ' de ' + bots.length + '</small></h3><div class="cartao">' + bots.map((b) => {
+      const vencido = b.n < vencidos, atual = b.n === vencidos;
+      return '<div class="item arena-linha' + (atual ? ' atual' : '') + (b.n > vencidos ? ' bloqueada' : '') + '"><span class="icone">' + (vencido ? '✅' : atual ? '⚔️' : '🔒') + '</span><div><strong>' + b.nome + '</strong>' +
+        '<small>' + F.PERSONAGENS[b.id].nome + ' · nível ' + b.nivel + (vencido ? ' · revanche: ' + premioDe(b.n, false) : '') + '</small></div>' +
+        (vencido ? lutar(b.n, 'Revanche', 'pequeno contorno') : atual ? lutar(b.n, 'Lutar', 'pequeno vermelho') : '') + '</div>';
+    }).join('') + '</div>';
+  }
+
+  /* À vista, somente a divisão em disputa; as demais ficam recolhidas. */
   function escada() {
-    const vencidos = A.vencidos(BL.estado);
-    return A.DIVISOES.map((divisao, d) => {
-      const bots = A.BOTS.filter((b) => b.divisao === d), feitos = bots.filter((b) => b.n < vencidos).length;
-      return '<h3>' + divisao.icone + ' ' + divisao.nome + ' <small>' + feitos + ' de ' + bots.length + '</small></h3><div class="cartao">' + bots.map((b) => {
-        const vencido = b.n < vencidos, atual = b.n === vencidos;
-        return '<div class="item arena-linha' + (atual ? ' atual' : '') + (b.n > vencidos ? ' bloqueada' : '') + '"><span class="icone">' + (vencido ? '✅' : atual ? '⚔️' : '🔒') + '</span><div><strong>' + b.nome + '</strong>' +
-          '<small>' + F.PERSONAGENS[b.id].nome + ' · nível ' + b.nivel + (vencido ? ' · revanche: ' + premioDe(b.n, false) : '') + '</small></div>' +
-          (vencido ? lutar(b.n, 'Revanche', 'pequeno contorno') : atual ? lutar(b.n, 'Lutar', 'pequeno vermelho') : '') + '</div>';
-      }).join('') + '</div>';
-    }).join('');
+    const bot = A.BOTS[A.vencidos(BL.estado)], atual = bot ? bot.divisao : -1;
+    const outras = A.DIVISOES.map((_, d) => d).filter((d) => d !== atual);
+    return (bot ? divisao(atual) : '') + '<details class="arena-outras"' + (outrasAbertas ? ' open' : '') + '><summary>' + (bot ? 'Ver as outras divisões' : 'Ver todas as divisões') + '</summary>' +
+      outras.map(divisao).join('') + '</details>';
   }
 
   function bots() {
@@ -57,7 +63,8 @@
   function tela() {
     F.criar(BL.estado, Date.now());
     const aba = (id, nome) => '<button type="button" role="tab" data-arena="modo" data-id="' + id + '" aria-selected="' + (id === modo) + '">' + nome + '</button>';
-    return '<h1>Arena</h1><div class="abas-livre arena-abas" role="tablist">' + aba('bots', '🤖 Contra os bots') + aba('amigo', '🤝 Contra um amigo') + '</div>' + (modo === 'amigo' ? amigo() : bots());
+    return '<h1>Batalhar</h1><div class="abas-livre arena-abas" role="tablist">' + aba('bots', '🏆 Arena') + aba('atacar', '⚔️ Atacar fazendas') + aba('amigo', '🤝 Contra um amigo') + '</div>' +
+      (modo === 'amigo' ? amigo() : modo === 'atacar' ? BL.batalha.atacar() : bots());
   }
 
   async function conectar(codigo, anfitriao) {
@@ -84,6 +91,8 @@
     else if (acao === 'bot') BL.duelo.enfrentarBot(Number(id));
     else if (acao === 'criar') conectar(A.novoCodigo(), true);
   });
+  /* O "toggle" não sobe na árvore: é ouvido na descida. */
+  document.addEventListener('toggle', (ev) => { if (ev.target.matches && ev.target.matches('.arena-outras')) outrasAbertas = ev.target.open; }, true);
   document.addEventListener('submit', (ev) => {
     if (!ev.target.matches('[data-arena-form]')) return;
     ev.preventDefault();

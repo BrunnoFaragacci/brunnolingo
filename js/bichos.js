@@ -55,7 +55,7 @@
 
   const imagem = (tipo, id) => {
     if (tipo === 'cultura') return S.icone('item-' + id);
-    if (tipo === 'bicho') return S.personagem(id, F.nivelDoItem(BL.estado.fazenda.bichos[id]));
+    if (tipo === 'bicho') return S.meu(id, F.nivelDoItem(BL.estado.fazenda.bichos[id]));
     const item = BL.estado.fazenda.lotes[id];
     return S.retrato(item.t === 'animal' ? item.a : item.e);
   };
@@ -64,7 +64,7 @@
     const s = F.evolucao(BL.estado, tipo, id);
     if (!s) return '';
     return '<div class="cartao ficha-nivel"><span class="ficha-imagem">' + imagem(tipo, id) + '</span><div><strong>' + s.nome + ' · nível ' + s.nivel + ' de ' + F.MAX_NIVEL + '</strong>' +
-      comparacao(tipo, id) + acao(tipo, id) + '</div></div>';
+      (tipo === 'bicho' ? S.aparencias(id, s.nivel, 'data-faz') : '') + comparacao(tipo, id) + acao(tipo, id) + '</div></div>';
   }
 
   /* ---------- Captura ---------- */
@@ -93,10 +93,10 @@
         return '<div class="cartao ficha-nivel ausente"><span class="ficha-imagem">' + S.personagem(id, 1) + '</span><div><strong>' + p.nome + '</strong><small>' + papel +
           ' · ainda não capturado</small></div></div>';
       }
-      const n = F.nivelDoItem(BL.estado.fazenda.bichos[id]), faixa = F.aparencia(n);
+      const n = F.nivelDoItem(BL.estado.fazenda.bichos[id]), faixa = F.aparencia(n), emUso = S.aparenciaDe(id, n, S.escolhida(id)).faixa;
       return '<div class="cartao ficha-nivel"><span class="ficha-imagem">' + imagem('bicho', id) + '</span><div><strong>' + p.nome + ' · nível ' + n + ' de ' + F.MAX_NIVEL + '</strong>' +
-        '<small>' + papel + ' · aparência ' + (faixa + 1) + ' de 4' + (faixa < 3 ? ' (a próxima no nível ' + (faixa + 1) * 5 + ')' : '') + '</small>' +
-        comparacao('bicho', id) + acao('bicho', id) + '</div></div>';
+        '<small>' + papel + ' · aparência ' + (emUso + 1) + ' de 4' + (faixa < 3 ? ' (a próxima no nível ' + (faixa + 1) * 5 + ')' : '') + '</small>' +
+        S.aparencias(id, n, 'data-faz') + comparacao('bicho', id) + acao('bicho', id) + BL.treino.resumo(id) + '</div></div>';
     }).join('') + '</div>';
   }
 

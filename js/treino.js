@@ -16,7 +16,7 @@
   const ESCALA = 1.6;
   const CICLO = 2.4;
 
-  let tela = null, escolhido = '', pedido = 0, relogio = 0, pintado = '';
+  let tela = null, escolhido = '', pedido = 0, pintado = '';
 
   const num = (n) => BL.vila.formatar(Math.floor(n));
   const meus = () => Object.keys(F.PERSONAGENS).filter((id) => F.temBicho(BL.estado, id));
@@ -52,7 +52,7 @@
 
   /* ---------- Pátio ---------- */
   function figura(id) {
-    return '<g transform="scale(' + ESCALA + ') translate(0,-11)" class="bt-' + id + ((window.ANIMACOES || {})[id] ? ' bt-video' : '') + '">' + BL.batalha.figura(id, nivelDe(id)) + '</g>';
+    return '<g transform="scale(' + ESCALA + ') translate(0,-11)" class="bt-' + id + ((window.ANIMACOES || {})[id] ? ' bt-video' : '') + '">' + BL.batalha.figura(id, nivelDe(id), S.escolhida(id)) + '</g>';
   }
 
   function patio() {
@@ -142,7 +142,7 @@
         return '<button type="button" class="cartela tr-bicho ausente" disabled>' + S.personagem(id, 1) + '<b>' + nomeDe(id) + '</b><small>ainda não capturado</small></button>';
       }
       const b = bicho(id);
-      return '<button type="button" class="cartela tr-bicho" data-treino="ver" data-id="' + id + '" aria-pressed="' + (id === escolhido) + '">' + S.personagem(id, nivelDe(id)) + '<b>' + nomeDe(id) + '</b><small>nível ' + nivelDe(id) +
+      return '<button type="button" class="cartela tr-bicho" data-treino="ver" data-id="' + id + '" aria-pressed="' + (id === escolhido) + '">' + S.meu(id, nivelDe(id)) + '<b>' + nomeDe(id) + '</b><small>nível ' + nivelDe(id) +
         '<br>' + (b.tr ? '🥋 treinando' : 'disponível') + '</small></button>';
     }).join('');
   }
@@ -174,7 +174,7 @@
     const id = escolhido, b = bicho(id), n = nivelDe(id), a = D.atributos(id, n), itens = window.Itens.bonusDe(BL.estado, id), maximo = n >= F.MAX_NIVEL;
     const de = T.xpDe(b), ate = T.xpNecessario(n), total = D.APRENDIVEIS.length, forma = D.TRANSFORMACOES[id], final = G[forma.especial];
     const ocupado = !b.tr && T.treinando(BL.estado).length >= T.VAGAS;
-    return '<div class="cartao tr-ficha"><div class="tr-topo"><span class="ficha-imagem">' + S.personagem(id, n) + '</span><div><strong>' + nomeDe(id) + ' · nível ' + n + ' de ' + F.MAX_NIVEL + '</strong>' +
+    return '<div class="cartao tr-ficha"><div class="tr-topo"><span class="ficha-imagem">' + S.meu(id, n) + '</span><div><strong>' + nomeDe(id) + ' · nível ' + n + ' de ' + F.MAX_NIVEL + '</strong>' +
       '<span class="barra amarela"><span class="barra-cheia" style="width:' + (maximo ? 100 : Math.min(100, 100 * de / ate)) + '%"></span><em>' + (maximo ? 'Nível máximo' : num(de) + ' / ' + num(ate) + ' XP') + '</em></span>' +
       '<small>❤️ ' + Math.round(a.vida * (1 + itens.vida)) + ' de vida · ⚔️ ' + Math.round(a.golpe * (1 + itens.golpe)) + ' de força</small>' + BL.itens.marcas(id) +
       '<small>Elemento: ' + BL.elementosDe(id) + ' ' + BL.afinidade(window.Duelo.elementosDe(id)[0]) + '</small>' +
@@ -184,6 +184,7 @@
       (b.tr ? '<div class="tr-andamento"><div><strong>' + assunto(b.tr) + '</strong>' + andamento(id) + '<small>Cada vitória inédita na Arena adianta 30 minutos.</small></div>' +
         '<button type="button" class="botao texto vermelho pequeno" data-treino="cancelar">Interromper</button></div>' : '') +
       (ocupado ? '<p class="falta-folhas">As três vagas de treino estão ocupadas.</p>' : '') +
+      S.aparencias(id, n, 'data-treino') +
       '<h3>Subir de nível</h3><div class="tr-sessoes">' + sessoes(id) + '</div>' +
       (maximo ? '<p class="sub">Este animal já chegou ao nível máximo.</p>' : '') +
       '<h3>Golpes especiais · ' + T.conhecidos(b, id).length + ' de ' + total + '</h3><p class="sub">O animal conhece três habilidades próprias e pode aprender as demais, uma de cada vez. No combate livre, todas podem ser experimentadas, assim como a transformação.</p>' +
@@ -195,7 +196,7 @@
     if (!tela) return;
     const lista = meus();
     if (!lista.includes(escolhido)) escolhido = lista[0];
-    const vagas = JSON.stringify(T.treinando(BL.estado).map((id) => [id, bicho(id).tr.t, bicho(id).tr.q, nivelDe(id)]));
+    const vagas = JSON.stringify(T.treinando(BL.estado).map((id) => [id, bicho(id).tr.t, bicho(id).tr.q, nivelDe(id), bicho(id).ap]));
     if (vagas !== pintado) { tela.querySelector('.tr-patio').innerHTML = patio(); pintado = vagas; }
     const foco = document.activeElement;
     const marcado = foco && tela.contains(foco) && foco.dataset.treino ? '[data-treino="' + foco.dataset.treino + '"]' + (foco.dataset.id ? '[data-id="' + foco.dataset.id + '"]' : '') : '';
@@ -206,11 +207,13 @@
     if (marcado) { const el = tela.querySelector(marcado); if (el && !el.disabled) el.focus({ preventScroll: true }); }
   }
 
+  /* Os tempos aparecem no campo de treino e na coleção de animais. */
   function segundo() {
-    if (!tela) return;
+    const raiz = tela || document.getElementById('conteudo');
+    if (!raiz || !BL.estado) return;
     const agora = Date.now();
-    tela.querySelectorAll('[data-resta]').forEach((el) => { const b = bicho(el.dataset.resta); if (b && b.tr) el.textContent = tempo(b.tr.fim - agora); });
-    tela.querySelectorAll('[data-progresso]').forEach((el) => { const b = bicho(el.dataset.progresso); if (b && b.tr) el.style.width = (100 * T.progresso(b.tr, agora)).toFixed(1) + '%'; });
+    raiz.querySelectorAll('[data-resta]').forEach((el) => { const b = bicho(el.dataset.resta); if (b && b.tr) el.textContent = tempo(b.tr.fim - agora); });
+    raiz.querySelectorAll('[data-progresso]').forEach((el) => { const b = bicho(el.dataset.progresso); if (b && b.tr) el.style.width = (100 * T.progresso(b.tr, agora)).toFixed(1) + '%'; });
   }
 
   function abrir(id) {
@@ -220,20 +223,18 @@
     escolhido = id && F.temBicho(BL.estado, id) ? id : meus().sort((a, b) => !!bicho(a).tr - !!bicho(b).tr || nivelDe(b) - nivelDe(a))[0];
     if (!escolhido) return;
     tela = BL.el('<div class="batalha-tela treino" role="dialog" aria-modal="true" aria-label="Campo de treino"><div class="bt-caixa">' +
-      '<header><button type="button" class="bt-fechar" data-treino="sair" aria-label="Voltar à fazenda">✕</button><div><strong>Campo de treino</strong><small></small></div></header>' +
+      '<header><button type="button" class="bt-fechar" data-treino="sair" aria-label="Fechar o campo de treino">✕</button><div><strong>Campo de treino</strong><small></small></div></header>' +
       '<div class="tr-patio"></div><div class="tr-legendas"></div><h3>Seus animais</h3><div class="tr-animais"></div><div class="tr-detalhe"></div></div></div>');
     document.body.appendChild(tela);
     document.body.classList.add('no-treino');
     pintado = '';
     atualizar();
     pedido = requestAnimationFrame(animar);
-    relogio = setInterval(segundo, 1000);
   }
 
   function fechar() {
     if (!tela) return;
     cancelAnimationFrame(pedido);
-    clearInterval(relogio);
     tela.remove();
     tela = null;
     document.body.classList.remove('no-treino');
@@ -241,8 +242,7 @@
 
   function sair() {
     fechar();
-    BL.fazenda.refazer();
-    BL.fazenda.atualizarPainel('treino');
+    BL.desenhar();
   }
 
   /* Assiste a um golpe. Se o animal puder aprendê-lo agora, a demonstração permite começar o treino. */
@@ -273,6 +273,11 @@
     if (acao === 'sair') sair();
     else if (acao === 'ver') {
       escolhido = id;
+      atualizar();
+    } else if (acao === 'aparencia') {
+      const [quem, faixa] = id.split(':');
+      S.escolher(quem, Number(faixa));
+      BL.som('toque');
       atualizar();
     } else if (acao === 'iniciar') {
       iniciar(id);
@@ -307,15 +312,14 @@
     }
   }
 
-  /* Resumo na aba da Fazenda. */
-  function painel() {
-    const ocupadas = T.treinando(BL.estado);
-    return '<p class="sub">Coloque os seus animais para treinar: eles sobem de nível e aprendem golpes especiais.</p>' +
-      '<button type="button" class="botao largo azul" data-faz="treinar">🥋 Entrar no campo de treino</button>' +
-      ocupadas.map((id) => '<div class="cartao ficha-nivel"><span class="ficha-imagem">' + S.personagem(id, nivelDe(id)) + '</span><div><strong>' + nomeDe(id) + '</strong><small>' + assunto(bicho(id).tr) + '</small>' +
-        andamento(id) + '</div></div>').join('') +
-      (ocupadas.length < T.VAGAS ? '<div class="cartao centro">' + (T.VAGAS - ocupadas.length) + (T.VAGAS - ocupadas.length === 1 ? ' vaga livre' : ' vagas livres') + ' para treinar.</div>' : '');
+  /* Na ficha do animal, em Animais: o treino em andamento e a entrada no campo. */
+  function resumo(id) {
+    const tr = bicho(id).tr;
+    return (tr ? '<div class="tr-resumo"><small>' + assunto(tr) + '</small>' + andamento(id) + '</div>' : '') +
+      '<button type="button" class="botao pequeno azul tr-entrar" data-faz="treinar" data-id="' + id + '">🥋 Treino e golpes</button>';
   }
+
+  setInterval(segundo, 1000);
 
   document.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-treino]');
@@ -326,5 +330,5 @@
   });
   window.addEventListener('hashchange', fechar);
 
-  BL.treino = { abrir, atualizar, avisar, painel, boneco };
+  BL.treino = { abrir, atualizar, avisar, resumo, boneco };
 })();

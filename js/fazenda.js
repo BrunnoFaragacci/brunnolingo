@@ -8,12 +8,10 @@
   const esc = BL.escapar;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 
-  /* Painéis ao lado do campo, reunidos por assunto. Cada um: ícone, nome da aba e título. */
+  /* Painéis ao lado do campo, somente com o que é da própria fazenda. Cada um: ícone, nome da aba e título. */
   const PAINEIS = {
-    celeiro: ['📦', 'Celeiro', 'Celeiro'], animais: ['🐾', 'Capturar', 'Capturar animais'],
-    treino: ['🥋', 'Treinar', 'Campo de treino'], batalha: ['⚔️', 'Atacar', 'Batalhas'], vila: ['🏘️', 'Vila', 'Vila da Capi'], premios: ['🎁', 'Prêmios', 'Prêmios']
+    celeiro: ['📦', 'Celeiro', 'Celeiro'], vila: ['🏘️', 'Vila', 'Vila da Capi'], defesa: ['🛡️', 'Defesa', 'Defesa da fazenda']
   };
-  const GRUPOS = [['Produção', ['celeiro']], ['Batalhas', ['animais', 'treino', 'batalha']], ['Extras', ['vila', 'premios']]];
 
   /* Escolhas da tela; não fazem parte do progresso salvo.
      "aberto": lote com as opções à mostra. "movendo": lote cujo item está sendo mudado de lugar.
@@ -54,7 +52,7 @@
       refazer();
       trocar('.painel-fazenda', conteudoDoPainel());
       BL.vila.atualizar();
-    }
+    } else if (!semRedesenhar && location.hash === '#/animais') BL.desenhar();
     return true;
   }
 
@@ -100,7 +98,7 @@
     const [x, y] = chave.split(',').map(Number), a = F.area(BL.estado);
     return S.sentidoDaCerca((i, j) => F.dentro(BL.estado, i + ',' + j) && ehCerca(faz().lotes[i + ',' + j]), x, y, a.colunas, a.linhas);
   }
-  const assinatura = (item, s, chave) => (item ? [item.t, item.c || item.a || item.e, estagio(s), item.a === true, item.t === 'solo' ? '' : F.nivelDoItem(dadosDoNivel(item)), !!(dadosDoNivel(item) || {}).o, ehCerca(item) ? sentido(chave) : ''].join('|') : '');
+  const assinatura = (item, s, chave) => (item ? [item.t, item.c || item.a || item.e, estagio(s), item.a === true, item.t === 'solo' ? '' : F.nivelDoItem(dadosDoNivel(item)), !!(dadosDoNivel(item) || {}).o, (dadosDoNivel(item) || {}).ap, ehCerca(item) ? sentido(chave) : ''].join('|') : '');
   /* Marca do nível e, durante a obra, do martelo. */
   function selo(item) {
     const d = dadosDoNivel(item) || {}, n = F.nivelDoItem(d);
@@ -120,7 +118,7 @@
   function desenhoDoItem(item, s, chave) {
     if (!item) return '';
     if (item.t === 'enfeite') return sombra(24, 8) + '<g class="enfeite ' + item.e + '">' + S.enfeite(item.e) + '</g>' + selo(item);
-    if (item.t === 'defesa') return sombra(22, 8) + '<g class="defesa ' + item.e + '">' + S.defesa(item.e, F.nivelDoItem(dadosDoNivel(item)), ehCerca(item) ? sentido(chave) : '') + '</g>' + selo(item);
+    if (item.t === 'defesa') return sombra(22, 8) + '<g class="defesa ' + item.e + '">' + S.defesa(item.e, F.nivelDoItem(dadosDoNivel(item)), ehCerca(item) ? sentido(chave) : '', S.escolhida(item.e)) + '</g>' + selo(item);
     if (item.t === 'animal') {
       const a = F.ANIMAIS[item.a];
       let extra = '';
@@ -234,8 +232,8 @@
     const n = prontosPara('colher').length, secos = prontosPara('regar').length, proxima = F.AREAS[faz().area + 1];
     const emLote = (acao, rotulo, quantos, classe) => '<button type="button" class="botao pequeno ' + classe + '" data-faz="' + acao + '"' + (quantos ? '' : ' disabled') + '>' + rotulo + ' (' + quantos + ')</button>';
     const falta = proxima && (F.nivel(BL.estado) < proxima.nivel ? 'nível ' + proxima.nivel : folhas() < proxima.custo ? 'faltam folhas' : '');
-    return emLote('regar-tudo', '💧 Regar tudo', secos, 'azul') + emLote('colher-tudo', '🧺 Colher tudo', n, '') +
-      '<button type="button" class="botao contorno pequeno" data-faz="treinar">🥋 Campo de treino</button>' +
+    const presente = BL.vila.temPresente() ? '<button type="button" class="botao pequeno vermelho" data-vila="presente">🎁 Presente do dia</button>' : '';
+    return presente + emLote('regar-tudo', '💧 Regar tudo', secos, 'azul') + emLote('colher-tudo', '🧺 Colher tudo', n, '') +
       (proxima ? '<button type="button" class="botao contorno pequeno" data-faz="expandir"' + (falta ? ' disabled' : '') + '>🗺️ Ampliar para ' + proxima.colunas + '×' + proxima.linhas +
         ' · ' + num(proxima.custo) + ' 🍃' + (falta ? ' (' + falta + ')' : '') + '</button>' : '');
   }
@@ -325,13 +323,13 @@
   }
 
   const conteudoDoPainel = () => '<h2 class="titulo-painel">' + PAINEIS[painel][2] + '</h2>' +
-    ({ celeiro, animais: () => BL.bichos.painel(), treino: () => BL.treino.painel(), batalha: () => BL.batalha.painel(), vila: () => BL.vila.producao(), premios: () => BL.vila.premios() })[painel]();
+    ({ celeiro, vila: () => BL.vila.producao() + BL.vila.marcos(), defesa: () => BL.batalha.defesa() })[painel]();
 
   function abas() {
-    const aviso = { vila: BL.vila.armazemCheio(), premios: BL.vila.temPremio() };
+    const aviso = { vila: BL.vila.armazemCheio() || BL.vila.temMarco() };
     const aba = (id) => '<button type="button" role="tab" data-faz="painel" data-id="' + id + '" aria-selected="' + (id === painel) + '"><span>' + PAINEIS[id][0] + '</span>' + PAINEIS[id][1] +
       (aviso[id] ? '<i class="alerta"></i>' : '') + '</button>';
-    return GRUPOS.map(([nome, ids]) => '<div class="grupo-abas" role="presentation"><small>' + nome + '</small><div role="presentation">' + ids.map(aba).join('') + '</div></div>').join('');
+    return Object.keys(PAINEIS).map(aba).join('');
   }
 
   function tela() {
@@ -430,7 +428,7 @@
     trocar('.barra-campo', barraDoCampo());
     trocar('.abas-fazenda', abas());
     /* A vila atualiza os próprios números; redesenhar o painel a cada toque atrapalharia a Capi. */
-    if (['celeiro', 'animais', 'batalha'].includes(painel)) trocar('.painel-fazenda', conteudoDoPainel());
+    if (['celeiro', 'defesa'].includes(painel)) trocar('.painel-fazenda', conteudoDoPainel());
     BL.atualizarIndicadores();
   }
 
@@ -659,14 +657,12 @@
     else if (acao === 'evoluir') {
       const [tipo, ...resto] = id.split(':');
       const r = F.evoluir(e, tipo, resto.join(':'), agora);
-      if (resultado(r)) {
-        BL.aviso('Obra iniciada: ' + r.nome + ' fica pronto em ' + tempo(r.tempo) + '.');
-        if (painel === 'animais') trocar('.painel-fazenda', conteudoDoPainel());
-      }
+      if (resultado(r)) BL.aviso('Obra iniciada: ' + r.nome + ' fica pronto em ' + tempo(r.tempo) + '.');
     } else if (acao === 'procurar') {
       resultado(window.Batalha.procurar(e, agora), 'vitoria');
     } else if (acao === 'enfrentar') BL.duelo.capturar();
     else if (acao === 'treinar') { BL.treino.abrir(id); return; }
+    else if (acao === 'aparencia') { const [quem, faixa] = id.split(':'); S.escolher(quem, Number(faixa)); BL.som('toque'); }
     else if (acao === 'expandir') {
       if (resultado(F.expandir(e, agora), 'vitoria')) { BL.desenhar(); return; }
     } else if (acao === 'remover') {
@@ -694,7 +690,9 @@
       const r = F.vender(e, id, acao === 'vender' ? 1 : Infinity, agora);
       if (resultado(r)) BL.aviso('Venda: +' + num(r.folhas) + ' folhas.');
     }
-    refazer();
+    /* A captura, a evolução e a aparência também são acionadas na tela Animais. */
+    if ($('.fazenda')) refazer();
+    else BL.desenhar();
   }
 
   document.addEventListener('click', (ev) => {
@@ -717,21 +715,20 @@
     if (!BL.estado || document.hidden || document.body.classList.contains('na-entrada')) return;
     if (!gesto && !document.body.classList.contains('em-sessao')) concluir(Date.now());
     BL.atualizarAlerta();
-    if (!$('.fazenda') || document.body.classList.contains('em-sessao')) return;
+    if (document.body.classList.contains('em-sessao')) return;
+    document.querySelectorAll('#conteudo [data-obra]').forEach((el) => { el.textContent = tempo(Number(el.dataset.obra) - Date.now()); });
+    if (!$('.fazenda')) return;
     const agora = Date.now();
     atualizarCampo();
     trocar('.status-fazenda', status());
     trocar('.info-lote', info());
     if (!gesto) trocar('.barra-campo', barraDoCampo());
-    document.querySelectorAll('.fazenda [data-obra]').forEach((el) => { el.textContent = tempo(Number(el.dataset.obra) - agora); });
-    if (painel === 'treino') trocar('.painel-fazenda', conteudoDoPainel());
   }
   setInterval(relogio, 1000);
 
   BL.fazenda = {
     tela,
     refazer,
-    atualizarPainel(qual) { if ($('.fazenda') && painel === qual) trocar('.painel-fazenda', conteudoDoPainel()); },
     construirDefesas() {
       destaque = true;
       abaLivre = 'defesa';

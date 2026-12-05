@@ -128,6 +128,9 @@
     const u = Math.max(0, ...copias.map((c) => Number(c.u) || 0));
     if (u) destino.u = u;
     if (recente.g) destino.g = recente.g.slice();
+    /* A aparência escolhida é a do aparelho usado por último. */
+    if (Number.isInteger(recente.ap)) destino.ap = recente.ap;
+    else delete destino.ap;
     if (recente.tr && recente.tr.ini > u) destino.tr = Object.assign({}, recente.tr);
     else delete destino.tr;
     return destino;

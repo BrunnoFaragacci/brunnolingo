@@ -80,5 +80,8 @@ assert(!u.tr && u.n === 2 && u.x === 5 && u.u === 100);
 /* Cancelado no aparelho recente, não volta. */
 u = juntar({ n: 1 }, { n: 1, tr: novo });
 assert(!u.tr);
+/* A aparência escolhida é a do aparelho recente, inclusive a volta à mais nova. */
+assert.strictEqual(juntar({ n: 15, ap: 1 }, { n: 15, ap: 2 }).ap, 1);
+assert.strictEqual(juntar({ n: 15 }, { n: 15, ap: 2 }).ap, undefined);
 
 console.log('Campo de treino: tudo certo.');

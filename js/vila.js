@@ -105,6 +105,8 @@
   /* Indicam que há algo a receber. */
   vila.temPremio = () => presenteDisponivel() || marcosProntos().length > 0;
   vila.armazemCheio = () => ocupacao() >= 0.9;
+  vila.temPresente = () => presenteDisponivel();
+  vila.temMarco = () => marcosProntos().length > 0;
   vila.alerta = () => vila.temPremio() || vila.armazemCheio();
   vila.construidas = () => PREDIOS.filter((p) => nivel(p.id) > 0).map((p) => p.id);
   vila.concluir = concluir;
@@ -198,28 +200,22 @@
       (obraDe('armazem') ? emObra(obraDe('armazem')) : v().armazem < MAX_ARMAZEM ? botao('armazem', 'armazem', custoArmazem(), '+2 horas') : '<span class="premio">Máximo</span>') + '</div></div>';
   };
 
-  vila.premios = function () {
-    const e = BL.estado;
+  vila.marcos = function () {
     const total = nivelTotal(), prontos = marcosProntos();
     const proximo = prontos[0] || MARCOS.find(([n]) => !v().marcos[n]);
     const marco = !proximo ? '<p class="sub">Todos os marcos foram conquistados.</p>'
       : '<div class="missao"><span class="icone">🏗️</span><div class="missao-meio"><strong>Alcance ' + proximo[0] + ' níveis na vila</strong>' +
         '<div class="barra amarela"><div class="barra-cheia" style="width:' + Math.min(100, 100 * total / proximo[0]) + '%"></div><em>' + Math.min(total, proximo[0]) + ' / ' + proximo[0] + '</em></div></div>' +
         (prontos.length ? '<button type="button" class="botao pequeno" data-vila="marco" data-id="' + proximo[0] + '">+' + proximo[1] + ' 🪙</button>' : '<span class="premio">' + proximo[1] + ' 🪙</span>') + '</div>';
-
-    const p = v().presente;
-    const seguinte = p.data === BL.somarDias(BL.dia(), -1) ? p.dias + 1 : presenteDisponivel() ? 1 : p.dias;
-    const presente = '<div class="presente-semana">' + PRESENTES.map((premio, i) => {
-      const posicao = (Math.max(1, seguinte) - 1) % 7;
-      const recebido = i < posicao || (i === posicao && !presenteDisponivel());
-      return '<div class="' + (recebido ? 'recebido' : i === posicao ? 'hoje' : '') + '"><span>' + (recebido ? '✓' : i === 6 ? '👑' : '🎁') + '</span><small>' + premio + ' 🪙</small></div>';
-    }).join('') + '</div>' + (presenteDisponivel()
-      ? '<button type="button" class="botao largo" data-vila="presente">Receber o presente de hoje</button>'
-      : '<p class="sub centro">Presente recebido. Volte amanhã para manter a sequência.</p>');
-
-    return '<h2>Presente diário</h2><div class="cartao">' + presente + '</div>' +
-      '<h2>Marcos da vila</h2><div class="cartao">' + marco + '</div>';
+    return '<h2>Marcos da vila</h2><div class="cartao">' + marco + '</div>';
   };
+
+  /* A sequência de sete dias, mostrada ao receber o presente. */
+  function semanaDePresentes() {
+    const p = v().presente, posicao = (Math.max(1, p.dias) - 1) % 7;
+    return '<div class="presente-semana">' + PRESENTES.map((premio, i) => '<div class="' + (i <= posicao ? 'recebido' : '') + '"><span>' + (i <= posicao ? '✓' : i === 6 ? '👑' : '🎁') + '</span><small>' + premio + ' 🪙</small></div>').join('') +
+      '</div><p class="sub centro">Volte amanhã para manter a sequência.</p>';
+  }
 
   /* Atualiza os números a cada segundo, sem redesenhar a tela. */
   vila.atualizar = function () {
@@ -297,7 +293,7 @@
       BL.som('vitoria');
       BL.salvar();
       BL.desenhar();
-      BL.dialogo({ titulo: 'Presente do dia ' + p.dias, texto: 'Você recebeu ' + moedas + ' moedas e ' + formatar(folhas) + ' folhas.', conteudo: '<div class="chama">🎁</div>', botoes: [{ rotulo: 'Continuar', valor: true }] });
+      BL.dialogo({ titulo: 'Presente do dia ' + p.dias, texto: 'Você recebeu ' + moedas + ' moedas e ' + formatar(folhas) + ' folhas.', conteudo: '<div class="chama">🎁</div>', corpo: semanaDePresentes(), botoes: [{ rotulo: 'Continuar', valor: true }] });
       return;
     }
     BL.salvar();

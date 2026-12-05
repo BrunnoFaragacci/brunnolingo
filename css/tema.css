@@ -48,6 +48,7 @@ body { min-height: 100vh; background: var(--sombra-madeira) fixed, var(--madeira
 .ind { background: var(--fundo); border: 2px solid var(--contorno); border-radius: 99px; padding: .05rem .85rem; }
 .ind.amarelo { color: var(--moeda); }
 .ind.azul { color: var(--azul-texto); }
+.ind.ind-perfil[aria-current="page"] { background: linear-gradient(#ffe58a, #ffc533); color: #4a2a05; }
 /* A prévia do personagem encosta na barra de recursos ao rolar. */
 .palco { top: 53px; }
 
