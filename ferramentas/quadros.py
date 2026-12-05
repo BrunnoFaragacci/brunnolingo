@@ -42,6 +42,8 @@ VIDEOS = {
     'touro-3': {'arquivo': 'touro-3.mkv', 'andar': (2.4, 9.8), 'golpe': (10.2, 12.6), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
     # Fusão entre o galo e o falcão.
     'galcao': {'arquivo': 'galcao.mkv', 'andar': (2.4, 9.4), 'golpe': (9.6, 11.2), 'chave': 'rosa', 'aparar': False, 'por_altura': True},
+    # Harpia (Google Flow): o bater de asas do vídeo perde os braços, por isso o movimento é a pose parada.
+    'harpia': {'arquivo': 'gaviao-real-2.mp4', 'andar': (0.0, 1.9), 'golpe': [(3.95, 4.75), (5.55, 5.9)], 'parado': 0.0, 'chave': 'rosa', 'aparar': False, **FLUIDO},
     # Fazenda: o segundo trecho é a ação (ciscar, pastar, plantar), mostrada por inteiro.
     'galinha': {'arquivo': 'galinha.mp4', 'andar': (0.4, 6.5), 'golpe': (7.4, 9.0), **FAZENDA},
     'vaca': {'arquivo': 'vaca.mp4', 'andar': (0.4, 6.4), 'golpe': (7.0, 9.9), **FAZENDA},
@@ -148,7 +150,9 @@ def montar(nomes=()):
         base = unir([caixa(q) for q in andar])
         largura_base = base[2] - base[0]
 
-        ataque = [recortar(q, chave, limite_chave) for q in ler(origem, *v['golpe'])]
+        # O golpe pode juntar mais de um trecho do vídeo, para saltar a pose parada no auge.
+        trechos = v['golpe'] if isinstance(v['golpe'][0], tuple) else [v['golpe']]
+        ataque = [recortar(q, chave, limite_chave) for t in trechos for q in ler(origem, *t)]
         # No golpe, o risco de velocidade muito além do corpo é aparado.
         if v.get('aparar', True):
             limite = base[2] + largura_base * v.get('aparar_em', 25) // 100
@@ -174,7 +178,7 @@ def montar(nomes=()):
         folha.save(destino, 'WEBP', quality=86, method=6)
         medidas[nome] = {
             'l': w, 'a': h, 'andar': quadros_andar, 'golpe': quadros_golpe, 'ciclo': round(tamanho * 1000 / FPS),
-            'duracao': round((v['golpe'][1] - v['golpe'][0]) * 1000),
+            'duracao': round(sum(fim - ini for ini, fim in trechos) * 1000),
             # Centro e pés do personagem dentro de cada quadro, e o tamanho do corpo.
             'x': round(((base[0] + base[2]) / 2 - x0) * escala), 'y': round((base[3] - y0) * escala), 'corpo': corpo,
         }

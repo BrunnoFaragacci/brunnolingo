@@ -36,7 +36,7 @@
     veneno: ['190,242,100', '#bef264', 'jato'], barril: ['253,215,170', '#fdba74', 'pedras'], anzol: ['226,232,240', '#e2e8f0', 'desvio'],
     feixe: ['254,215,170', '#fb923c', 'fogo'], canhao: ['207,250,254', '#7dd3fc', 'explosao'], couraca: ['254,240,138', '#fde047', 'raio'],
     manto: ['221,214,254', '#c4b5fd', 'clone'], disparada: ['254,240,138', '#fde047', 'terra'], machado: ['226,232,240', '#e2e8f0', 'desvio'],
-    porquinho: ['251,207,232', '#f9a8d4', 'porco']
+    porquinho: ['251,207,232', '#f9a8d4', 'porco'], vendaval: ['167,243,208', '#a7f3d0', 'vento']
   };
   /* Sinais exibidos no placar enquanto os efeitos temporários durarem. */
   const EFEITOS_NO_PLACAR = { reflexo: '🪞 reflexo', grito: '📣 enfurecido', couraca: '🛡️ couraça', manto: '🫥 invisível', porquinho: '🐷 porquinho', lento: '🧪 lento' };
@@ -828,7 +828,7 @@
     const k = a.estourou ? idade / (g.duracao - g.atraso) : a.t / g.atraso - 1;
     const sumindo = Math.max(0, Math.min(1, idade / 0.2, (g.duracao - a.t) / 0.4));
     const preso = alvo.estado === 'preso' && a.atingidos.includes(alvo);
-    if (a.tipo === 'tornado') {
+    if (visual(a.tipo) === 'tornado') {
       if (a.estourou) efeitos.tornado(a.mira.x, a.mira.y, g.raio * porte, sumindo, tempo);
       else efeitos.tornado(a.mira.x, a.mira.y, g.raio * 0.5 * porte, a.t / g.atraso * 0.6, tempo);
     } else if (a.tipo === 'flechas') {

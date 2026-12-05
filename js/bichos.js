@@ -21,12 +21,16 @@
     return Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : '');
   }
 
+  /* Há Feramons que lutam somente nos duelos: não atacam nem defendem fazendas. */
+  const soDuelos = (id) => id !== 'cao' && !B.TROPAS[id];
+
   /* O que melhora com o próximo nível: [rótulo, valor no nível n]. */
   function atributos(tipo, id) {
     if (tipo === 'cultura') {
       return [['Tempo de colheita', (n) => tempo(F.tempoDaCultura(BL.estado, id, n))], ['Valor de venda', (n) => num(F.vendaDe(BL.estado, id, n)) + ' 🍃']];
     }
     if (tipo === 'bicho') {
+      if (soDuelos(id)) return [['Vida', (n) => num(window.Duelo.atributos(id, n).vida)], ['Força', (n) => dec(window.Duelo.atributos(id, n).golpe)]];
       const t = id === 'cao' ? F.DEFESAS.cao : B.TROPAS[id];
       return [['Vida', (n) => num(t.vida * F.fator(n))], ['Força', (n) => dec(t.dano * F.fator(n))]];
     }
@@ -86,7 +90,7 @@
     return '<div class="cartao captura">' + corpo + '</div>';
   }
 
-  const papelDe = (id) => (id === 'cao' ? 'Defende a fazenda' : 'Ataca');
+  const papelDe = (id) => (id === 'cao' ? 'Defende a fazenda' : soDuelos(id) ? 'Duela' : 'Ataca');
 
   /* A coleção mostra somente o essencial; o restante fica na ficha de cada animal. */
   function colecao() {
@@ -118,7 +122,7 @@
       '<button type="button" role="tab" data-itens="parte" data-id="' + chave + '" aria-selected="' + (chave === parte) + '">' + nome + '</button>').join('') + '</div>';
     const corpo = parte === 'golpes' ? BL.treino.golpes(id)
       : parte === 'itens' ? BL.itens.equipamento(id)
-        : '<div class="cartao ficha-nivel"><div><strong>' + (maximo ? 'Evolução' : 'Evoluir com folhas') + '</strong><small>Nos ataques e na defesa de fazendas:</small>' + comparacao('bicho', id) + acao('bicho', id) + S.aparencias(id, n, 'data-faz') +
+        : '<div class="cartao ficha-nivel"><div><strong>' + (maximo ? 'Evolução' : 'Evoluir com folhas') + '</strong><small>' + (soDuelos(id) ? 'Nos duelos (não participa das batalhas entre fazendas):' : 'Nos ataques e na defesa de fazendas:') + '</small>' + comparacao('bicho', id) + acao('bicho', id) + S.aparencias(id, n, 'data-faz') +
           (faixa < 3 ? '<small>A próxima aparência chega no nível ' + (faixa + 1) * 5 + '.</small>' : '') + '</div></div>' + (maximo ? '' : BL.treino.niveis(id));
     return '<h1>' + nomeDe(id) + '</h1><p><a class="botao contorno pequeno" href="#/animais">← Todos os animais</a></p><div class="ficha-animal">' +
       topo + BL.treino.situacao(id) + abas + corpo + '</div>';

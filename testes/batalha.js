@@ -107,13 +107,21 @@ assert.deepStrictEqual(B.validarMapa({ c: 4, l: 4, itens: [[0, 0, 'defesa', 'cao
 assert.deepStrictEqual(B.validarExercito({ galo: 99, dragao: 3 }), { galo: 15 });
 assert.deepStrictEqual(Object.keys(B.validarExercito(undefined)), Object.keys(B.TROPAS), 'Repetições antigas');
 
+/* A Harpia é capturada como os demais, mas não ataca fazendas. */
+const comHarpia = novoEstado(0);
+F.criar(comHarpia, agora);
+assert.strictEqual(B.procurar(comHarpia, agora, () => 0.99).selvagem, 'harpia');
+assert.strictEqual(B.custoDaCaptura(comHarpia, 'harpia'), 280);
+assert.strictEqual(B.concluirCaptura(comHarpia, 'harpia', true, agora).nivel, 1);
+assert.deepStrictEqual(Object.keys(B.exercitoDe(comHarpia)), ['galo']);
+
 /* Captura: sem limite diário, paga em folhas; o animal sorteado é mantido até o confronto */
 const c = novoEstado(0);
 F.criar(c, agora);
 assert.deepStrictEqual(c.fazenda.bichos, { galo: { n: 1 } });
 assert.strictEqual(B.selvagemDe(c), '', 'Não há animal antes da procura');
 assert(!B.pagarCaptura(c, agora).ok, 'Nada a pagar sem animal à vista');
-assert.strictEqual(B.procurar(c, agora, () => 0.99).selvagem, 'cao');
+assert.strictEqual(B.procurar(c, agora, () => 4.5 / 6).selvagem, 'cao');
 assert.strictEqual(B.procurar(c, agora, () => 0).selvagem, 'cao', 'Não se troca o animal sorteado');
 const preco = B.custoDaCaptura(c, 'cao');
 assert.strictEqual(preco, F.PERSONAGENS.cao.base);

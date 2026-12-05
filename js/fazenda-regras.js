@@ -63,7 +63,8 @@
     cabra: { nome: 'Cabra', fem: true, base: 120 },
     falcao: { nome: 'Falcão', base: 160 },
     touro: { nome: 'Touro', base: 240 },
-    cao: { nome: 'Cão de guarda', base: 120 }
+    cao: { nome: 'Cão de guarda', base: 120 },
+    harpia: { nome: 'Harpia', fem: true, base: 280 }
   };
   const nivelDoItem = (x) => Math.max(1, Math.min(MAX_NIVEL, Math.floor(Number(x && x.n)) || 1));
   /* Cada nível acrescenta 10% de resistência e de força. */
