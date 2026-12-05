@@ -70,7 +70,7 @@
         /* Batalhas (ver js/batalha-regras.js). "ultimo": último ataque recebido já descontado. */
         guerra: { folego: 3, desde: 0, ultimo: 0, vitorias: 0, rivais: {} }
       },
-      config: { som: true, tema: 'auto' }
+      config: { som: true, musica: true, tema: 'auto' }
     };
   }
 

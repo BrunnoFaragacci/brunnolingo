@@ -441,7 +441,7 @@
   }
 
   function resultado(b, titulo, texto, ganhou) {
-    BL.som(ganhou ? 'vitoria' : 'errado');
+    BL.som(ganhou ? 'triunfo' : 'derrota');
     if (ganhou) BL.confete();
     return BL.dialogo({
       titulo, texto, conteudo: '<div class="bt-estrelas grande">' + estrelas(b.estrelas) + '</div>', botoes: [{ rotulo: 'Continuar', valor: true }]

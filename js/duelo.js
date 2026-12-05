@@ -1078,7 +1078,7 @@
     BL.salvar();
     BL.desenhar();
     if (!r.capturado) {
-      BL.som('errado');
+      BL.som('derrota');
       await BL.dialogo({
         titulo: (p.fem ? 'A ' : 'O ') + p.nome.toLowerCase() + ' fugiu', texto: 'Desvie nos avisos vermelhos, combine as habilidades e transforme-se quando a fúria encher.',
         botoes: [{ rotulo: 'Continuar', valor: true }]
@@ -1089,7 +1089,7 @@
       titulo: 'Você venceu!', texto: (p.fem ? 'A ' : 'O ') + p.nome.toLowerCase() + ' selvagem está ' + (p.fem ? 'tonta' : 'tonto') + '. É a hora da captura.',
       conteudo: '<div class="premio-bicho">' + S.personagem(id, 1, 'tonto') + '</div>', botoes: [{ rotulo: 'Capturar 🧺', valor: true }]
     });
-    BL.som('vitoria');
+    BL.som('triunfo');
     BL.confete();
     const texto = r.novo ? p.nome + ' entrou na sua coleção.'
       : r.folhas ? p.nome + ' já estava no nível máximo da coleção ou chegou a ele: +' + num(r.folhas) + ' folhas.' : p.nome + ' subiu para o nível ' + r.nivel + '.';
@@ -1108,7 +1108,7 @@
     BL.atualizarIndicadores();
     BL.desenhar();
     if (!r.venceu) {
-      BL.som('errado');
+      BL.som('derrota');
       const outra = await BL.dialogo({
         titulo: 'Derrota', texto: antes.bot.nome + ' venceu desta vez. Nada foi perdido: treine o animal, troque as habilidades ou tente novamente.',
         botoes: [{ rotulo: 'Tentar novamente', valor: true }, { rotulo: 'Fechar', valor: false, classe: 'texto' }]
@@ -1116,7 +1116,7 @@
       if (outra) enfrentarBot(n);
       return;
     }
-    BL.som('vitoria');
+    BL.som('triunfo');
     BL.confete();
     const ganhos = ['+' + num(r.folhas) + ' folhas' + (r.moedas ? ' e +' + r.moedas + ' moedas' : '')];
     if (extra.folhas) ganhos.push('+' + num(extra.folhas) + ' folhas da vila');
@@ -1315,7 +1315,7 @@
     BL.salvar();
     BL.desenhar();
     mostrarEscolha();
-    BL.som(resultado === 0 ? 'errado' : 'vitoria');
+    BL.som(resultado === 0 ? 'derrota' : 'triunfo');
     if (resultado === 1) BL.confete();
     await BL.dialogo({
       titulo: resultado === 1 ? 'Você venceu!' : resultado === 0 ? 'Vitória de ' + nome : 'Empate',

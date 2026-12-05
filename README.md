@@ -6,6 +6,7 @@ Jogo de fazenda, captura de animais e duelos, em português.
 
 ## Recursos
 
+- Sons: música de fundo na fazenda e nas batalhas, vinhetas de vitória e derrota e efeitos gravados, gerados no Gemini (`sons/`, preparados por `ferramentas/sons.py`; ligação em `js/audio.js`). Música e efeitos são desligados separadamente nas Configurações do Perfil.
 - Quatro destinos no menu: Fazenda (campo, Celeiro, Vila e Defesa), Animais (coleção, captura, a ficha de cada animal com nível, golpes e itens, mochila, baús, fusão e guia), Batalhar (Arena, ataques a fazendas e duelo contra um amigo) e Loja (roupas, aparência do avatar e personagem da fazenda). O Perfil fica no topo.
 - Fazenda da Capi: campo interativo, sem barra de ferramentas. Tocar (ou arrastar) em um item pronto faz a colheita; tocar em qualquer outro item ou lote abre um quadro com as opções dele, como plantar, regar, adubar, alimentar, evoluir (com o custo e o tempo), mover, remover, construir e decorar. Há os botões "Regar tudo", "Colher tudo" e de ampliar o terreno. Em telas largas, o menu fica estreito e o campo ocupa a altura disponível. Os produtos do celeiro podem ser vendidos ou usados para alimentar os animais.
 - Vila da Capi, dentro da fazenda: as construções, liberadas pelo nível da fazenda, produzem folhas mesmo com o site fechado. Inclui prêmios por níveis construídos; o presente diário aparece abaixo do campo quando está disponível; cada bot vencido na Arena aumenta a produção.

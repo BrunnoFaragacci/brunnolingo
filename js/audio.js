@@ -1,4 +1,5 @@
-/* Efeitos sonoros, com os cuidados exigidos pelos navegadores de celular. */
+/* Música e efeitos sonoros, com os cuidados exigidos pelos navegadores de celular. As gravações (pasta sons/)
+   vêm do Gemini (ferramentas/sons.py); enquanto uma não estiver carregada, ou se faltar, o efeito é sintetizado aqui. */
 (function () {
   'use strict';
 
@@ -93,12 +94,57 @@
     fonte.start(t); fonte.stop(t + duracao);
   }
 
+  /* ---------- Gravações ---------- */
+  /* Efeito do jogo -> arquivo em sons/ e volume. */
+  const GRAVACOES = {
+    triunfo: ['vitoria', 0.8], derrota: ['derrota', 0.8],
+    toque: ['toque', 0.5], certo: ['certo', 0.55], errado: ['errado', 0.55], vitoria: ['carga', 0.8],
+    jato: ['agua', 0.8], impacto: ['impacto', 0.8], desvio: ['desvio', 0.6], explosao: ['explosao', 0.9], raio: ['raio', 0.7],
+    fogo: ['fogo', 0.75], gelo: ['gelo', 0.7], pedras: ['pedras', 0.8], carga: ['carga', 0.65], cura: ['carga', 0.55], queda: ['queda', 0.9]
+  };
+  /* Sem gravação carregada, usa o efeito sintetizado de nome equivalente. */
+  const RESERVAS = { triunfo: 'vitoria', derrota: 'errado' };
+  const VINHETAS = ['vitoria', 'derrota'];
+  const prontos = {}, pedidos = {};
+
+  function carregar(arquivo) {
+    if (!pedidos[arquivo]) {
+      pedidos[arquivo] = fetch('sons/' + arquivo + '.mp3')
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then((dados) => new Promise((ok, erro) => { obterContexto().decodeAudioData(dados, ok, erro); }))
+        .then((som) => { prontos[arquivo] = som; return som; })
+        .catch(() => { delete pedidos[arquivo]; return null; });
+    }
+    return pedidos[arquivo];
+  }
+
+  function reproduzir(c, som, volume) {
+    const fonte = c.createBufferSource(), g = c.createGain();
+    fonte.buffer = som;
+    g.gain.value = volume;
+    fonte.connect(g).connect(c.destination);
+    fonte.start();
+  }
+
+  const ultimos = {};
   function tocar(nome) {
     const c = obterContexto();
-    if (!c || !(EFEITOS[nome] || CHIADOS[nome])) return;
+    const reserva = RESERVAS[nome] || nome;
+    const [arquivo, volume] = GRAVACOES[nome] || [];
+    if (!c || !(arquivo || EFEITOS[reserva] || CHIADOS[reserva])) return;
     const executar = () => {
-      (EFEITOS[nome] || []).forEach((n) => nota(c, ...n));
-      (CHIADOS[nome] || []).forEach((n) => chiado(c, ...n));
+      const som = arquivo && prontos[arquivo];
+      if (som) {
+        /* Evita que o mesmo efeito se acumule em gestos muito rápidos. */
+        if (c.currentTime - (ultimos[arquivo] || -1) < 0.06) return;
+        ultimos[arquivo] = c.currentTime;
+        if (VINHETAS.includes(arquivo)) abaixarMusica(som.duration);
+        reproduzir(c, som, volume);
+        return;
+      }
+      if (arquivo) carregar(arquivo);
+      (EFEITOS[reserva] || []).forEach((n) => nota(c, ...n));
+      (CHIADOS[reserva] || []).forEach((n) => chiado(c, ...n));
     };
     /* "suspended" e, no Safari, "interrupted": é preciso retomar antes de tocar. */
     if (c.state === 'running') executar();
@@ -113,8 +159,68 @@
     if (BL.estado.config.som && navigator.vibrate && tocou) navigator.vibrate(p);
   };
 
+  /* ---------- Música de fundo ---------- */
+  /* "volta": duração do trecho que se repete. O arquivo traz um segundo a mais, para a emenda não ter pausa. */
+  const MUSICAS = { fazenda: { arquivo: 'musica-fazenda', volta: 35.75 }, batalha: { arquivo: 'musica-batalha', volta: 66.85 } };
+  const MARGEM = 0.5;
+  const VOLUME_MUSICA = 0.28;
+  let liberado = false, faixa = null;
+
+  /* Qual música deve estar tocando agora ('' para nenhuma). A demonstração de golpe mantém a da fazenda. */
+  function desejada() {
+    if (!liberado || document.hidden || !BL.estado || !BL.estado.config.musica) return '';
+    return document.querySelector('.batalha-tela:not([aria-label="Demonstração do golpe"])') ? 'batalha' : 'fazenda';
+  }
+
+  function parar() {
+    if (!faixa) return;
+    const { c, fonte, ganho } = faixa;
+    faixa = null;
+    try {
+      ganho.gain.cancelScheduledValues(c.currentTime);
+      ganho.gain.setValueAtTime(ganho.gain.value, c.currentTime);
+      ganho.gain.linearRampToValueAtTime(0, c.currentTime + 0.4);
+      fonte.stop(c.currentTime + 0.45);
+    } catch (e) { /* contexto já encerrado */ }
+  }
+
+  function abaixarMusica(duracao) {
+    if (!faixa) return;
+    const { c, ganho } = faixa, t = c.currentTime;
+    ganho.gain.cancelScheduledValues(t);
+    ganho.gain.setValueAtTime(ganho.gain.value, t);
+    ganho.gain.linearRampToValueAtTime(VOLUME_MUSICA * 0.15, t + 0.15);
+    ganho.gain.setValueAtTime(VOLUME_MUSICA * 0.15, t + duracao);
+    ganho.gain.linearRampToValueAtTime(VOLUME_MUSICA, t + duracao + 1);
+  }
+
+  function ajustarMusica() {
+    const nome = desejada();
+    if (faixa && faixa.nome === nome && faixa.c === contexto) return;
+    parar();
+    const c = nome ? obterContexto() : null;
+    if (!c || c.state !== 'running') return;
+    const m = MUSICAS[nome], som = prontos[m.arquivo];
+    if (!som) { carregar(m.arquivo); return; }
+    const fonte = c.createBufferSource(), ganho = c.createGain();
+    fonte.buffer = som;
+    fonte.loop = true;
+    fonte.loopStart = MARGEM;
+    fonte.loopEnd = MARGEM + m.volta;
+    ganho.gain.setValueAtTime(0, c.currentTime);
+    ganho.gain.linearRampToValueAtTime(VOLUME_MUSICA, c.currentTime + 1);
+    fonte.connect(ganho).connect(c.destination);
+    fonte.start();
+    faixa = { nome, c, fonte, ganho };
+  }
+  setInterval(ajustarMusica, 400);
+
   /* ---------- Liberação no primeiro toque ---------- */
   function liberarEfeitos() {
+    if (!liberado) {
+      liberado = true;
+      try { Object.values(GRAVACOES).forEach(([arquivo]) => carregar(arquivo)); } catch (e) { /* áudio indisponível */ }
+    }
     try {
       const c = obterContexto();
       if (!c || c.state === 'running') return;
@@ -129,8 +235,8 @@
 
   /* Ao voltar ao aplicativo, um contexto interrompido é descartado e recriado no próximo toque. */
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    if (contexto && contexto.state !== 'running') { contexto.close().catch(() => {}); contexto = null; }
+    if (document.hidden) { parar(); return; }
+    if (contexto && contexto.state !== 'running') { parar(); contexto.close().catch(() => {}); contexto = null; }
   });
 
   /* ---------- Diagnóstico para o usuário ---------- */

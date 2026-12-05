@@ -150,6 +150,7 @@
       '<h2>Configurações</h2><div class="cartao">' +
       '<label class="linha-config"><span>Seu nome</span><input type="text" maxlength="30" data-nome value="' + esc(e.nome) + '"></label>' +
       '<label class="linha-config"><span>Aparência</span><select data-config="tema">' + opcao('auto', 'Automática', c.tema) + opcao('claro', 'Clara', c.tema) + opcao('escuro', 'Escura', c.tema) + '</select></label>' +
+      '<label class="linha-config"><span>Música</span><input type="checkbox" data-config="musica"' + (c.musica ? ' checked' : '') + '></label>' +
       '<label class="linha-config"><span>Efeitos sonoros e vibração</span><input type="checkbox" data-config="som"' + (c.som ? ' checked' : '') + '></label>' +
       '</div>' + cartaoSom() + (BL.mestre.ativo() ? '' : cartaoCopia());
   }
